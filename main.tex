@@ -1,0 +1,179 @@
+%% Copyright 2022 OXFORD UNIVERSITY PRESS
+%% This file is part of the 'oup-authoring-template Bundle'.
+%% ---------------------------------------------
+%%%CONTEMPORARY%%%
+\documentclass[webpdf,contemporary,small]{oup-authoring-template}
+
+\onecolumn % for one column layouts
+
+%\usepackage{showframe}
+
+\graphicspath{{Fig/}}
+
+% line numbers
+\usepackage[mathlines, switch]{lineno}
+%\usepackage{lineno}
+
+\theoremstyle{thmstyleone}%
+\newtheorem{theorem}{Theorem}%  meant for continuous numbers
+%%\newtheorem{theorem}{Theorem}[section]% meant for sectionwise numbers
+%% optional argument [theorem] produces theorem numbering sequence instead of independent numbers for Proposition
+\newtheorem{proposition}[theorem]{Proposition}%
+%%\newtheorem{proposition}{Proposition}% to get separate numbers for theorem and proposition etc.
+\theoremstyle{thmstyletwo}%
+\newtheorem{example}{Example}%
+\newtheorem{remark}{Remark}%
+\theoremstyle{thmstylethree}%
+\newtheorem{definition}{Definition}
+
+\journaltitle{Integrated Environmental Assessment and Management}
+\DOI{“Statistical Methods in Ecotoxicology”}
+\copyrightyear{2024}
+\pubyear{xxx}
+%\access{Date:}
+%\appnotes{Paper}
+
+\firstpage{1}
+
+\title[GUTS-4-Tier-1]{\normalsize Advancing Tier-1 Ecological Risk Assessment with GUTS: towards more precision, efficiency and time-resolved predictions}
+% Advancing Tier-1 Ecological Risk Assessment with GUTS: towards precision, efficiency and ethical progress
+% Alternative title: New perspectives on the $x\%$ lethal concentrations under the GUTS framework
+
+\author[1]{Simon Hansul}
+\author[1]{Andreas Focks}
+\author[2]{Nina Cedergreen}
+\author[3,$\ast$]{Sandrine Charles}
+
+\authormark{Charles et al.}
+
+\address[1]{\small \orgdiv{Institute of Mathematics}, \orgname{Osnabrück University}, \orgaddress{\street{Barbarastr. 12}, \postcode{49076}, \state{Osnabrück}, \country{Germany}}}
+\address[2]{\small \orgdiv{Department of Plant and Environmental Sciences}, \orgname{University of Copenhagen}, \orgaddress{\street{Thorvaldsensvej 40}, \postcode{1871}, \state{Frederiksberg C}, \country{Denmark}}}
+\address[3]{\small \orgdiv{Laboratory of Biometry and Evolutionary Biology (UMR 5558)}, \orgname{Universite Claude Bernard Lyon 1}, \orgaddress{\street{43 boulevard du 11 novembre 1918}, \postcode{69100}, \state{Villeurbanne}, \country{France}}}
+
+\corresp[$\ast$]{\small Corresponding author: \href{email:email-id.com}{sandrine.charles@univ-lyon1.fr}}
+
+%\received{Date}{0}{Year}
+%\revised{Date}{0}{Year}
+%\accepted{Date}{0}{Year}
+
+\begin{document}
+
+\abstract{\textcolor{purple}{maximum word count: 300 - current word count: 284} \small The General Unified Threshold model of Survival (GUTS) provides a robust framework to enhance Tier-1 Ecological Risk Assessment (ERA) by overcoming the limitations of traditional dose-response models, which ignore the time-dependent nature of toxicity. For standard Tier-1 datasets, monitoring binary data such as survival or mobility, GUTS offers several advantages over simple statistical analyses. It integrates observations of effects at multiple time points, enabling more precise calculations of toxicity endpoints over time. GUTS can use measured or predicted concentrations over time, avoiding debates on the use of nominal starting concentrations or time-averaged concentrations. GUTS allows for fitting multiple datasets simultaneously, providing more robust GUTS parameter estimates and making best use of historical data, thus supporting ethical alignment with the 3Rs. By creating a virtuous circle with GUTS-calibrated experiments to inform future studies, it promises the development of a dynamic database of raw survival data for iterative model improvement. Moreover, calibrated GUTS models can assess risks from complex monitoring data or simulated time-variable exposures, providing quantitative margins of safety, for example through exposure multiplication factors. Beyond enhancing lower-tier procedures, GUTS can provide additional insights, such as on effects under prolonged exposures, meeting advanced requirements of the EFSA bee guidance regarding time-reinforced toxicity, or varying temperatures. Furthermore, GUTS successfully incorporates the common mixture concepts of Concentration Addition and Independent Action, enabling predictions for time-varying, multi-chemical exposures. Lastly, GUTS-derived parameters such as long-term no-effect thresholds may inform risk assessment. Integrating GUTS into Tier-1 will allow ERA to reach more realistic risk assessments, be ethically consistent with the 3Rs and offer greater scientific rigour. Thus, we advocate for the adoption of GUTS as a transformative tool in modern ERA workflows.}
+
+\newpage
+\keywords{\textcolor{purple}{minimum of 3 and maximum of 5} Mechanistic Effect Modelling, Standard Toxicity Test Data, Lethal Concentrations, Exposure Scenarios, Informed Decision-Making}
+
+\boxedtext{\textcolor{purple}{Up to 4 Key Points—each one sentence, each a max of 300 characters}\leavevmode\newline
+\begin{itemize}
+    \item Key boxed text here.
+    \item Key boxed text here.
+    \item Key boxed text here.
+    \end{itemize}
+}
+
+\maketitle
+
+\textcolor{purple}{\textbf{Brief Communication}}
+
+\begin{itemize}
+    \item maximum word count: 4,400
+    \item maximum of 6 figures and 6 tables, or 12 total
+    \item maximum of 40 references
+\end{itemize}
+
+\section{Introduction}
+
+\subsection{Context and Challenges in Tier-1 ERA}
+
+\begin{itemize}
+    \item Overview of current Tier-1 ecological risk assessment practices.
+    \item Limitations of traditional dose-response (DR) models in addressing complex environmental scenarios.
+\end{itemize}
+\subsection{The Need for Innovation}
+
+Urgency for integrating advanced models such as GUTS \citep{jager2011} to improve accuracy, efficiency, and ethical compliance.
+
+\section{GUTS: An Enhanced Framework for ERA}\label{guts}
+\subsection{Key Features and Advantages}
+\begin{itemize}
+    \item Comprehensive data utilization (replicates, concentrations, time points).
+    \item Calculation of $LC_{(x,t)}$ for any $x$ and $t$, accommodating time-variable concentrations.
+    \item Application to binary endpoints (e.g., mobility, emergence).
+\end{itemize}
+
+\subsection{Comparison with Traditional DR Models}
+Highlighting the precision and versatility of GUTS over classical approaches.
+
+\section{Methodological Considerations for Regulatory Adoption}
+\subsection{Acute vs. Chronic Toxicity}
+Exploring the interchangeability of acute and chronic data for calibration and validation.
+\subsection{Pooling Binary Data Across Experiments}
+Addressing variability and consistency in combined data sets.
+\subsection{Slightly Time-Variable Concentrations}
+When GUTS adds value beyond time-weighted averages (TWA).
+
+\section{Operational Efficiency in Risk Assessment}
+\subsection{Reducing Redundant Data Generation}
+Aggregating existing datasets to minimise new experiments.
+\subsection{Streamlining Model Refinement}
+Prioritising validation over parameterisation for regulatory efficiency.
+\subsection{Establishing a Virtuous Data Cycle}
+Creating a dynamic database to continuously inform and improve ERA models.
+
+\section{Ethical and Practical Implications}
+\subsection{Alignment with the 3R Principles}
+Supporting reduction, refinement, and replacement in experimental protocols.
+\subsection{Practical Benefits for Regulatory Agencies}
+Enhanced scientific rigour and resource efficiency.
+
+\section{Case Studies and Evidence}
+\subsection{Demonstrating GUTS in Action}
+Selected case studies illustrating GUTS application in Tier-1 assessments.
+
+See \cite{Brock2020}
+
+\subsection{Comparative Analysis}
+Highlighting improvements over DR models in precision, applicability, and ethical alignment.
+
+\section{Recommendations for Regulatory Adoption}
+\subsection{Steps Toward Implementation}
+Training, guidelines, and resources for regulatory bodies.
+\subsection{Collaborative Opportunities}
+Engaging stakeholders and academia in refining and promoting GUTS.
+\subsection{Integration with Existing ERA Frameworks}
+Adapting regulatory workflows to include GUTS at Tier-1.
+
+\section{Conclusion}
+\subsection{Summary of Key Benefits}
+Enhanced precision, efficiency, and ethical compliance in ERA.
+%It has been used to find common toxicodynamic parameters across species exposed to the same chemical, indicating similar damage dynamics for groups of species, and to group different chemicals with similar physiological modes of action on the same species. 
+
+\subsection{Call to Action}
+Urging regulatory agencies to adopt GUTS as a standard tool for Tier-1 assessments.
+
+%%%%%%%%%%%%%%
+\section{Competing interests}
+No competing interest is declared.
+
+\section{Author contributions statement}
+
+Must include all authors, identified by initials
+% For example:
+% S.R. and D.A. conceived the experiment(s),  S.R. conducted the experiment(s), S.R. and D.A. analysed the results.  S.R. and D.A. wrote and reviewed the manuscript.
+
+\section{Acknowledgments}
+The authors thank anonymous reviewers for their valuable suggestions. This work is supported in part by funds from *** (reference number).
+
+\bibliographystyle{apalike}
+\bibliography{reference}
+
+%%%%%%%%%%%%%%%
+\newpage
+\section{Appendix (Optional)}
+Can also be a supplementary file
+\subsection{Technical Notes on GUTS Implementation}
+Detailed methodologies for $LC_{(x,t)}$ calculations and handling binary endpoints.
+\subsection{Database Framework}
+Proposal for a collaborative dynamic database for raw GUTS data.
+
+\end{document}
