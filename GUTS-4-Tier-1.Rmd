@@ -1,0 +1,93 @@
+---
+title: "$LC_x$ calculations from GUTS_RED models"
+author: "Prof. Sandrine CHARLES"
+date: "2024-11-21"
+output: pdf_document
+---
+
+# Settings
+
+```{r setup, include=FALSE}
+rm(list = ls())
+library(knitr)
+opts_chunk$set(echo = TRUE)
+library(tidyverse)
+library(readxl)
+```
+
+# Data sets
+
+```{r}
+files <- read_xlsx("datasets-table-v2.xlsx") %>%
+  arrange(SPE, TOX)
+```
+
+# Dose-response fitting
+
+Three-parameters log-logistic model.
+
+```{r DRfit}
+library(morseDR)
+lcxTT <- list()
+warnings.DR <- c()
+for(i in 1:nrow(files)){
+  print(paste0("DATASETS/",files[i,1]))
+  tmp <- read.table(paste0("DATASETS/",files[i,1]), header = TRUE)
+  df <- modelData(tmp, type = "binary")
+  fit <- fit(df)
+  lcxTT[[i]] <- xcx(fit, x = c(10, 20, 50))$quantiles
+  if(!is.null(fit$warnings)){
+    warnings.DR[i] <- fit$warnings
+  }
+  else{
+    warnings.DR[i] <- NA
+  }
+}
+rm(tmp, df, fit)
+warnings.DR <- as.data.frame(warnings.DR) %>%
+  mutate(file = files$filename) %>%
+  mutate(SPE = files$SPE) %>%
+  mutate(TOX = files$TOX)
+```
+
+```{r}
+lcxTT.final <- do.call(rbind, lcxTT) %>%
+  mutate(percent = rep(c(10, 20, 50), 64)) %>%
+  mutate(file = sort(rep(files$filename, 3))) %>%
+  mutate(SPE = sort(rep(files$SPE, 3))) %>%
+  mutate(TOX = sort(rep(files$TOX, 3))) %>%
+  pivot_wider(names_from = percent, values_from = c(median, Qinf95, Qsup95),
+              names_sep = ".") %>%
+  mutate(type = "DR")
+```
+
+# GUTS fitting
+
+Both GUTS-RED-SD and GUTS-RED-IT models.
+
+```{r GUTSfit}
+library(morseTKTD)
+lcxSD <- list()
+# warnings.SD <- c()
+lcxIT<- list()
+# warnings.IT <- c()
+for(i in 1:nrow(files)){
+  print(paste0("DATASETS/",files[i,1]))
+  tmp <- read.table(paste0("DATASETS/",files[i,1]), header = TRUE)
+  df <- survData(tmp)
+  fit.SD <- fit(df, model_type = "SD")
+  lcxSD[[i]] <- rbind(as.data.frame(lcxt(fit.SD, x = 0.1)$LCx),
+                      as.data.frame(lcxt(fit.SD, x = 0.2)$LCx),
+                      as.data.frame(lcxt(fit.SD, x = 0.5)$LCx))
+  fit.IT <- fit(df, model_type = "IT")
+  lcxIT[[i]] <- rbind(as.data.frame(lcxt(fit.IT, x = 0.1)$LCx),
+                      as.data.frame(lcxt(fit.IT, x = 0.2)$LCx),
+                      as.data.frame(lcxt(fit.IT, x = 0.5)$LCx))
+}
+rm(tmp, df, fit.SD, fit.IT)
+```
+
+# $LC_50$ comparison
+
+
+
