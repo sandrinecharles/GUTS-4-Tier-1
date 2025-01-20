@@ -81,75 +81,140 @@
     \item maximum of 40 references
 \end{itemize}
 
+% I commented out the old structure and introduced here a new suggestion, The old structire is still found below. 
+
 \section{Introduction}
-
 \subsection{Context and Challenges in Tier-1 ERA}
-
 \begin{itemize}
-    \item Overview of current Tier-1 ecological risk assessment practices.
-    \item Limitations of traditional dose-response (DR) models in addressing complex environmental scenarios.
+    \item Overview of the use of dose-response methods and simple statistical tools in current Tier-1 ecological risk assessment
+    \item Limitations of traditional dose-response (DR) models i) by their static nature and ii) in addressing complex environmental scenarios.
 \end{itemize}
 \subsection{The Need for Innovation}
-
-Urgency for integrating advanced models such as GUTS \citep{jager2011} to improve accuracy, efficiency, and ethical compliance.
-
-\section{GUTS: An Enhanced Framework for ERA}\label{guts}
+•	Urgency for integrating advanced models such as GUTS (Jager et al., 2011) to improve accuracy, efficiency, and ethical compliance.
+\section{GUTS: An Enhanced Framework for use in ERA}
 \subsection{Key Features and Advantages}
-\begin{itemize}
+This section introduces GUTS with the whole range of key features and advantages. It gives a short introduction to single aspects and refers to relevant literature. Each of the following bullets is at least one paragraph.
+\begin{enumerate}
     \item Comprehensive data utilization (replicates, concentrations, time points).
-    \item Calculation of $LC_{(x,t)}$ for any $x$ and $t$, accommodating time-variable concentrations.
-    \item Application to binary endpoints (e.g., mobility, emergence).
-\end{itemize}
-
+    \item Calculation of LC(x,t) for any x and t
+    \item Use of measured time-variable concentration (3.3. Slightly Time-Variable Concentrations
+    \item 	When GUTS adds value beyond time-weighted averages (TWA))
+    \item 	Application to binary endpoints (e.g., mobility, emergence).
+    \item 	Using multiple datasets for fitting and determination of LC(x,t) (3.2. Pooling Binary Data Across Experiments; Addressing variability and consistency in combined data sets.)
+    \item 	Deriving risk estimates and margins of safety from complex monitoring or simulation data
+    \item 	Derive additional insights for effects under prolonged exposure
+    \item 	Implementation of mixture effect approaches
+\end{enumerate}
 \subsection{Comparison with Traditional DR Models}
-Highlighting the precision and versatility of GUTS over classical approaches.
-
-\section{Methodological Considerations for Regulatory Adoption}
-\subsection{Acute vs. Chronic Toxicity}
-Exploring the interchangeability of acute and chronic data for calibration and validation.
-\subsection{Pooling Binary Data Across Experiments}
-Addressing variability and consistency in combined data sets.
-\subsection{Slightly Time-Variable Concentrations}
-When GUTS adds value beyond time-weighted averages (TWA).
-
-\section{Operational Efficiency in Risk Assessment}
-\subsection{Reducing Redundant Data Generation}
-Aggregating existing datasets to minimise new experiments.
-\subsection{Streamlining Model Refinement}
-Prioritising validation over parameterisation for regulatory efficiency.
-\subsection{Establishing a Virtuous Data Cycle}
-Creating a dynamic database to continuously inform and improve ERA models.
-
-\section{Ethical and Practical Implications}
-\subsection{Alignment with the 3R Principles}
-Supporting reduction, refinement, and replacement in experimental protocols.
-\subsection{Practical Benefits for Regulatory Agencies}
-Enhanced scientific rigour and resource efficiency.
-
-\section{Case Studies and Evidence}
-\subsection{Demonstrating GUTS in Action}
-Selected case studies illustrating GUTS application in Tier-1 assessments.
-
-See \cite{Brock2020}
-
-\subsection{Comparative Analysis}
-Highlighting improvements over DR models in precision, applicability, and ethical alignment.
-
-\section{Recommendations for Regulatory Adoption}
-\subsection{Steps Toward Implementation}
-Training, guidelines, and resources for regulatory bodies.
-\subsection{Collaborative Opportunities}
-Engaging stakeholders and academia in refining and promoting GUTS.
-\subsection{Integration with Existing ERA Frameworks}
-Adapting regulatory workflows to include GUTS at Tier-1.
-
+Highlighting the precision, the integrative power and the versatility of GUTS over classical approaches. Can use the information given in the previous section
+\section{Case Studies and Evidence - Demonstrating GUTS in Action}
+Selected case studies illustrating GUTS application in Tier-1 assessments. See Brock et al. (2021)
+AF: Brock et al is about Chlorpyrifos in aquatic ERA. A simple repetition is not useful in my view. I think we could add first some examples where we illustrate the differences between classical DR models and GUTS by direct comparison as far as possible, and second to extend the list by things that can be done using GUTS but not (so easy) with DR-derived 
+\begin{enumerate}
+    \item 	Comparing LC(x,t) derived from GUTS and from DR models for several timepoints (which dataset to use?)
+    \item 	Exemplify the impact of using measured concentrations instead average or nominal concentrations (which dataset to use?)
+    \item 	Advantage of polling from multiple experiments: something related to the work of Singer at al.?
+    \item 	Calculation of margins of safety for monitoring data (can this be done with a DR model?)
+    \item 	Derive TRT for an example
+    \item etc.
+\end{enumerate}
 \section{Conclusion}
-\subsection{Summary of Key Benefits}
-Enhanced precision, efficiency, and ethical compliance in ERA.
-%It has been used to find common toxicodynamic parameters across species exposed to the same chemical, indicating similar damage dynamics for groups of species, and to group different chemicals with similar physiological modes of action on the same species. 
-
+\subsection{ Summary of Key Benefits}
+\begin{itemize}
+    \item Enhanced precision, efficiency, and ethical compliance in ERA.
+    \item 	Alignment with the 3R Principles: Supporting reduction, refinement, and replacement in experimental protocols. Reducing Redundant Data Generation; Aggregating existing datasets to minimise new experiments.
+    \item 	Practical Benefits for Regulatory Agencies: Enhanced scientific rigour and resource efficiency.
+\end{itemize}
 \subsection{Call to Action}
-Urging regulatory agencies to adopt GUTS as a standard tool for Tier-1 assessments.
+Urging regulatory agencies to adopt GUTS as a standard tool for Tier-1 assessments given the key benefits given in the previous section
+Concrete recommendations for Regulatory Adoption:
+\begin{itemize}
+    \item 	Steps Toward Implementation: Suggest Training, guidelines, and resources for regulatory bodies.
+    \item 	Collaborative Opportunities: Engaging stakeholders and academia in refining and promoting GUTS.
+    \item 	Integration with Existing ERA Frameworks: Adapting regulatory workflows to include GUTS at Tier-1. (not sure what is meant here, do we want to make suggestions for all existing ERA workflows, or given one or a few examples how GUTS could be used in lower tier ERA for selected guidances?)
+\end{itemize}
+\section{Outlook}
+\subsection{Establishing a Virtuous Data Cycle}
+Outline the ideas for creating a dynamic database to continuously inform and improve ERA models. (Sandrine you need to explain your ideas here)
+\subsection{Acute vs. Chronic Toxicity}
+(I moved this section to the outlook, unless you want to do and include the exploration as part of this paper?) Further exploring of the interchangeability of acute and chronic data for calibration and validation is required, also addressing a possible change of MoA between acute and chronic tests
+\subsection{Streamlining Model Refinement}
+Prioritising validation over parameterisation for regulatory efficiency. (AF: I do not grasp what is meant here)
+
+
+
+
+% I commented out the old structure and introduced here a new suggestion
+%\section{Introduction}
+%
+%\subsection{Context and Challenges in Tier-1 ERA}
+%
+%\begin{itemize}
+%    \item Overview of current Tier-1 ecological risk assessment practices.
+%    \item Limitations of traditional dose-response (DR) models in addressing complex environmental scenarios.
+%\end{itemize}
+%\subsection{The Need for Innovation}
+%
+%Urgency for integrating advanced models such as GUTS \citep{jager2011} to improve accuracy, efficiency, and ethical compliance.
+%
+%\section{GUTS: An Enhanced Framework for use in  ERA}\label{guts}
+%\subsection{Key Features and Advantages}
+%\begin{itemize}
+%    \item Comprehensive data utilization (replicates, concentrations, time points).
+%    \item Calculation of $LC_{(x,t)}$ for any $x$ and $t$
+%    \item Use of measured time-variable concentrations.
+%    \item Application to binary endpoints (e.g., mobility, emergence).
+%\end{itemize}
+%
+%\subsection{Comparison with Traditional DR Models}
+%Highlighting the precision, the integrative power and the versatility of GUTS over classical approaches.
+%
+%\section{Methodological Considerations for Regulatory Adoption}
+%\subsection{Acute vs. Chronic Toxicity}
+%Exploring the interchangeability of acute and chronic data for calibration and validation.
+%\subsection{Pooling Binary Data Across Experiments}
+%Addressing variability and consistency in combined data sets.
+%\subsection{Slightly Time-Variable Concentrations}
+%When GUTS adds value beyond time-weighted averages (TWA).
+%
+%\section{Operational Efficiency in Risk Assessment}
+%\subsection{Reducing Redundant Data Generation}
+%Aggregating existing datasets to minimise new experiments.
+%\subsection{Streamlining Model Refinement}
+%Prioritising validation over parameterisation for regulatory efficiency.
+%\subsection{Establishing a Virtuous Data Cycle}
+%Creating a dynamic database to continuously inform and improve ERA models.
+%
+%\section{Ethical and Practical Implications}
+%\subsection{Alignment with the 3R Principles}
+%Supporting reduction, refinement, and replacement in experimental protocols.
+%\subsection{Practical Benefits for Regulatory Agencies}
+%Enhanced scientific rigour and resource efficiency.
+%
+%\section{Case Studies and Evidence}
+%\subsection{Demonstrating GUTS in Action}
+%Selected case studies illustrating GUTS application in Tier-1 assessments.
+%
+%See \cite{Brock2020}
+%
+%\subsection{Comparative Analysis}
+%Highlighting improvements over DR models in precision, applicability, and ethical alignment.
+%
+%\section{Recommendations for Regulatory Adoption}
+%\subsection{Steps Toward Implementation}
+%Training, guidelines, and resources for regulatory bodies.
+%\subsection{Collaborative Opportunities}
+%Engaging stakeholders and academia in refining and promoting GUTS.
+%\subsection{Integration with Existing ERA Frameworks}
+%Adapting regulatory workflows to include GUTS at Tier-1.
+%
+%\section{Conclusion}
+%\subsection{Summary of Key Benefits}
+%Enhanced precision, efficiency, and ethical compliance in ERA.
+%It has been used to find common toxicodynamic parameters across species exposed to the same chemical, indicating similar damage dynamics for groups of species, and to group different chemicals with similar physiological modes of action on the same species. 
+%
+%\subsection{Call to Action}
+%Urging regulatory agencies to adopt GUTS as a standard tool for Tier-1 assessments.
 
 %%%%%%%%%%%%%%
 \section{Competing interests}
