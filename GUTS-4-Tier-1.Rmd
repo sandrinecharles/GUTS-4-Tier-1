@@ -13,12 +13,16 @@ library(knitr)
 opts_chunk$set(echo = TRUE)
 library(tidyverse)
 library(readxl)
+library(morse)
 ```
+
+Baudrot, V.; Charles, S. Morse: An R-Package in Support of Environmental Risk Assessment. Journal of Open Source Software 2021, 6 (68), 3200. https://doi.org/10.21105/joss.03200.
+
 
 # Data sets
 
 ```{r}
-files <- read_xlsx("datasets-table-v2.xlsx") %>%
+files <- read_xlsx("datasets-table.xlsx") %>%
   arrange(SPE, TOX)
 ```
 
@@ -27,38 +31,40 @@ files <- read_xlsx("datasets-table-v2.xlsx") %>%
 Three-parameters log-logistic model.
 
 ```{r DRfit}
-library(morseDR)
 lcxTT <- list()
 warnings.DR <- c()
 for(i in 1:nrow(files)){
-  print(paste0("DATASETS/",files[i,1]))
-  tmp <- read.table(paste0("DATASETS/",files[i,1]), header = TRUE)
-  df <- modelData(tmp, type = "binary")
-  fit <- fit(df)
-  lcxTT[[i]] <- xcx(fit, x = c(10, 20, 50))$quantiles
-  if(!is.null(fit$warnings)){
-    warnings.DR[i] <- fit$warnings
-  }
-  else{
-    warnings.DR[i] <- NA
-  }
+  print(paste0("DATASETS/", files[i,1]))
+  tmp <- read.table(paste0("DATASETS/", files[i,1]), header = TRUE)
+  df <- survData(tmp)
+  fit <- survFitTT(df, lcx = c(10, 20, 50))
+  save(fit, file = paste0("fitDR/fitDR-", files[i,1], ".RDATA"))
+  lcxTT[[i]] <- fit$estim.LCx
+  if(is_empty(fit$warnings$id)) warnings.DR[i] <- NA else warnings.DR[i] <- fit$warnings$id
 }
 rm(tmp, df, fit)
-warnings.DR <- as.data.frame(warnings.DR) %>%
-  mutate(file = files$filename) %>%
-  mutate(SPE = files$SPE) %>%
-  mutate(TOX = files$TOX)
 ```
 
-```{r}
+```{r warnDR}
+warnings.DR.final <- as.data.frame(warnings.DR) %>%
+  mutate(file = files$filename) %>%
+  mutate(SPE = files$SPE) %>%
+  mutate(TOX = files$TOX) %>%
+  relocate(file, SPE, TOX, warnings.DR)
+write.table(warnings.DR.final, file = "warningsDR.txt", quote = FALSE, row.names = FALSE, sep = "\t")
+```
+
+
+```{r lcxTT}
 lcxTT.final <- do.call(rbind, lcxTT) %>%
   mutate(percent = rep(c(10, 20, 50), 64)) %>%
   mutate(file = sort(rep(files$filename, 3))) %>%
   mutate(SPE = sort(rep(files$SPE, 3))) %>%
   mutate(TOX = sort(rep(files$TOX, 3))) %>%
-  pivot_wider(names_from = percent, values_from = c(median, Qinf95, Qsup95),
-              names_sep = ".") %>%
+  pivot_wider(names_from = percent, values_from = c(median, Q2.5, Q97.5),
+              names_sep = "_") %>%
   mutate(type = "DR")
+write.table(lcxTT.final, file = "lcxDR.txt", quote = FALSE, row.names = FALSE, sep = "\t")
 ```
 
 # GUTS fitting
@@ -66,28 +72,97 @@ lcxTT.final <- do.call(rbind, lcxTT) %>%
 Both GUTS-RED-SD and GUTS-RED-IT models.
 
 ```{r GUTSfit}
-library(morseTKTD)
 lcxSD <- list()
-# warnings.SD <- c()
+warnings.GUTS.SD <- list()
 lcxIT<- list()
-# warnings.IT <- c()
+warnings.GUTS.IT <- list()
 for(i in 1:nrow(files)){
   print(paste0("DATASETS/",files[i,1]))
   tmp <- read.table(paste0("DATASETS/",files[i,1]), header = TRUE)
   df <- survData(tmp)
-  fit.SD <- fit(df, model_type = "SD")
-  lcxSD[[i]] <- rbind(as.data.frame(lcxt(fit.SD, x = 0.1)$LCx),
-                      as.data.frame(lcxt(fit.SD, x = 0.2)$LCx),
-                      as.data.frame(lcxt(fit.SD, x = 0.5)$LCx))
-  fit.IT <- fit(df, model_type = "IT")
-  lcxIT[[i]] <- rbind(as.data.frame(lcxt(fit.IT, x = 0.1)$LCx),
-                      as.data.frame(lcxt(fit.IT, x = 0.2)$LCx),
-                      as.data.frame(lcxt(fit.IT, x = 0.5)$LCx))
+  fit.SD <- survFit(df, model_type = "SD", limit.sampling = FALSE)
+  lcxSD[[i]] <- rbind(LCx(fit.SD, X = 10)$df_LCx,
+                      LCx(fit.SD, X = 20)$df_LCx,
+                      LCx(fit.SD, X = 50)$df_LCx)
+  if(is_empty(fit.SD$warnings$id)) warnings.GUTS.SD[[i]] <- NA else warnings.GUTS.SD[[i]] <- fit.SD$warnings$id
+  save(fit.SD, file = paste0("fitSD/fitSD-", files[i,1], ".RDATA"))
+  fit.IT <- survFit(df, model_type = "IT", limit.sampling = FALSE)
+  lcxIT[[i]] <- rbind(LCx(fit.IT, X = 10)$df_LCx,
+                      LCx(fit.IT, X = 20)$df_LCx,
+                      LCx(fit.IT, X = 50)$df_LCx)
+  if(is_empty(fit.IT$warnings$id)) warnings.GUTS.IT[[i]] <- NA else warnings.GUTS.IT[[i]] <- fit.IT$warnings$id
+  save(fit.IT, file = paste0("fitIT/fitIT-", files[i,1], ".RDATA"))
 }
 rm(tmp, df, fit.SD, fit.IT)
 ```
 
+
+```{r warmGUTS-SD}
+warnings.SD.final <- data.frame(lapply(warnings.GUTS.SD,
+                                       function(x) {
+                                         x <- unlist(x)
+                                         length(x) <- max(lengths(warnings.GUTS.SD))
+                                         return(x)
+                                       }))
+colnames(warnings.SD.final) <- NULL
+warnings.SD.final <- as.data.frame(t(warnings.SD.final)) %>%
+  mutate(file = files$filename) %>%
+  mutate(SPE = files$SPE) %>%
+  mutate(TOX = files$TOX) %>%
+  relocate(file, SPE, TOX, V1, V2)
+write.table(warnings.SD.final, file = "warningsSD.txt", quote = FALSE, row.names = FALSE, sep = "\t")
+```
+
+```{r warmGUTS-IT}
+warnings.IT.final <- data.frame(lapply(warnings.GUTS.IT,
+                                       function(x) {
+                                         x <- unlist(x)
+                                         length(x) <- max(lengths(warnings.GUTS.IT))
+                                         return(x)
+                                       }))
+colnames(warnings.IT.final) <- NULL
+warnings.IT.final <- as.data.frame(t(warnings.IT.final)) %>%
+  mutate(file = files$filename) %>%
+  mutate(SPE = files$SPE) %>%
+  mutate(TOX = files$TOX) %>%
+  relocate(file, SPE, TOX, V1, V2)
+write.table(warnings.IT.final, file = "warningsIT.txt", quote = FALSE, row.names = FALSE, sep = "\t")
+```
+
+```{r lcxSD}
+lcxSD.final <- do.call(rbind, lcxSD) %>%
+  mutate(percent = rep(c(rep(10, 3), rep(20, 3), rep(50, 3)), 64)) %>%
+  mutate(file = sort(rep(files$filename, 9))) %>%
+  mutate(SPE = sort(rep(files$SPE, 9))) %>%
+  mutate(TOX = sort(rep(files$TOX, 9))) %>%
+  mutate(quantile = fct_recode(quantile,
+                               Q2.5 = "quantile 2.5%",
+                               Q97.5 = "quantile 97.5%")) %>%
+  pivot_wider(names_from = quantile, values_from = LCx) %>%
+  pivot_wider(names_from = percent, values_from = c(median, Q2.5, Q97.5)) %>%
+  mutate(type = "SD")
+write.table(lcxSD.final, file = "lcxSD.txt", quote = FALSE, row.names = FALSE, sep = "\t")
+```
+
+```{r lcxIT}
+lcxIT.final <- do.call(rbind, lcxIT) %>%
+  mutate(percent = rep(c(rep(10, 3), rep(20, 3), rep(50, 3)), 64)) %>%
+  mutate(file = sort(rep(files$filename, 9))) %>%
+  mutate(SPE = sort(rep(files$SPE, 9))) %>%
+  mutate(TOX = sort(rep(files$TOX, 9))) %>%
+  mutate(quantile = fct_recode(quantile,
+                               Q2.5 = "quantile 2.5%",
+                               Q97.5 = "quantile 97.5%")) %>%
+  pivot_wider(names_from = quantile, values_from = LCx) %>%
+  pivot_wider(names_from = percent, values_from = c(median, Q2.5, Q97.5)) %>%
+  mutate(type = "IT")
+write.table(lcxIT.final, file = "lcxIT.txt", quote = FALSE, row.names = FALSE, sep = "\t")
+```
+
 # $LC_50$ comparison
+
+Charles, S.; Ratier, A.; Baudrot, V.; Multari, G.; Siberchicot, A.; Wu, D.; Lopes, C. Taking Full Advantage of Modelling to Better Assess Environmental Risk Due to Xenobiotics—the All-in-One Facility MOSAIC. Environmental Science and Pollution Research 2022, 29, 29244–29257. https://doi.org/10.1007/s11356-021-15042-7.
+
 
 
 
