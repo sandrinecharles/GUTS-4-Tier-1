@@ -14,6 +14,8 @@ opts_chunk$set(echo = TRUE)
 library(tidyverse)
 library(readxl)
 library(morse)
+
+RUN_FITS = FALSE # whether to run the fits or just read previously generated output
 ```
 
 Baudrot, V.; Charles, S. Morse: An R-Package in Support of Environmental Risk Assessment. Journal of Open Source Software 2021, 6 (68), 3200. https://doi.org/10.21105/joss.03200.
@@ -33,38 +35,39 @@ Three-parameters log-logistic model.
 ```{r DRfit}
 lcxTT <- list()
 warnings.DR <- c()
-for(i in 1:nrow(files)){
-  print(paste0("DATASETS/", files[i,1]))
-  tmp <- read.table(paste0("DATASETS/", files[i,1]), header = TRUE)
-  df <- survData(tmp)
-  fit <- survFitTT(df, lcx = c(10, 20, 50))
-  save(fit, file = paste0("fitDR/fitDR-", files[i,1], ".RDATA"))
-  lcxTT[[i]] <- fit$estim.LCx
-  if(is_empty(fit$warnings$id)) warnings.DR[i] <- NA else warnings.DR[i] <- fit$warnings$id
+for(i in 1:nrow(files)){ # for every file
+  print(paste0("DATASETS/", files[i,1])) 
+  tmp <- read.table(paste0("DATASETS/", files[i,1]), header = TRUE) # read the data
+  df <- survData(tmp) # extract survival data?
+  fit <- survFitTT(df, lcx = c(10, 20, 50)) # infer LC10, LC20, LC50 from the data
+  save(fit, file = paste0("fitDR/fitDR-", files[i,1], ".RDATA")) # save fit object to RDATA file in fitDR folder
+  lcxTT[[i]] <- fit$estim.LCx # save LCx estims to lcxTT-list
+  if(is_empty(fit$warnings$id)) warnings.DR[i] <- NA else warnings.DR[i] <- fit$warnings$id # save warnings, if there are any
 }
-rm(tmp, df, fit)
+rm(tmp, df, fit) # clean up workspace
 ```
 
 ```{r warnDR}
-warnings.DR.final <- as.data.frame(warnings.DR) %>%
-  mutate(file = files$filename) %>%
-  mutate(SPE = files$SPE) %>%
-  mutate(TOX = files$TOX) %>%
-  relocate(file, SPE, TOX, warnings.DR)
-write.table(warnings.DR.final, file = "warningsDR.txt", quote = FALSE, row.names = FALSE, sep = "\t")
+warnings.DR.final <- as.data.frame(warnings.DR) %>% # convert warnings to dataframe
+  mutate(file = files$filename) %>% # add column for filename
+  mutate(SPE = files$SPE) %>% # add column for specific prediction error
+  mutate(TOX = files$TOX) %>% # add column for anonymized substance, I think?
+  relocate(file, SPE, TOX, warnings.DR) # re-order columns
+write.table(warnings.DR.final, file = "warningsDR.txt", quote = FALSE, row.names = FALSE, sep = "\t") # write warnings to file
 ```
 
 
 ```{r lcxTT}
-lcxTT.final <- do.call(rbind, lcxTT) %>%
-  mutate(percent = rep(c(10, 20, 50), 64)) %>%
-  mutate(file = sort(rep(files$filename, 3))) %>%
-  mutate(SPE = sort(rep(files$SPE, 3))) %>%
-  mutate(TOX = sort(rep(files$TOX, 3))) %>%
-  pivot_wider(names_from = percent, values_from = c(median, Q2.5, Q97.5),
+lcxTT.final <- do.call(rbind, lcxTT) %>% # combine list of lcx values by row
+  mutate(percent = rep(c(10, 20, 50), 64)) %>% # add column for effect percentage
+  mutate(file = sort(rep(files$filename, 3))) %>% # add column for filename
+  mutate(SPE = sort(rep(files$SPE, 3))) %>% # add column for SPE
+  mutate(TOX = sort(rep(files$TOX, 3))) %>% # add column for anonymized substance, I think?
+  # widen the data, I suppose to put all values for the same toxicant into one row
+  pivot_wider(names_from = percent, values_from = c(median, Q2.5, Q97.5), 
               names_sep = "_") %>%
-  mutate(type = "DR")
-write.table(lcxTT.final, file = "lcxDR.txt", quote = FALSE, row.names = FALSE, sep = "\t")
+  mutate(type = "DR") # add column to indicate how LCx was calculated
+write.table(lcxTT.final, file = "lcxDR.txt", quote = FALSE, row.names = FALSE, sep = "\t") # write to file
 ```
 
 # GUTS fitting
@@ -72,32 +75,33 @@ write.table(lcxTT.final, file = "lcxDR.txt", quote = FALSE, row.names = FALSE, s
 Both GUTS-RED-SD and GUTS-RED-IT models.
 
 ```{r GUTSfit}
-lcxSD <- list()
+lcxSD <- list() # list of LCx values inferred from SD model
 warnings.GUTS.SD <- list()
-lcxIT<- list()
+lcxIT<- list() # list of LCx values inferred from IT model
 warnings.GUTS.IT <- list()
-for(i in 1:nrow(files)){
+for(i in 1:nrow(files)){ # for every file
   print(paste0("DATASETS/",files[i,1]))
-  tmp <- read.table(paste0("DATASETS/",files[i,1]), header = TRUE)
-  df <- survData(tmp)
-  fit.SD <- survFit(df, model_type = "SD", limit.sampling = FALSE)
-  lcxSD[[i]] <- rbind(LCx(fit.SD, X = 10)$df_LCx,
+  tmp <- read.table(paste0("DATASETS/",files[i,1]), header = TRUE) # read data
+  df <- survData(tmp) # extract survival data, I suppose?
+  fit.SD <- survFit(df, model_type = "SD", limit.sampling = FALSE) # fit SD model
+  lcxSD[[i]] <- rbind(LCx(fit.SD, X = 10)$df_LCx, # infer LCx values from SD model
                       LCx(fit.SD, X = 20)$df_LCx,
                       LCx(fit.SD, X = 50)$df_LCx)
   if(is_empty(fit.SD$warnings$id)) warnings.GUTS.SD[[i]] <- NA else warnings.GUTS.SD[[i]] <- fit.SD$warnings$id
-  save(fit.SD, file = paste0("fitSD/fitSD-", files[i,1], ".RDATA"))
-  fit.IT <- survFit(df, model_type = "IT", limit.sampling = FALSE)
-  lcxIT[[i]] <- rbind(LCx(fit.IT, X = 10)$df_LCx,
+  save(fit.SD, file = paste0("fitSD/fitSD-", files[i,1], ".RDATA")) # save SD fitting result to RDATA file
+  fit.IT <- survFit(df, model_type = "IT", limit.sampling = FALSE) # fit IT model
+  lcxIT[[i]] <- rbind(LCx(fit.IT, X = 10)$df_LCx, # infer LCx values from IT model
                       LCx(fit.IT, X = 20)$df_LCx,
                       LCx(fit.IT, X = 50)$df_LCx)
   if(is_empty(fit.IT$warnings$id)) warnings.GUTS.IT[[i]] <- NA else warnings.GUTS.IT[[i]] <- fit.IT$warnings$id
-  save(fit.IT, file = paste0("fitIT/fitIT-", files[i,1], ".RDATA"))
+  save(fit.IT, file = paste0("fitIT/fitIT-", files[i,1], ".RDATA")) # IT fitting result to RDATA file
 }
-rm(tmp, df, fit.SD, fit.IT)
+rm(tmp, df, fit.SD, fit.IT) # clean up workspace
 ```
 
 
-```{r warmGUTS-SD}
+```{r warmGUTS-SD} 
+# collect warnings for SD model
 warnings.SD.final <- data.frame(lapply(warnings.GUTS.SD,
                                        function(x) {
                                          x <- unlist(x)
@@ -114,6 +118,7 @@ write.table(warnings.SD.final, file = "warningsSD.txt", quote = FALSE, row.names
 ```
 
 ```{r warmGUTS-IT}
+# collect warnings for IT model
 warnings.IT.final <- data.frame(lapply(warnings.GUTS.IT,
                                        function(x) {
                                          x <- unlist(x)
@@ -130,6 +135,7 @@ write.table(warnings.IT.final, file = "warningsIT.txt", quote = FALSE, row.names
 ```
 
 ```{r lcxSD}
+# organize LCx-SD values into data frame and save to text file 
 lcxSD.final <- do.call(rbind, lcxSD) %>%
   mutate(percent = rep(c(rep(10, 3), rep(20, 3), rep(50, 3)), 64)) %>%
   mutate(file = sort(rep(files$filename, 9))) %>%
@@ -145,6 +151,7 @@ write.table(lcxSD.final, file = "lcxSD.txt", quote = FALSE, row.names = FALSE, s
 ```
 
 ```{r lcxIT}
+# organize LCx-IT values into data frame and save to ttext file
 lcxIT.final <- do.call(rbind, lcxIT) %>%
   mutate(percent = rep(c(rep(10, 3), rep(20, 3), rep(50, 3)), 64)) %>%
   mutate(file = sort(rep(files$filename, 9))) %>%
@@ -160,6 +167,17 @@ write.table(lcxIT.final, file = "lcxIT.txt", quote = FALSE, row.names = FALSE, s
 ```
 
 # $LC_50$ comparison
+
+Since the concentrations for different compounts are not on the same scale, they have to be scaled somehow. 
+
+```{r readlcx}
+
+function read_output()
+
+lcxDR = read.read.table("lcxDR.txt", sep = "\t")
+lcxDR = read.read.table("lcxDR.txt", sep = "\t")
+
+```
 
 Charles, S.; Ratier, A.; Baudrot, V.; Multari, G.; Siberchicot, A.; Wu, D.; Lopes, C. Taking Full Advantage of Modelling to Better Assess Environmental Risk Due to Xenobiotics—the All-in-One Facility MOSAIC. Environmental Science and Pollution Research 2022, 29, 29244–29257. https://doi.org/10.1007/s11356-021-15042-7.
 
