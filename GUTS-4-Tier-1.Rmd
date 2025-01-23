@@ -237,7 +237,7 @@ mutate(
 
 # read IT results, join with DR results and calculate normalized values
 lcxIT <- read.table("lcxIT.txt", header = TRUE, fill = TRUE, stringsAsFactors = FALSE, sep = "\t") %>% 
-full_join(lcxIT, by = c("file", "TOX"), suffix = c(".DR", ".IT")) %>% 
+full_join(lcxDR, by = c("file", "TOX"), suffix = c(".DR", ".IT")) %>% 
 mutate(
     # calculate normalized medians
     median_10.DR_norm = median_10.DR / median_10.DR,
@@ -268,53 +268,16 @@ mutate(
 )
 
 
+# put everything into one data frame
+norm_lcx <- full_join(lcxSD, lcxIT, by = c("file", "TOX")) %>% # combine SD and IT results
+select(-contains(".x")) %>% # drop duplicate columns from DR results
+select(-contains(".y"))
+
+write.csv(norm_lcx, "norm_lcx.csv")
 #rm(lcxDR )
 ```
 
-
-%>%
-mutate(
-    # calculate normalized medians
-    median_10.DR_norm = median_10.DR / median_10.DR,
-    median_10.SD_norm = median_10.SD / median_10.DR,
-    median_10.IT_norm = median_10.IT / median_10.DR,
-    
-    median_20.DR_norm = median_20.DR / median_20.DR,
-    median_20.SD_norm = median_20.SD / median_20.DR,
-    median_20.IT_norm = median_20.IT / median_20.DR,
-
-    median_50.DR_norm = median_50.DR / median_50.DR,
-    median_50.SD_norm = median_50.SD / median_50.DR, 
-    median_50.IT_norm = median_50.IT / median_50.DR, 
-    
-    # calculate CIs
-    CI95_10.DR = Q97.5_10.DR - Q2.5_10.DR,
-    CI95_10.SD = Q97.5_10.SD - Q2.5_10.SD,
-    CI95_10.IT = Q97.5_10.IT - Q2.5_10.IT,
-    
-    CI95_20.DR = Q97.5_20.DR - Q2.5_20.DR,
-    CI95_20.SD = Q97.5_20.SD - Q2.5_20.SD,
-    CI95_20.IT = Q97.5_20.IT - Q2.5_20.IT,
-
-    CI95_50.DR = Q97.5_50.DR - Q2.5_50.DR,
-    CI95_50.SD = Q97.5_50.SD - Q2.5_50.SD,
-    CI95_50.IT = Q97.5_50.SD - Q2.5_50.IT
-    
-) %>%
-mutate(
-    # calculate normalized CIs
-    CI95_10.SD_norm = CI95_10.SD / CI95_10.DR,
-    CI95_20.SD_norm = CI95_20.SD / CI95_20.DR,
-    CI95_50.SD_norm = CI95_50.SD / CI95_50.DR
-)
 ## Scatter plots
-
-TODO: 
-   - Add IT model to the comparison
-   - Compare LCx values
-       - Histograms of normalized LCx values
-       - Histograms of SPEs
-
 
 Below we have a comparison of LCx-values on a 1:1 -line. 
 We see that the estimates are mostly close to each other, but there are a few instances where the difference is particularly large for the LC10 and LC20 estimates. 
