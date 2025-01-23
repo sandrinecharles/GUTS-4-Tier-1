@@ -8,13 +8,24 @@ output: pdf_document
 # Settings
 
 ```{r setup, include=FALSE}
-rm(list = ls())
+#rm(list = ls())
 library(knitr)
 opts_chunk$set(echo = TRUE)
 library(tidyverse)
 library(readxl)
 library(morse)
 library(ggplot2)
+library(gridExtra)
+
+theme_set(theme_classic())
+theme <- theme_update(
+    panel.border=element_blank(), 
+    axis.line=element_line(linewidth=.75), 
+    text=element_text(size=40), 
+    axis.ticks=element_line(size=1), 
+    axis.ticks.length=unit(.2, "cm"),
+    strip.text.y = element_text(angle = 360)
+)
 
 RUN_FITS = FALSE # whether to run the fits or just read previously generated output
 ```
@@ -185,40 +196,171 @@ write.table(lcxIT.final, file = "lcxIT.txt", quote = FALSE, row.names = FALSE, s
 
 # $LC_50$ comparison
 
-## LC50 normalization
+## Data joining and LC50 normalization
 
 Since the concentrations for different compounts are not on the same scale, they have to be scaled somehow. 
 
 ```{r readlcx}
 
-# read previously calculated lcx values from data
 lcxDR <- read.table("lcxDR.txt", header = TRUE, fill = TRUE, stringsAsFactors = FALSE, sep = "\t")
-lcxSD <- read.table("lcxSD.txt", header = TRUE, fill = TRUE, stringsAsFactors = FALSE, sep = "\t")
 
-# put everything into one data frame and add normalized values
-all_lcx = full_join(lcxSD, lcxDR, by = c("file", "TOX"), suffix = c(".DR", ".SD")) %>%
-    mutate(
-        median_10.DR_norm = median_10.DR / median_10.DR,
-        median_10.SD_norm = median_10.SD / median_10.DR,
-        median_20.DR_norm = median_20.DR / median_20.DR,
-        median_20.SD_norm = median_20.SD / median_20.DR,
-        median_50.DR_norm = median_50.DR / median_50.DR,
-        median_50.SD_norm = median_50.SD / median_50.DR, 
-        
-    )
+# read SD results, join with DR results and calculate normalized values
+lcxSD <- read.table("lcxSD.txt", header = TRUE, fill = TRUE, stringsAsFactors = FALSE, sep = "\t") %>% 
+full_join(lcxDR, by = c("file", "TOX"), suffix = c(".DR", ".SD")) %>%
+mutate(
+    # calculate normalized medians
+    median_10.DR_norm = median_10.DR / median_10.DR,
+    median_10.SD_norm = median_10.SD / median_10.DR,
+    
+    median_20.DR_norm = median_20.DR / median_20.DR,
+    median_20.SD_norm = median_20.SD / median_20.DR,
 
-rm(lcxDR, lcxSD)
+    median_50.DR_norm = median_50.DR / median_50.DR,
+    median_50.SD_norm = median_50.SD / median_50.DR, 
+    
+    # calculate CIs
+    CI_10.DR = Q97.5_10.DR - Q2.5_10.DR,
+    CI_10.SD = Q97.5_10.SD - Q2.5_10.SD,
+    
+    CI_20.DR = Q97.5_20.DR - Q2.5_20.DR,
+    CI_20.SD = Q97.5_20.SD - Q2.5_20.SD,
+
+    CI_50.DR = Q97.5_50.DR - Q2.5_50.DR,
+    CI_50.SD = Q97.5_50.SD - Q2.5_50.SD,
+) %>%
+mutate(
+    # calculate normalized CIs
+    CI_10.SD_norm = CI_10.SD / CI_10.DR,
+    CI_20.SD_norm = CI_20.SD / CI_20.DR,
+    CI_50.SD_norm = CI_50.SD / CI_50.DR
+)
+
+# read IT results, join with DR results and calculate normalized values
+lcxIT <- read.table("lcxIT.txt", header = TRUE, fill = TRUE, stringsAsFactors = FALSE, sep = "\t") %>% 
+full_join(lcxIT, by = c("file", "TOX"), suffix = c(".DR", ".IT")) %>% 
+mutate(
+    # calculate normalized medians
+    median_10.DR_norm = median_10.DR / median_10.DR,
+    median_10.IT_norm = median_10.IT / median_10.DR,
+    
+    median_20.DR_norm = median_20.DR / median_20.DR,
+    median_20.IT_norm = median_20.IT / median_20.DR,
+
+    median_50.DR_norm = median_50.DR / median_50.DR, 
+    median_50.IT_norm = median_50.IT / median_50.DR, 
+    
+    # calculate CIs
+    CI_10.DR = Q97.5_10.DR - Q2.5_10.DR,
+    CI_10.IT = Q97.5_10.IT - Q2.5_10.IT,
+    
+    CI_20.DR = Q97.5_20.DR - Q2.5_20.DR,
+    CI_20.IT = Q97.5_20.IT - Q2.5_20.IT,
+
+    CI_50.DR = Q97.5_50.DR - Q2.5_50.DR,
+    CI_50.IT = Q97.5_50.IT - Q2.5_50.IT
+    
+) %>%
+mutate(
+    # calculate normalized CIs
+    CI95_10.IT_norm = CI_10.IT / CI_10.DR,
+    CI95_20.IT_norm = CI_20.IT / CI_20.DR,
+    CI95_50.IT_norm = CI_50.IT / CI_50.DR
+)
+
+
+#rm(lcxDR )
 ```
 
+
+%>%
+mutate(
+    # calculate normalized medians
+    median_10.DR_norm = median_10.DR / median_10.DR,
+    median_10.SD_norm = median_10.SD / median_10.DR,
+    median_10.IT_norm = median_10.IT / median_10.DR,
+    
+    median_20.DR_norm = median_20.DR / median_20.DR,
+    median_20.SD_norm = median_20.SD / median_20.DR,
+    median_20.IT_norm = median_20.IT / median_20.DR,
+
+    median_50.DR_norm = median_50.DR / median_50.DR,
+    median_50.SD_norm = median_50.SD / median_50.DR, 
+    median_50.IT_norm = median_50.IT / median_50.DR, 
+    
+    # calculate CIs
+    CI95_10.DR = Q97.5_10.DR - Q2.5_10.DR,
+    CI95_10.SD = Q97.5_10.SD - Q2.5_10.SD,
+    CI95_10.IT = Q97.5_10.IT - Q2.5_10.IT,
+    
+    CI95_20.DR = Q97.5_20.DR - Q2.5_20.DR,
+    CI95_20.SD = Q97.5_20.SD - Q2.5_20.SD,
+    CI95_20.IT = Q97.5_20.IT - Q2.5_20.IT,
+
+    CI95_50.DR = Q97.5_50.DR - Q2.5_50.DR,
+    CI95_50.SD = Q97.5_50.SD - Q2.5_50.SD,
+    CI95_50.IT = Q97.5_50.SD - Q2.5_50.IT
+    
+) %>%
+mutate(
+    # calculate normalized CIs
+    CI95_10.SD_norm = CI95_10.SD / CI95_10.DR,
+    CI95_20.SD_norm = CI95_20.SD / CI95_20.DR,
+    CI95_50.SD_norm = CI95_50.SD / CI95_50.DR
+)
+## Scatter plots
+
+TODO: 
+   - Add IT model to the comparison
+   - Compare LCx values
+       - Histograms of normalized LCx values
+       - Histograms of SPEs
+
+
+Below we have a comparison of LCx-values on a 1:1 -line. 
+We see that the estimates are mostly close to each other, but there are a few instances where the difference is particularly large for the LC10 and LC20 estimates. 
+It might be worthwile to pick out these cases and discuss the difference between the estimates?
 
 ```{r lcxdistr}
 
-ggplot(all_lcx, aes(x = median_10.DR, y = median_10.SD)) + 
-geom_point(size = 2)
+abline <- geom_abline(slope = 1, intercept = 0, linetype = "dotted")
+
+scatter_lc10 <- ggplot(all_lcx, aes(x = median_10.DR, y = median_10.SD)) + 
+geom_point(size = 2) + abline + scale_x_continuous(trans = "log10") + scale_y_continuous(trans = "log10")
+
+scatter_lc20 <- ggplot(all_lcx, aes(x = median_20.DR, y = median_20.SD)) + 
+geom_point(size = 2) + abline + scale_x_continuous(trans = "log10") + scale_y_continuous(trans = "log10")
+
+scatter_lc50 <- ggplot(all_lcx, aes(x = median_50.DR, y = median_50.SD)) + 
+geom_point(size = 2) + abline + scale_x_continuous(trans = "log10") + scale_y_continuous(trans = "log10")
+
+
+grid.arrange(scatter_lc10, scatter_lc20, scatter_lc50)
 ```
 
 
-Charles, S.; Ratier, A.; Baudrot, V.; Multari, G.; Siberchicot, A.; Wu, D.; Lopes, C. Taking Full Advantage of Modelling to Better Assess Environmental Risk Due to Xenobiotics—the All-in-One Facility MOSAIC. Environmental Science and Pollution Research 2022, 29, 29244–29257. https://doi.org/10.1007/s11356-021-15042-7.
+
+
+```{r }
+
+fillalpha = .25
+
+dist_CI_norm <- ggplot(all_lcx) + 
+geom_density(aes(x = CI95_10.SD_norm), fill = "#217433", alpha = fillalpha) + 
+geom_density(aes(x = CI95_20.SD_norm), fill = "#345aa1", alpha = fillalpha) + 
+geom_density(aes(x = CI95_50.SD_norm), fill = "#742169", alpha = fillalpha) +
+scale_x_continuous(trans = "log10") + 
+labs(x = "Normalized credible interval") + theme
+
+grid.arrange(dist_CI_norm)
+```
+
+
+
+
+## References
+
+
+Charles, S.; Ratier, A.; Baudrot, V.; Multari, G.; Siberchicot, A.; Wu, D.; Lopes, C. Taking Full Advantage of Modelling to Better Assess Environmental Risk Due to Xenobiotics—the All-in-One Facility MOSAIC. Environmental Science and Pollution Research 2022, 29, 29244-29257. https://doi.org/10.1007/s11356-021-15042-7.
 
 
 
