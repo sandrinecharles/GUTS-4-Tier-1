@@ -14,6 +14,7 @@ opts_chunk$set(echo = TRUE)
 library(tidyverse)
 library(readxl)
 library(morse)
+library(ggplot2)
 
 RUN_FITS = FALSE # whether to run the fits or just read previously generated output
 ```
@@ -33,6 +34,7 @@ files <- read_xlsx("datasets-table.xlsx") %>%
 Three-parameters log-logistic model.
 
 ```{r DRfit}
+if (RUN_FITS){
 lcxTT <- list()
 warnings.DR <- c()
 for(i in 1:nrow(files)){ # for every file
@@ -45,19 +47,23 @@ for(i in 1:nrow(files)){ # for every file
   if(is_empty(fit$warnings$id)) warnings.DR[i] <- NA else warnings.DR[i] <- fit$warnings$id # save warnings, if there are any
 }
 rm(tmp, df, fit) # clean up workspace
+}
 ```
 
 ```{r warnDR}
+if (RUN_FITS){
 warnings.DR.final <- as.data.frame(warnings.DR) %>% # convert warnings to dataframe
   mutate(file = files$filename) %>% # add column for filename
   mutate(SPE = files$SPE) %>% # add column for specific prediction error
   mutate(TOX = files$TOX) %>% # add column for anonymized substance, I think?
   relocate(file, SPE, TOX, warnings.DR) # re-order columns
 write.table(warnings.DR.final, file = "warningsDR.txt", quote = FALSE, row.names = FALSE, sep = "\t") # write warnings to file
+}
 ```
 
 
 ```{r lcxTT}
+if (RUN_FITS){
 lcxTT.final <- do.call(rbind, lcxTT) %>% # combine list of lcx values by row
   mutate(percent = rep(c(10, 20, 50), 64)) %>% # add column for effect percentage
   mutate(file = sort(rep(files$filename, 3))) %>% # add column for filename
@@ -68,6 +74,7 @@ lcxTT.final <- do.call(rbind, lcxTT) %>% # combine list of lcx values by row
               names_sep = "_") %>%
   mutate(type = "DR") # add column to indicate how LCx was calculated
 write.table(lcxTT.final, file = "lcxDR.txt", quote = FALSE, row.names = FALSE, sep = "\t") # write to file
+}
 ```
 
 # GUTS fitting
@@ -75,6 +82,7 @@ write.table(lcxTT.final, file = "lcxDR.txt", quote = FALSE, row.names = FALSE, s
 Both GUTS-RED-SD and GUTS-RED-IT models.
 
 ```{r GUTSfit}
+if (RUN_FITS){
 lcxSD <- list() # list of LCx values inferred from SD model
 warnings.GUTS.SD <- list()
 lcxIT<- list() # list of LCx values inferred from IT model
@@ -97,11 +105,13 @@ for(i in 1:nrow(files)){ # for every file
   save(fit.IT, file = paste0("fitIT/fitIT-", files[i,1], ".RDATA")) # IT fitting result to RDATA file
 }
 rm(tmp, df, fit.SD, fit.IT) # clean up workspace
+}
 ```
 
 
 ```{r warmGUTS-SD} 
 # collect warnings for SD model
+if (RUN_FITS){
 warnings.SD.final <- data.frame(lapply(warnings.GUTS.SD,
                                        function(x) {
                                          x <- unlist(x)
@@ -115,10 +125,12 @@ warnings.SD.final <- as.data.frame(t(warnings.SD.final)) %>%
   mutate(TOX = files$TOX) %>%
   relocate(file, SPE, TOX, V1, V2)
 write.table(warnings.SD.final, file = "warningsSD.txt", quote = FALSE, row.names = FALSE, sep = "\t")
+}
 ```
 
 ```{r warmGUTS-IT}
 # collect warnings for IT model
+if (RUN_FITS){
 warnings.IT.final <- data.frame(lapply(warnings.GUTS.IT,
                                        function(x) {
                                          x <- unlist(x)
@@ -132,10 +144,12 @@ warnings.IT.final <- as.data.frame(t(warnings.IT.final)) %>%
   mutate(TOX = files$TOX) %>%
   relocate(file, SPE, TOX, V1, V2)
 write.table(warnings.IT.final, file = "warningsIT.txt", quote = FALSE, row.names = FALSE, sep = "\t")
+}
 ```
 
 ```{r lcxSD}
 # organize LCx-SD values into data frame and save to text file 
+if (RUN_FITS){
 lcxSD.final <- do.call(rbind, lcxSD) %>%
   mutate(percent = rep(c(rep(10, 3), rep(20, 3), rep(50, 3)), 64)) %>%
   mutate(file = sort(rep(files$filename, 9))) %>%
@@ -148,10 +162,12 @@ lcxSD.final <- do.call(rbind, lcxSD) %>%
   pivot_wider(names_from = percent, values_from = c(median, Q2.5, Q97.5)) %>%
   mutate(type = "SD")
 write.table(lcxSD.final, file = "lcxSD.txt", quote = FALSE, row.names = FALSE, sep = "\t")
+}
 ```
 
 ```{r lcxIT}
 # organize LCx-IT values into data frame and save to ttext file
+if (RUN_FITS){
 lcxIT.final <- do.call(rbind, lcxIT) %>%
   mutate(percent = rep(c(rep(10, 3), rep(20, 3), rep(50, 3)), 64)) %>%
   mutate(file = sort(rep(files$filename, 9))) %>%
@@ -164,20 +180,43 @@ lcxIT.final <- do.call(rbind, lcxIT) %>%
   pivot_wider(names_from = percent, values_from = c(median, Q2.5, Q97.5)) %>%
   mutate(type = "IT")
 write.table(lcxIT.final, file = "lcxIT.txt", quote = FALSE, row.names = FALSE, sep = "\t")
+}
 ```
 
 # $LC_50$ comparison
+
+## LC50 normalization
 
 Since the concentrations for different compounts are not on the same scale, they have to be scaled somehow. 
 
 ```{r readlcx}
 
-function read_output()
+# read previously calculated lcx values from data
+lcxDR <- read.table("lcxDR.txt", header = TRUE, fill = TRUE, stringsAsFactors = FALSE, sep = "\t")
+lcxSD <- read.table("lcxSD.txt", header = TRUE, fill = TRUE, stringsAsFactors = FALSE, sep = "\t")
 
-lcxDR = read.read.table("lcxDR.txt", sep = "\t")
-lcxDR = read.read.table("lcxDR.txt", sep = "\t")
+# put everything into one data frame and add normalized values
+all_lcx = full_join(lcxSD, lcxDR, by = c("file", "TOX"), suffix = c(".DR", ".SD")) %>%
+    mutate(
+        median_10.DR_norm = median_10.DR / median_10.DR,
+        median_10.SD_norm = median_10.SD / median_10.DR,
+        median_20.DR_norm = median_20.DR / median_20.DR,
+        median_20.SD_norm = median_20.SD / median_20.DR,
+        median_50.DR_norm = median_50.DR / median_50.DR,
+        median_50.SD_norm = median_50.SD / median_50.DR, 
+        
+    )
 
+rm(lcxDR, lcxSD)
 ```
+
+
+```{r lcxdistr}
+
+ggplot(all_lcx, aes(x = median_10.DR, y = median_10.SD)) + 
+geom_point(size = 2)
+```
+
 
 Charles, S.; Ratier, A.; Baudrot, V.; Multari, G.; Siberchicot, A.; Wu, D.; Lopes, C. Taking Full Advantage of Modelling to Better Assess Environmental Risk Due to Xenobiotics—the All-in-One Facility MOSAIC. Environmental Science and Pollution Research 2022, 29, 29244–29257. https://doi.org/10.1007/s11356-021-15042-7.
 
