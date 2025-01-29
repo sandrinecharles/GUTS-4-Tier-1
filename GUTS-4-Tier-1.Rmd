@@ -217,22 +217,17 @@ mutate(
 
     median_50.DR_norm = median_50.DR / median_50.DR,
     median_50.SD_norm = median_50.SD / median_50.DR, 
-    
-    # calculate CIs
-    CI_10.DR = Q97.5_10.DR - Q2.5_10.DR,
-    CI_10.SD = Q97.5_10.SD - Q2.5_10.SD,
-    
-    CI_20.DR = Q97.5_20.DR - Q2.5_20.DR,
-    CI_20.SD = Q97.5_20.SD - Q2.5_20.SD,
 
-    CI_50.DR = Q97.5_50.DR - Q2.5_50.DR,
-    CI_50.SD = Q97.5_50.SD - Q2.5_50.SD,
-) %>%
-mutate(
-    # calculate normalized CIs
-    CI_10.SD_norm = CI_10.SD / CI_10.DR,
-    CI_20.SD_norm = CI_20.SD / CI_20.DR,
-    CI_50.SD_norm = CI_50.SD / CI_50.DR
+    # normalized CIs
+    CI_10.DR_norm = (Q97.5_10.DR - Q2.5_10.DR) / median_10.DR,
+    CI_10.SD_norm = (Q97.5_10.SD - Q2.5_10.SD) / median_10.SD,
+
+    CI_20.DR_norm = (Q97.5_20.DR - Q2.5_20.DR) / median_20.DR,
+    CI_20.SD_norm = (Q97.5_20.SD - Q2.5_20.SD) / median_20.SD,
+    
+    CI_50.DR_norm = (Q97.5_50.DR - Q2.5_50.DR) / median_50.DR,
+    CI_50.SD_norm = (Q97.5_50.SD - Q2.5_50.SD) / median_50.SD,
+    
 )
 
 # read IT results, join with DR results and calculate normalized values
@@ -249,15 +244,15 @@ mutate(
     median_50.DR_norm = median_50.DR / median_50.DR, 
     median_50.IT_norm = median_50.IT / median_50.DR, 
     
-    # calculate CIs
-    CI_10.DR = Q97.5_10.DR - Q2.5_10.DR,
-    CI_10.IT = Q97.5_10.IT - Q2.5_10.IT,
-    
-    CI_20.DR = Q97.5_20.DR - Q2.5_20.DR,
-    CI_20.IT = Q97.5_20.IT - Q2.5_20.IT,
+    # calculate normalized CIs
+    CI_10.DR_norm = (Q97.5_10.DR - Q2.5_10.DR) / median_10.DR,
+    CI_10.IT_norm = (Q97.5_10.IT - Q2.5_10.IT) / median_10.IT,
 
-    CI_50.DR = Q97.5_50.DR - Q2.5_50.DR,
-    CI_50.IT = Q97.5_50.IT - Q2.5_50.IT
+    CI_20.DR_norm = (Q97.5_20.DR - Q2.5_20.DR) / median_20.DR,
+    CI_20.IT_norm = (Q97.5_20.IT - Q2.5_20.IT) / median_20.IT,
+    
+    CI_50.DR_norm = (Q97.5_50.DR - Q2.5_50.DR) / median_50.DR,
+    CI_50.IT_norm = (Q97.5_50.IT - Q2.5_50.IT) / median_50.IT,
     
 ) %>%
 mutate(
@@ -286,7 +281,7 @@ Trends to discuss:
 
 ```{r normdists}
 
-pal <- c("orange", "skyblue", "cyan4")
+pal <- c("orange", "skyblue", "cyan4") 
 
 dists_SD <- ggplot(norm_lcx) + 
 geom_density(aes(x = median_10.SD_norm, fill = "LC10"), color = "NA", alpha = .33) +
@@ -321,6 +316,7 @@ scale_fill_manual(
 theme(axis.text.x = element_text(angle = 45, vjust = 0.4))
 
 norm_lcx_dists <- grid.arrange(dists_SD, dists_IT)
+norm_lcx_dists
 ```
 
 ```{r scatterplots} 
@@ -363,6 +359,12 @@ scatter_LCx <- grid.arrange(scatter_SD, scatter_IT)
 ```
 
 ## Comparing precision (credible intervals)
+
+Proxy of the precision:
+  - kind of CV: Quantile range / median
+  - calculated for all 3 models
+  - => plot CVs for different models on same graph, separate subplots for LCx
+  - Color choice (model vs LCx)
 
 ```{r ci-comp}
 
@@ -408,11 +410,6 @@ labs(
 grid.arrange(dists_CI_SD, dists_CI_IT)
 ```
 
-```{r}
-grid.arrange(
-  scatter_SD, scatter_IT,
-  dists_SD, dists_IT, dists_CI_SD, dists_CI_IT)
-``` 
 
 
 
@@ -429,8 +426,10 @@ The following code extracts three example cases from the data:
 # example 1: case where LC10-value is particularly close (SD or IT)
 idx1 = which.min(abs(norm_lcx$median_10.SD_norm - 1))
 # example 2: case where deviation is particularly large (SD)
+# TODO: make sure that for the same case IT-LC10 is close to DR-LC10
 idx2 = which.max(abs(norm_lcx$median_10.SD_norm - 1))
 # example 3: case where deviation is particularly large (IT)
+# TODO: make sure that for the same case SD-LC10 is close to DR-LC10
 idx3 = which.max(abs(norm_lcx$median_10.IT_norm - 1))
 
 norm_lcx[c(idx1,idx2,idx3),c("file","TOX")]
@@ -441,15 +440,21 @@ norm_lcx[c(idx1,idx2,idx3),c("file","TOX")]
 
 ```{r ex1}
 load("fitSD/fitSD-Sardi-Littorina_littorea.txt.RDATA")
-plot(fit.SD)
-```
+plot(fit.SD) + theme
 
+plot(LCx(fit.SD, X = 10)) + theme
+
+# TODO: add raw data to dose-response
+# use fit.SD$original.data
+# plotDoseResponse(fit.SD$original.data)
+```
 
 ## Example 2
 
 ```{r ex2}
 load("fitSD/fitSD-Plantade-TOX01-SPE04_a.txt.RDATA")
 plot(fit.SD)
+#plot(LCx(fit.SD, X = 10)) + theme
 ```
 
 ## Example 3
@@ -457,10 +462,26 @@ plot(fit.SD)
 ```{r ex3}
 load("fitSD/fitSD-Sardi-Anonyx_nugax.txt.RDATA")
 plot(fit.SD)
+plot(LCx(fit.SD, X = 10)) + theme
 ```
 
-## References
+=> not only LC50 matters, but also the slope!
+TODO: add illustration on sligthly time-variable exposure, emergence
 
+
+## Pooling datasets
+
+TODO: check Plantade-TOX01-SPE19 datasets -> differences, can we combine them?
+e.g. combine 5 of the 6, plot DR-curve, use last dataset as cross-validation
+how many datasets until we get good prediction?
+TODO: (later) illustrate margin of safety
+TODO: compare LCx over time. take dataset with a lot of time-points. D magna + Potassium dichromate or check if there is a better on
+complete datasets table with additional columns: no. tested concentrations, timepoints, replicates
+TODO: case studies. exemplify use of measured conc instead of nominal 
+
+TODO: TRT derivation
+
+## References
 
 Charles, S.; Ratier, A.; Baudrot, V.; Multari, G.; Siberchicot, A.; Wu, D.; Lopes, C. Taking Full Advantage of Modelling to Better Assess Environmental Risk Due to Xenobiotics—the All-in-One Facility MOSAIC. Environmental Science and Pollution Research 2022, 29, 29244-29257. https://doi.org/10.1007/s11356-021-15042-7.
 
