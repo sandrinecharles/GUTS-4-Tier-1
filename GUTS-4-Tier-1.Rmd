@@ -163,6 +163,7 @@ write.table(warnings.IT.final, file = "warningsIT.txt", quote = FALSE, row.names
 if (RUN_FITS){
 lcxSD.final <- do.call(rbind, lcxSD) %>%
   mutate(percent = rep(c(rep(10, 3), rep(20, 3), rep(50, 3)), 64)) %>%
+  # FIXME: rows are mixed up here
   mutate(file = sort(rep(files$filename, 9))) %>%
   mutate(SPE = sort(rep(files$SPE, 9))) %>%
   mutate(TOX = sort(rep(files$TOX, 9))) %>%
@@ -206,7 +207,7 @@ lcxDR <- read.table("lcxDR.txt", header = TRUE, fill = TRUE, stringsAsFactors = 
 
 # read SD results, join with DR results and calculate normalized values
 lcxSD <- read.table("lcxSD.txt", header = TRUE, fill = TRUE, stringsAsFactors = FALSE, sep = "\t") %>% 
-full_join(lcxDR, by = c("file", "TOX", "SPE"), suffix = c(".DR", ".SD")) %>%
+full_join(lcxDR, by = c("file", "TOX", "SPE"), suffix = c(".SD", ".DR")) %>%
 mutate(
     # calculate normalized medians
     median_10.DR_norm = median_10.DR / median_10.DR,
@@ -231,7 +232,7 @@ mutate(
 
 # read IT results, join with DR results and calculate normalized values
 lcxIT <- read.table("lcxIT.txt", header = TRUE, fill = TRUE, stringsAsFactors = FALSE, sep = "\t") %>% 
-full_join(lcxDR, by = c("file", "TOX", "SPE"), suffix = c(".DR", ".IT")) %>% 
+full_join(lcxDR, by = c("file", "TOX", "SPE"), suffix = c(".IT", ".DR")) %>% 
 mutate(
     # calculate normalized medians
     median_10.IT_norm = median_10.IT / median_10.DR,
@@ -245,7 +246,7 @@ mutate(
 ) 
 
 # put everything into one data frame
-norm_lcx <- full_join(lcxSD, lcxIT, by = c("file", "TOX")) %>% # combine SD and IT results
+norm_lcx <- full_join(lcxSD, lcxIT, by = c("file", "TOX", "SPE")) %>% # combine SD and IT results
 select(-contains(".x")) # %>% # drop duplicate columns from DR results
 # %>% pivot_longer
 #select(-contains(".y"))
@@ -344,7 +345,7 @@ scatter_LCx <- grid.arrange(scatter_SD, scatter_IT)
 
 
 ```{r ci-comp}
-
+library(patchwork)
 pal <- c("#2d1fa3", "#237a32", "#dfd04c")
 
 fillalpha <- .5
@@ -358,7 +359,8 @@ scale_fill_manual(
   name = NULL,
   breaks = c("DR", "SD", "IT"),
   values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])
-) + labs(title = "LC10", xlabel = NULL)
+) + labs(title = "LC10", xlabel = NULL) + 
+scale_x_continuous(trans = "log10")
 
 dists_LC20 <- ggplot(norm_lcx) +
 geom_density(aes(x = CI_20.DR_norm, fill = "DR"), color = linecolor, alpha = fillalpha) +
@@ -368,7 +370,8 @@ scale_fill_manual(
   name = NULL,
   breaks = c("DR", "SD", "IT"),
   values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])
-) + labs(title = "LC20", xlabel = NULL)
+) + labs(title = "LC20", xlabel = NULL) + 
+scale_x_continuous(trans = "log10")
 
 dists_LC50 <- ggplot(norm_lcx) +
 geom_density(aes(x = CI_50.DR_norm, fill = "DR"), color = linecolor, alpha = fillalpha) +
@@ -378,10 +381,19 @@ scale_fill_manual(
   name = NULL,
   breaks = c("DR", "SD", "IT"),
   values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])
-) + labs(title = "LC50", xlabel = "Normalized CI")
+) + labs(title = "LC50", xlabel = "Normalized CI") + 
+scale_x_continuous(trans = "log10")
 
 grid.arrange(dists_LC10, dists_LC20, dists_LC50)
 
+# use patchwork instead?
+# dists_LC10 + dists_LC20 + dists_LC50
+
+# TODO: count how many times SD is more precise than IT; use cutoff of 0.5
+# TODO: obtain goodness of fit criteria from fit objects
+# TODO: discuss importance of slope
+#     - select examples where LCx is close -> how are the substances different otherwise?
+#     - possibly add normalized CIs for slopes to SI, cite here
 ```
 
 
@@ -408,7 +420,7 @@ norm_lcx[c(idx1,idx2,idx3),c("file","TOX")]
 ```
 
 ```{r}
-
+# TODO: check table handling earlier --> TOX not matching file?
 case1 <- norm_lcx %>%
 mutate(
   absdiff_SD = abs(median_10.SD_norm - 1),
@@ -416,12 +428,11 @@ mutate(
 ) %>%
 filter(
   absdiff_SD > quantile(absdiff_SD, 0.90)
-
 ) %>% 
 arrange(
   absdiff_IT
-) %>%
-select("file", "TOX")
+) #%>%
+#select("file", "TOX")
 
 case1
 
@@ -459,19 +470,20 @@ plot(LCx(fit.SD, X = 10)) + theme
 
 => not only LC50 matters, but also the slope!
 TODO: add illustration on sligthly time-variable exposure, emergence
-
+TODO: check if low difference in LCx is associated with high k_D. 
 
 ## Pooling datasets
 
 TODO: check Plantade-TOX01-SPE19 datasets -> differences, can we combine them?
 e.g. combine 5 of the 6, plot DR-curve, use last dataset as cross-validation
 how many datasets until we get good prediction?
-TODO: (later) illustrate margin of safety
 TODO: compare LCx over time. take dataset with a lot of time-points. D magna + Potassium dichromate or check if there is a better on
 complete datasets table with additional columns: no. tested concentrations, timepoints, replicates
 TODO: case studies. exemplify use of measured conc instead of nominal 
 
-TODO: TRT derivation
+TODO: TRT derivation. is there a correlation with k_D?
+
+TODO: (later) illustrate margin of safety
 
 ## References
 
