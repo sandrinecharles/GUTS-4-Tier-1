@@ -227,8 +227,7 @@ mutate(
     
     CI_50.DR_norm = (Q97.5_50.DR - Q2.5_50.DR) / median_50.DR,
     CI_50.SD_norm = (Q97.5_50.SD - Q2.5_50.SD) / median_50.SD,
-    
-)
+) 
 
 # read IT results, join with DR results and calculate normalized values
 lcxIT <- read.table("lcxIT.txt", header = TRUE, fill = TRUE, stringsAsFactors = FALSE, sep = "\t") %>% 
@@ -243,11 +242,12 @@ mutate(
     CI_10.IT_norm = (Q97.5_10.IT - Q2.5_10.IT) / median_10.IT,
     CI_20.IT_norm = (Q97.5_20.IT - Q2.5_20.IT) / median_20.IT,
     CI_50.IT_norm = (Q97.5_50.IT - Q2.5_50.IT) / median_50.IT,
-)
+) 
 
 # put everything into one data frame
 norm_lcx <- full_join(lcxSD, lcxIT, by = c("file", "TOX")) %>% # combine SD and IT results
 select(-contains(".x")) # %>% # drop duplicate columns from DR results
+# %>% pivot_longer
 #select(-contains(".y"))
 
 write.csv(norm_lcx, "norm_lcx.csv")
@@ -274,7 +274,7 @@ geom_rug(aes(x = median_20.SD_norm), color = pal[2]) +
 geom_rug(aes(x = median_50.SD_norm), color = pal[3]) +
 geom_vline(xintercept = 1, linewidth = 2, linetype = "dotted") + 
 xlim(c(0,2)) +
-scale_fill_manual(
+scale_fill_manual( 
   breaks = c("LC10", "LC20", "LC50"),
   values = c("LC10" = pal[1], "LC20" = pal[2], "LC50" = pal[3])
   )  +
@@ -343,7 +343,6 @@ scatter_LCx <- grid.arrange(scatter_SD, scatter_IT)
 ## Comparing precision (credible intervals)
 
 
-
 ```{r ci-comp}
 
 pal <- c("#2d1fa3", "#237a32", "#dfd04c")
@@ -354,7 +353,7 @@ linecolor <- "NA" # set to "NA" to remove lines
 dists_LC10 <- ggplot(norm_lcx) +
 geom_density(aes(x = CI_10.DR_norm, fill = "DR"), color = linecolor, alpha = fillalpha) +
 geom_density(aes(x = CI_10.SD_norm, fill = "SD"), color = linecolor, alpha = fillalpha) +
-geom_density(aes(x = CI_10.DR_norm, fill = "IT"), color = linecolor, alpha = fillalpha) +
+geom_density(aes(x = CI_10.IT_norm, fill = "IT"), color = linecolor, alpha = fillalpha) +
 scale_fill_manual(
   name = NULL,
   breaks = c("DR", "SD", "IT"),
@@ -364,7 +363,7 @@ scale_fill_manual(
 dists_LC20 <- ggplot(norm_lcx) +
 geom_density(aes(x = CI_20.DR_norm, fill = "DR"), color = linecolor, alpha = fillalpha) +
 geom_density(aes(x = CI_20.SD_norm, fill = "SD"), color = linecolor, alpha = fillalpha) +
-geom_density(aes(x = CI_20.DR_norm, fill = "IT"), color = linecolor, alpha = fillalpha) +
+geom_density(aes(x = CI_20.IT_norm, fill = "IT"), color = linecolor, alpha = fillalpha) +
 scale_fill_manual(
   name = NULL,
   breaks = c("DR", "SD", "IT"),
@@ -374,7 +373,7 @@ scale_fill_manual(
 dists_LC50 <- ggplot(norm_lcx) +
 geom_density(aes(x = CI_50.DR_norm, fill = "DR"), color = linecolor, alpha = fillalpha) +
 geom_density(aes(x = CI_50.SD_norm, fill = "SD"), color = linecolor, alpha = fillalpha) +
-geom_density(aes(x = CI_50.DR_norm, fill = "IT"), color = linecolor, alpha = fillalpha) +
+geom_density(aes(x = CI_50.IT_norm, fill = "IT"), color = linecolor, alpha = fillalpha) +
 scale_fill_manual(
   name = NULL,
   breaks = c("DR", "SD", "IT"),
@@ -384,52 +383,6 @@ scale_fill_manual(
 grid.arrange(dists_LC10, dists_LC20, dists_LC50)
 
 ```
-
-```{r ci-comp}
-
-pal <- c("orange", "skyblue", "cyan4")
-
-dists_CI_SD <- ggplot(norm_lcx) +
-geom_density(aes(x = CI_10.SD_norm, fill = "LC10"), color = "NA", alpha = .33) +
-geom_density(aes(x = CI_20.SD_norm, fill = "LC20"), color = "NA", alpha = .33) +
-geom_density(aes(x = CI_50.SD_norm, fill = "LC50"), color = "NA", alpha = .33) +
-geom_rug(aes(x = CI_10.SD_norm), color = pal[1]) +
-geom_rug(aes(x = CI_20.SD_norm), color = pal[2]) +
-geom_rug(aes(x = CI_50.SD_norm), color = pal[3]) +
-geom_vline(xintercept = 1, linewidth = 2, linetype = "dotted") +
-#xlim(c(0,2)) +
-scale_fill_manual(
-  name = NULL,
-  breaks = c("LC10", "LC20", "LC50"),
-  values = c("LC10" = pal[1], "LC20" = pal[2], "LC50" = pal[3])
-) +
-labs(
-  ylabel = "Density"
-)
-
-dists_CI_IT <- ggplot(norm_lcx) + 
-geom_density(aes(x = CI_10.IT_norm, fill = "LC10"), color = "NA", alpha = .33) +
-geom_density(aes(x = CI_20.IT_norm, fill = "LC20"), color = "NA", alpha = .33) +
-geom_density(aes(x = CI_50.IT_norm, fill = "LC50"), color = "NA", alpha = .33) +
-geom_rug(aes(x = CI_10.IT_norm), color = pal[1]) +
-geom_rug(aes(x = CI_20.IT_norm), color = pal[2]) +
-geom_rug(aes(x = CI_50.IT_norm), color = pal[3]) +
-geom_vline(xintercept = 1, linewidth = 2, linetype = "dotted") +
-#xlim(c(0,2)) +
-scale_fill_manual(
-  name = NULL,
-  breaks = c("LC10", "LC20", "LC50"),
-  values = c("LC10" = pal[1], "LC20" = pal[2], "LC50" = pal[3])
-) +
-labs(
-  xlabel = "Normalized credible interval",
-  ylabel = "Density"
-)
-
-grid.arrange(dists_CI_SD, dists_CI_IT)
-```
-
-
 
 
 ## Detail plots
@@ -452,6 +405,26 @@ idx2 = which.max(abs(norm_lcx$median_10.SD_norm - 1))
 idx3 = which.max(abs(norm_lcx$median_10.IT_norm - 1))
 
 norm_lcx[c(idx1,idx2,idx3),c("file","TOX")]
+```
+
+```{r}
+
+case1 <- norm_lcx %>%
+mutate(
+  absdiff_SD = abs(median_10.SD_norm - 1),
+  absdiff_IT = abs(median_10.IT_norm - 1)
+) %>%
+filter(
+  absdiff_SD > quantile(absdiff_SD, 0.90)
+
+) %>% 
+arrange(
+  absdiff_IT
+) %>%
+select("file", "TOX")
+
+case1
+
 ```
 
 
