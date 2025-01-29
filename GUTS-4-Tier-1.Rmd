@@ -235,38 +235,20 @@ lcxIT <- read.table("lcxIT.txt", header = TRUE, fill = TRUE, stringsAsFactors = 
 full_join(lcxDR, by = c("file", "TOX", "SPE"), suffix = c(".DR", ".IT")) %>% 
 mutate(
     # calculate normalized medians
-    median_10.DR_norm = median_10.DR / median_10.DR,
     median_10.IT_norm = median_10.IT / median_10.DR,
-    
-    median_20.DR_norm = median_20.DR / median_20.DR,
     median_20.IT_norm = median_20.IT / median_20.DR,
-
-    median_50.DR_norm = median_50.DR / median_50.DR, 
     median_50.IT_norm = median_50.IT / median_50.DR, 
     
     # calculate normalized CIs
-    CI_10.DR_norm = (Q97.5_10.DR - Q2.5_10.DR) / median_10.DR,
     CI_10.IT_norm = (Q97.5_10.IT - Q2.5_10.IT) / median_10.IT,
-
-    CI_20.DR_norm = (Q97.5_20.DR - Q2.5_20.DR) / median_20.DR,
     CI_20.IT_norm = (Q97.5_20.IT - Q2.5_20.IT) / median_20.IT,
-    
-    CI_50.DR_norm = (Q97.5_50.DR - Q2.5_50.DR) / median_50.DR,
     CI_50.IT_norm = (Q97.5_50.IT - Q2.5_50.IT) / median_50.IT,
-    
-) %>%
-mutate(
-    # calculate normalized CIs
-    CI_10.IT_norm = CI_10.IT / CI_10.DR,
-    CI_20.IT_norm = CI_20.IT / CI_20.DR,
-    CI_50.IT_norm = CI_50.IT / CI_50.DR
 )
-
 
 # put everything into one data frame
 norm_lcx <- full_join(lcxSD, lcxIT, by = c("file", "TOX")) %>% # combine SD and IT results
-select(-contains(".x")) %>% # drop duplicate columns from DR results
-select(-contains(".y"))
+select(-contains(".x")) # %>% # drop duplicate columns from DR results
+#select(-contains(".y"))
 
 write.csv(norm_lcx, "norm_lcx.csv")
 #rm(lcxDR )
@@ -360,11 +342,48 @@ scatter_LCx <- grid.arrange(scatter_SD, scatter_IT)
 
 ## Comparing precision (credible intervals)
 
-Proxy of the precision:
-  - kind of CV: Quantile range / median
-  - calculated for all 3 models
-  - => plot CVs for different models on same graph, separate subplots for LCx
-  - Color choice (model vs LCx)
+
+
+```{r ci-comp}
+
+pal <- c("#2d1fa3", "#237a32", "#dfd04c")
+
+fillalpha <- .5
+linecolor <- "NA" # set to "NA" to remove lines
+
+dists_LC10 <- ggplot(norm_lcx) +
+geom_density(aes(x = CI_10.DR_norm, fill = "DR"), color = linecolor, alpha = fillalpha) +
+geom_density(aes(x = CI_10.SD_norm, fill = "SD"), color = linecolor, alpha = fillalpha) +
+geom_density(aes(x = CI_10.DR_norm, fill = "IT"), color = linecolor, alpha = fillalpha) +
+scale_fill_manual(
+  name = NULL,
+  breaks = c("DR", "SD", "IT"),
+  values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])
+) + labs(title = "LC10", xlabel = NULL)
+
+dists_LC20 <- ggplot(norm_lcx) +
+geom_density(aes(x = CI_20.DR_norm, fill = "DR"), color = linecolor, alpha = fillalpha) +
+geom_density(aes(x = CI_20.SD_norm, fill = "SD"), color = linecolor, alpha = fillalpha) +
+geom_density(aes(x = CI_20.DR_norm, fill = "IT"), color = linecolor, alpha = fillalpha) +
+scale_fill_manual(
+  name = NULL,
+  breaks = c("DR", "SD", "IT"),
+  values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])
+) + labs(title = "LC20", xlabel = NULL)
+
+dists_LC50 <- ggplot(norm_lcx) +
+geom_density(aes(x = CI_50.DR_norm, fill = "DR"), color = linecolor, alpha = fillalpha) +
+geom_density(aes(x = CI_50.SD_norm, fill = "SD"), color = linecolor, alpha = fillalpha) +
+geom_density(aes(x = CI_50.DR_norm, fill = "IT"), color = linecolor, alpha = fillalpha) +
+scale_fill_manual(
+  name = NULL,
+  breaks = c("DR", "SD", "IT"),
+  values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])
+) + labs(title = "LC50", xlabel = "Normalized CI")
+
+grid.arrange(dists_LC10, dists_LC20, dists_LC50)
+
+```
 
 ```{r ci-comp}
 
