@@ -94,28 +94,40 @@ Both GUTS-RED-SD and GUTS-RED-IT models.
 
 ```{r GUTSfit}
 if (RUN_FITS){
-lcxSD <- list() # list of LCx values inferred from SD model
-warnings.GUTS.SD <- list()
-lcxIT<- list() # list of LCx values inferred from IT model
-warnings.GUTS.IT <- list()
-for(i in 1:nrow(files)){ # for every file
-  print(paste0("DATASETS/",files[i,1]))
-  tmp <- read.table(paste0("DATASETS/",files[i,1]), header = TRUE) # read data
-  df <- survData(tmp) # extract survival data, I suppose?
-  fit.SD <- survFit(df, model_type = "SD", limit.sampling = FALSE) # fit SD model
-  lcxSD[[i]] <- rbind(LCx(fit.SD, X = 10)$df_LCx, # infer LCx values from SD model
-                      LCx(fit.SD, X = 20)$df_LCx,
-                      LCx(fit.SD, X = 50)$df_LCx)
-  if(is_empty(fit.SD$warnings$id)) warnings.GUTS.SD[[i]] <- NA else warnings.GUTS.SD[[i]] <- fit.SD$warnings$id
-  save(fit.SD, file = paste0("fitSD/fitSD-", files[i,1], ".RDATA")) # save SD fitting result to RDATA file
-  fit.IT <- survFit(df, model_type = "IT", limit.sampling = FALSE) # fit IT model
-  lcxIT[[i]] <- rbind(LCx(fit.IT, X = 10)$df_LCx, # infer LCx values from IT model
-                      LCx(fit.IT, X = 20)$df_LCx,
-                      LCx(fit.IT, X = 50)$df_LCx)
-  if(is_empty(fit.IT$warnings$id)) warnings.GUTS.IT[[i]] <- NA else warnings.GUTS.IT[[i]] <- fit.IT$warnings$id
-  save(fit.IT, file = paste0("fitIT/fitIT-", files[i,1], ".RDATA")) # IT fitting result to RDATA file
-}
-rm(tmp, df, fit.SD, fit.IT) # clean up workspace
+
+    lcxSD <- list() # list of LCx values inferred from SD model
+    warnings.GUTS.SD <- list()
+    lcxIT<- list() # list of LCx values inferred from IT model
+    warnings.GUTS.IT <- list()
+
+    for(i in 1:nrow(files)){ # for every file
+
+        print(paste0("DATASETS/",files[i,1]))
+        tmp <- read.table(paste0("DATASETS/",files[i,1]), header = TRUE) # read data
+        SPE <- files[i,2] # species indicator
+        TOX <- files[i,3] # toxicant indicator
+
+        df <- survData(tmp) # extract survival data, I suppose?
+
+        # fitting SD model
+
+        fit.SD <- survFit(df, model_type = "SD", limit.sampling = FALSE) # fit SD model
+        lcxSD[[i]] <- rbind(LCx(fit.SD, X = 10)$df_LCx, # infer LCx values from SD model
+                            LCx(fit.SD, X = 20)$df_LCx,
+                            LCx(fit.SD, X = 50)$df_LCx)
+        if(is_empty(fit.SD$warnings$id)) warnings.GUTS.SD[[i]] <- NA else warnings.GUTS.SD[[i]] <- fit.SD$warnings$id
+        save(fit.SD, file = paste0("fitSD/fitSD-", files[i,1], ".RDATA")) # save SD fitting result to RDATA file
+
+        # fitting IT model 
+
+        fit.IT <- survFit(df, model_type = "IT", limit.sampling = FALSE) # fit IT model
+        lcxIT[[i]] <- rbind(LCx(fit.IT, X = 10)$df_LCx, # infer LCx values from IT model
+                            LCx(fit.IT, X = 20)$df_LCx,
+                            LCx(fit.IT, X = 50)$df_LCx)
+        if(is_empty(fit.IT$warnings$id)) warnings.GUTS.IT[[i]] <- NA else warnings.GUTS.IT[[i]] <- fit.IT$warnings$id
+        save(fit.IT, file = paste0("fitIT/fitIT-", files[i,1], ".RDATA")) # IT fitting result to RDATA file
+    }
+    rm(tmp, df, fit.SD, fit.IT) # clean up workspace
 }
 ```
 
@@ -176,6 +188,42 @@ lcxSD.final <- do.call(rbind, lcxSD) %>%
 write.table(lcxSD.final, file = "lcxSD.txt", quote = FALSE, row.names = FALSE, sep = "\t")
 }
 ```
+
+
+
+```{r add-info}  
+
+# iterating over all files to add SPE/TOX info to the corresponding fit objects
+
+for (i in 1:nrow(files)){
+
+    f = files[i,1]
+    tmp <- read.table(paste0("DATASETS/",f), header = TRUE) # read data
+
+    SPE <- files[i,2]
+    TOX <- files[i,3]
+
+    load(paste0("fitDR/fitDR-", files[i,1], ".RDATA"))
+    fit$SPE <- SPE # fit == dose-response fit
+    fit$TOX <- TOX
+    save(fit, file = paste0("fitDR/fitDR-", files[i,1], ".RDATA"))
+
+    load(paste0("fitSD/fitSD-", files[i,1], ".RDATA"))
+    fit.SD$SPE <- SPE
+    fit.SD$TOX <- TOX
+    save(fit.SD, file = paste0("fitSD/fitSD-", files[i,1], ".RDATA"))
+    
+    load(paste0("fitIT/fitIT-", files[i,1], ".RDATA"))
+    fit.IT$SPE <- SPE
+    fit.IT$TOX <- TOX
+    save(fit.IT, file = paste0("fitIT/fitIT-", files[i,1], ".RDATA"))
+
+}
+
+
+```
+
+
 
 ```{r lcxIT}
 # organize LCx-IT values into data frame and save to ttext file
