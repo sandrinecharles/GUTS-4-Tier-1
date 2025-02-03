@@ -27,7 +27,7 @@ theme <- theme_update(
     strip.text.y = element_text(angle = 360)
 )
 
-RUN_FITS = FALSE # whether to run the fits or just read previously generated output
+RUN_FITS = TRUE # whether to run the fits or just read previously generated output
 ```
 
 Baudrot, V.; Charles, S. Morse: An R-Package in Support of Environmental Risk Assessment. Journal of Open Source Software 2021, 6 (68), 3200. https://doi.org/10.21105/joss.03200.
@@ -52,12 +52,14 @@ for(i in 1:nrow(files)){ # for every file
   print(paste0("DATASETS/", files[i,1])) 
   tmp <- read.table(paste0("DATASETS/", files[i,1]), header = TRUE) # read the data
   df <- survData(tmp) # extract survival data?
-  fit <- survFitTT(df, lcx = c(10, 20, 50)) # infer LC10, LC20, LC50 from the data
-  save(fit, file = paste0("fitDR/fitDR-", files[i,1], ".RDATA")) # save fit object to RDATA file in fitDR folder
-  lcxTT[[i]] <- fit$estim.LCx # save LCx estims to lcxTT-list
-  if(is_empty(fit$warnings$id)) warnings.DR[i] <- NA else warnings.DR[i] <- fit$warnings$id # save warnings, if there are any
+  fitDR <- survFitTT(df, lcx = c(10, 20, 50)) # infer LC10, LC20, LC50 from the data
+  fitDR$SPE <- files[i,2]
+  fitDR$TOX <- files[i,3]
+  save(fitDR, file = paste0("fitDR/fitDR-", files[i,1], ".RDATA")) # save fit object to RDATA file in fitDR folder
+  lcxTT[[i]] <- fitDR$estim.LCx # save LCx estims to lcxTT-list
+  if(is_empty(fitDR$warnings$id)) warnings.DR[i] <- NA else warnings.DR[i] <- fitDR$warnings$id # save warnings, if there are any
 }
-rm(tmp, df, fit) # clean up workspace
+rm(tmp, df, fitDR) # clean up workspace
 }
 ```
 
