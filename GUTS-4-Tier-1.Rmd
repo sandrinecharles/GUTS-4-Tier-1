@@ -25,7 +25,7 @@ theme_set(theme_classic())
 theme <- theme_update(
     panel.border = element_blank(), 
     axis.line = element_line(linewidth=.75), 
-    text = element_text(size=40), 
+    text = element_text(size=15), 
     axis.ticks = element_line(linewidth=1), 
     axis.ticks.length = unit(.2, "cm"),
     strip.text.y = element_text(angle = 360)
@@ -338,15 +338,15 @@ scale_fill_manual(
 ) + labs(title = "LC50", x = "Normalized LCx", y = "Density") + 
 scale_x_continuous(trans = "log10")
 
-
 norm_lcx_dists <- dists_LC10 / dists_LC20 / dists_LC50 
+ggsave("Fig/norm_lcx_dists.png", plot = norm_lcx_dists, width = 6, dpi = 300)
 norm_lcx_dists
 ```
 
 
 ```{r scatterplots} 
 
-ptsize <- 5
+ptsize <- 2
 pal <- c("orange", "skyblue", "cyan4")
 
 scatter_SD <- ggplot(lcxSD) +
@@ -380,6 +380,7 @@ scale_color_manual(
 theme(axis.text.x = element_text(angle = 45, vjust = 0.4))
 
 scatter_LCx <- scatter_SD / scatter_IT
+ggsave("Fig/scatter_LCx.png", plot = scatter_LCx, width = 6, dpi = 300)
 scatter_LCx
 ```
 
@@ -391,6 +392,9 @@ pal <- c("#2d1fa3", "#237a32", "#dfd04c")
 
 fillalpha <- .5
 linecolor <- "NA" # set to "NA" to remove lines
+
+
+options*rep
 
 dists_LC10 <- ggplot(norm_lcx) +
 geom_density(aes(x = CI_10.DR_norm, fill = "DR"), color = linecolor, alpha = fillalpha) +
@@ -428,17 +432,11 @@ scale_x_continuous(trans = "log10")
 #grid.arrange(dists_LC10, dists_LC20, dists_LC50)
 
 norm_CI_dists <- dists_LC10 / dists_LC20 / dists_LC50
+ggsave("Fig/norm_CI_dists.png", plot = norm_CI_dists, width = 6, dpi = 300)
 norm_CI_dists
 ```
 
 
-## Combined overiew figure
-
-
-```{r}
-norm_lcx_dists | norm_CI_dists 
-
-```
 
 
 ```{r}
