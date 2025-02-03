@@ -9,28 +9,32 @@ output: pdf_document
 
 ```{r setup, include=FALSE}
 #rm(list = ls())
-library(knitr)
+#library(knitr)
 opts_chunk$set(echo = TRUE)
 library(tidyverse)
 library(readxl)
 library(morse)
 library(ggplot2)
 library(gridExtra)
+library(patchwork)
+```
+
+```{r utils}
 
 theme_set(theme_classic())
 theme <- theme_update(
-    panel.border=element_blank(), 
-    axis.line=element_line(linewidth=.75), 
-    text=element_text(size=40), 
-    axis.ticks=element_line(linewidth=1), 
-    axis.ticks.length=unit(.2, "cm"),
+    panel.border = element_blank(), 
+    axis.line = element_line(linewidth=.75), 
+    text = element_text(size=40), 
+    axis.ticks = element_line(linewidth=1), 
+    axis.ticks.length = unit(.2, "cm"),
     strip.text.y = element_text(angle = 360)
 )
 
-RUN_FITS = TRUE # whether to run the fits or just read previously generated output
-```
+source("utils.R")
 
-Baudrot, V.; Charles, S. Morse: An R-Package in Support of Environmental Risk Assessment. Journal of Open Source Software 2021, 6 (68), 3200. https://doi.org/10.21105/joss.03200.
+RUN_FITS <- FALSE # whether to run the fits or just read previously generated output
+```
 
 
 # Data sets
@@ -99,7 +103,7 @@ if (RUN_FITS){
 
     lcxSD <- list() # list of LCx values inferred from SD model
     warnings.GUTS.SD <- list()
-    lcxIT<- list() # list of LCx values inferred from IT model
+    lcxIT <- list() # list of LCx values inferred from IT model
     warnings.GUTS.IT <- list()
 
     for(i in 1:nrow(files)){ # for every file
@@ -118,6 +122,8 @@ if (RUN_FITS){
                             LCx(fit.SD, X = 20)$df_LCx,
                             LCx(fit.SD, X = 50)$df_LCx)
         if(is_empty(fit.SD$warnings$id)) warnings.GUTS.SD[[i]] <- NA else warnings.GUTS.SD[[i]] <- fit.SD$warnings$id
+        fit.SD$SPE <- SPE
+        fit.SD$TOX <- TOX
         save(fit.SD, file = paste0("fitSD/fitSD-", files[i,1], ".RDATA")) # save SD fitting result to RDATA file
 
         # fitting IT model 
@@ -127,6 +133,8 @@ if (RUN_FITS){
                             LCx(fit.IT, X = 20)$df_LCx,
                             LCx(fit.IT, X = 50)$df_LCx)
         if(is_empty(fit.IT$warnings$id)) warnings.GUTS.IT[[i]] <- NA else warnings.GUTS.IT[[i]] <- fit.IT$warnings$id
+        fit.IT$SPE <- SPE
+        fit.IT$TOX <- TOX
         save(fit.IT, file = paste0("fitIT/fitIT-", files[i,1], ".RDATA")) # IT fitting result to RDATA file
     }
     rm(tmp, df, fit.SD, fit.IT) # clean up workspace
@@ -177,7 +185,8 @@ write.table(warnings.IT.final, file = "warningsIT.txt", quote = FALSE, row.names
 if (RUN_FITS){
 lcxSD.final <- do.call(rbind, lcxSD) %>%
   mutate(percent = rep(c(rep(10, 3), rep(20, 3), rep(50, 3)), 64)) %>%
-  # FIXME: rows are mixed up here
+  # FIXME: rows are mixed up here; temporary fix added below, after reading lcx tables
+  # possibly this part can be removed altogether if the add_case_info function is applied later
   mutate(file = sort(rep(files$filename, 9))) %>%
   mutate(SPE = sort(rep(files$SPE, 9))) %>%
   mutate(TOX = sort(rep(files$TOX, 9))) %>%
@@ -190,41 +199,6 @@ lcxSD.final <- do.call(rbind, lcxSD) %>%
 write.table(lcxSD.final, file = "lcxSD.txt", quote = FALSE, row.names = FALSE, sep = "\t")
 }
 ```
-
-
-
-```{r add-info}  
-
-# iterating over all files to add SPE/TOX info to the corresponding fit objects
-
-for (i in 1:nrow(files)){
-
-    f = files[i,1]
-    tmp <- read.table(paste0("DATASETS/",f), header = TRUE) # read data
-
-    SPE <- files[i,2]
-    TOX <- files[i,3]
-
-    load(paste0("fitDR/fitDR-", files[i,1], ".RDATA"))
-    fit$SPE <- SPE # fit == dose-response fit
-    fit$TOX <- TOX
-    save(fit, file = paste0("fitDR/fitDR-", files[i,1], ".RDATA"))
-
-    load(paste0("fitSD/fitSD-", files[i,1], ".RDATA"))
-    fit.SD$SPE <- SPE
-    fit.SD$TOX <- TOX
-    save(fit.SD, file = paste0("fitSD/fitSD-", files[i,1], ".RDATA"))
-    
-    load(paste0("fitIT/fitIT-", files[i,1], ".RDATA"))
-    fit.IT$SPE <- SPE
-    fit.IT$TOX <- TOX
-    save(fit.IT, file = paste0("fitIT/fitIT-", files[i,1], ".RDATA"))
-
-}
-
-
-```
-
 
 
 ```{r lcxIT}
@@ -251,12 +225,17 @@ write.table(lcxIT.final, file = "lcxIT.txt", quote = FALSE, row.names = FALSE, s
 
 Since the concentrations for different compounts are not on the same scale, they have to be scaled somehow. 
 
-```{r readlcx}
 
-lcxDR <- read.table("lcxDR.txt", header = TRUE, fill = TRUE, stringsAsFactors = FALSE, sep = "\t")
 
+```{r read-lcxDR}
+lcxDR <- read.table("lcxDR.txt", header = TRUE, fill = TRUE, stringsAsFactors = FALSE, sep = "\t") %>% add_case_info(files)
+
+```
+
+```{r read-lcXSD}
 # read SD results, join with DR results and calculate normalized values
-lcxSD <- read.table("lcxSD.txt", header = TRUE, fill = TRUE, stringsAsFactors = FALSE, sep = "\t") %>% 
+lcxSD <- read.table("lcxSD.txt", header = TRUE, fill = TRUE, stringsAsFactors = FALSE, sep = "\t") %>%
+add_case_info(files) %>% 
 full_join(lcxDR, by = c("file", "TOX", "SPE"), suffix = c(".SD", ".DR")) %>%
 mutate(
     # calculate normalized medians
@@ -279,9 +258,12 @@ mutate(
     CI_50.DR_norm = (Q97.5_50.DR - Q2.5_50.DR) / median_50.DR,
     CI_50.SD_norm = (Q97.5_50.SD - Q2.5_50.SD) / median_50.SD,
 ) 
+```
 
+```{r-read-lcxIT}
 # read IT results, join with DR results and calculate normalized values
 lcxIT <- read.table("lcxIT.txt", header = TRUE, fill = TRUE, stringsAsFactors = FALSE, sep = "\t") %>% 
+add_case_info(files) %>%
 full_join(lcxDR, by = c("file", "TOX", "SPE"), suffix = c(".IT", ".DR")) %>% 
 mutate(
     # calculate normalized medians
@@ -294,12 +276,16 @@ mutate(
     CI_20.IT_norm = (Q97.5_20.IT - Q2.5_20.IT) / median_20.IT,
     CI_50.IT_norm = (Q97.5_50.IT - Q2.5_50.IT) / median_50.IT,
 ) 
+```
+
+
+```{r generate-lcxnorm-table}
 
 # put everything into one data frame
 norm_lcx <- full_join(lcxSD, lcxIT, by = c("file", "TOX", "SPE")) %>% # combine SD and IT results
-select(-contains(".x")) # %>% # drop duplicate columns from DR results
+select(-contains(".x")) %>% # drop duplicate columns from DR results
 # %>% pivot_longer
-#select(-contains(".y"))
+select(-contains(".y"))
 
 write.csv(norm_lcx, "norm_lcx.csv")
 #rm(lcxDR )
@@ -312,45 +298,51 @@ Trends to discuss:
 - The deviations tend to be larger for lower effect strength. Consistent with LC10 being usually more dificult to fit than LC50
 - For IT the distribution is shifted towards smaller values. The mode is still at 1 but most LC50 values are between 0.5 - 1
 
-```{r normdists}
 
-pal <- c("orange", "skyblue", "cyan4") 
+```{r norm-lcx-dists}
+pal <- c("#2d1fa3", "#237a32", "#dfd04c")
 
-dists_SD <- ggplot(norm_lcx) + 
-geom_density(aes(x = median_10.SD_norm, fill = "LC10"), color = "NA", alpha = .33) +
-geom_density(aes(x = median_20.SD_norm, fill = "LC20"), color = "NA", alpha = .33) +
-geom_density(aes(x = median_50.SD_norm, fill = "LC50"), color = "NA", alpha = .33) +
-geom_rug(aes(x = median_10.SD_norm), color = pal[1]) +
-geom_rug(aes(x = median_20.SD_norm), color = pal[2]) +
-geom_rug(aes(x = median_50.SD_norm), color = pal[3]) +
-geom_vline(xintercept = 1, linewidth = 2, linetype = "dotted") + 
-xlim(c(0,2)) +
-scale_fill_manual( 
-  breaks = c("LC10", "LC20", "LC50"),
-  values = c("LC10" = pal[1], "LC20" = pal[2], "LC50" = pal[3])
-  )  +
-  labs(x = NULL, y = "Density", fill = NULL, title= "GUTS-SD") +
-theme(axis.text.x = element_text(angle = 45, vjust = 0.4))
+fillalpha <- .5
+linecolor <- "NA" # set to "NA" to remove lines
 
-dists_IT <- ggplot(norm_lcx) + 
-geom_density(aes(x = median_10.IT_norm, fill = "LC10"), color = "NA", alpha = .33) +
-geom_density(aes(x = median_20.IT_norm, fill = "LC20"), color = "NA", alpha = .33) +
-geom_density(aes(x = median_50.IT_norm, fill = "LC50"), color = "NA", alpha = .33) +
-geom_vline(xintercept = 1, linewidth = 2, linetype = "dotted") +
-xlim(c(0,2)) +
-geom_rug(aes(x = median_10.IT_norm), color = pal[1]) +
-geom_rug(aes(x = median_20.IT_norm), color = pal[2]) +
-geom_rug(aes(x = median_50.IT_norm), color = pal[3]) +
+dists_LC10 <- ggplot(norm_lcx) +
+geom_density(aes(x = median_10.DR_norm, fill = "DR"), color = linecolor, alpha = fillalpha) +
+geom_density(aes(x = median_10.SD_norm, fill = "SD"), color = linecolor, alpha = fillalpha) +
+geom_density(aes(x = median_10.IT_norm, fill = "IT"), color = linecolor, alpha = fillalpha) +
 scale_fill_manual(
-  breaks = c("LC10", "LC20", "LC50"),
-  values = c("LC10" = pal[1], "LC20" = pal[2], "LC50" = pal[3])
-  ) +
-  labs(x = "Normalized value", y = "Density", fill = NULL, title= "GUTS-IT") +
-theme(axis.text.x = element_text(angle = 45, vjust = 0.4))
+  name = NULL,
+  breaks = c("DR", "SD", "IT"),
+  values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])
+) + labs(title = "LC10", x = NULL, y = "Density") + 
+scale_x_continuous(trans = "log10")
 
-norm_lcx_dists <- grid.arrange(dists_SD, dists_IT)
+dists_LC20 <- ggplot(norm_lcx) +
+geom_density(aes(x = median_20.DR_norm, fill = "DR"), color = linecolor, alpha = fillalpha) +
+geom_density(aes(x = median_20.SD_norm, fill = "SD"), color = linecolor, alpha = fillalpha) +
+geom_density(aes(x = median_20.IT_norm, fill = "IT"), color = linecolor, alpha = fillalpha) +
+scale_fill_manual(
+  name = NULL,
+  breaks = c("DR", "SD", "IT"),
+  values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])
+) + labs(title = "LC20", x = NULL, y = "Density") + 
+scale_x_continuous(trans = "log10")
+
+dists_LC50 <- ggplot(norm_lcx) +
+geom_density(aes(x = median_50.DR_norm, fill = "DR"), color = linecolor, alpha = fillalpha) +
+geom_density(aes(x = median_50.SD_norm, fill = "SD"), color = linecolor, alpha = fillalpha) +
+geom_density(aes(x = median_50.IT_norm, fill = "IT"), color = linecolor, alpha = fillalpha) +
+scale_fill_manual(
+  name = NULL,
+  breaks = c("DR", "SD", "IT"),
+  values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])
+) + labs(title = "LC50", x = "Normalized LCx", y = "Density") + 
+scale_x_continuous(trans = "log10")
+
+
+norm_lcx_dists <- dists_LC10 / dists_LC20 / dists_LC50 
 norm_lcx_dists
 ```
+
 
 ```{r scatterplots} 
 
@@ -387,15 +379,14 @@ scale_color_manual(
 ) +
 theme(axis.text.x = element_text(angle = 45, vjust = 0.4))
 
-
-scatter_LCx <- grid.arrange(scatter_SD, scatter_IT)
+scatter_LCx <- scatter_SD / scatter_IT
+scatter_LCx
 ```
 
 ## Comparing precision (credible intervals)
 
 
 ```{r ci-comp}
-library(patchwork)
 pal <- c("#2d1fa3", "#237a32", "#dfd04c")
 
 fillalpha <- .5
@@ -409,7 +400,7 @@ scale_fill_manual(
   name = NULL,
   breaks = c("DR", "SD", "IT"),
   values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])
-) + labs(title = "LC10", xlabel = NULL) + 
+) + labs(title = "LC10", x = NULL, y = "Density") + 
 scale_x_continuous(trans = "log10")
 
 dists_LC20 <- ggplot(norm_lcx) +
@@ -420,7 +411,7 @@ scale_fill_manual(
   name = NULL,
   breaks = c("DR", "SD", "IT"),
   values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])
-) + labs(title = "LC20", xlabel = NULL) + 
+) + labs(title = "LC20", x = NULL, y = "Density") + 
 scale_x_continuous(trans = "log10")
 
 dists_LC50 <- ggplot(norm_lcx) +
@@ -431,14 +422,26 @@ scale_fill_manual(
   name = NULL,
   breaks = c("DR", "SD", "IT"),
   values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])
-) + labs(title = "LC50", xlabel = "Normalized CI") + 
+) + labs(title = "LC50", x = "Normalized CI", y = "Density") + 
 scale_x_continuous(trans = "log10")
 
-grid.arrange(dists_LC10, dists_LC20, dists_LC50)
+#grid.arrange(dists_LC10, dists_LC20, dists_LC50)
 
-# use patchwork instead?
-# dists_LC10 + dists_LC20 + dists_LC50
+norm_CI_dists <- dists_LC10 / dists_LC20 / dists_LC50
+norm_CI_dists
+```
 
+
+## Combined overiew figure
+
+
+```{r}
+norm_lcx_dists | norm_CI_dists 
+
+```
+
+
+```{r}
 # TODO: count how many times SD is more precise than IT; use cutoff of 0.5
 # TODO: obtain goodness of fit criteria from fit objects
 # TODO: discuss importance of slope
@@ -536,6 +539,8 @@ TODO: TRT derivation. is there a correlation with k_D?
 TODO: (later) illustrate margin of safety
 
 ## References
+
+Baudrot, V.; Charles, S. Morse: An R-Package in Support of Environmental Risk Assessment. Journal of Open Source Software 2021, 6 (68), 3200. https://doi.org/10.21105/joss.03200.
 
 Charles, S.; Ratier, A.; Baudrot, V.; Multari, G.; Siberchicot, A.; Wu, D.; Lopes, C. Taking Full Advantage of Modelling to Better Assess Environmental Risk Due to Xenobiotics—the All-in-One Facility MOSAIC. Environmental Science and Pollution Research 2022, 29, 29244-29257. https://doi.org/10.1007/s11356-021-15042-7.
 
