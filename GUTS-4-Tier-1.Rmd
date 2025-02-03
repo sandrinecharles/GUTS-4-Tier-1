@@ -437,8 +437,6 @@ norm_CI_dists
 ```
 
 
-
-
 ```{r}
 # TODO: count how many times SD is more precise than IT; use cutoff of 0.5
 # TODO: obtain goodness of fit criteria from fit objects
