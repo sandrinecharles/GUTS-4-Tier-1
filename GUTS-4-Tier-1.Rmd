@@ -300,6 +300,12 @@ Trends to discuss:
 
 
 ```{r norm-lcx-dists}
+
+# FIXME: why do we have a distribution for DR? values should all be one
+# TODO: 
+#   replace KDE with histogram
+#   
+
 pal <- c("#2d1fa3", "#237a32", "#dfd04c")
 
 fillalpha <- .5
@@ -393,7 +399,6 @@ pal <- c("#2d1fa3", "#237a32", "#dfd04c")
 fillalpha <- .5
 linecolor <- "NA" # set to "NA" to remove lines
 
-
 options*rep
 
 dists_LC10 <- ggplot(norm_lcx) +
@@ -461,7 +466,7 @@ source("utils.R")
 
 ex1_file <- extract_ex1(norm_lcx)
 ex2_file <- extract_ex2(norm_lcx)
-ex3_file <- extract_ex2(norm_lcx)
+ex3_file <- extract_ex3(norm_lcx)
 
 print(c(ex1_file, ex2_file, ex3_file))
 ```
@@ -471,8 +476,10 @@ print(c(ex1_file, ex2_file, ex3_file))
 
 ```{r ex1}
 load(paste0("fitSD/fitSD-", ex1_file, ".RDATA"))
+load(paste0("fitDR/fitDR-", ex1_file, ".RDATA"))
 
 crcplot <- plot(LCx(fit.SD, X = 10))
+crcplot_DR <- plot(fitDR)
 
 # TODO: add raw data to dose-response
 # use fit.SD$original.data
@@ -482,9 +489,9 @@ crcplot <- plot(LCx(fit.SD, X = 10))
 
 tsplot <- plot(fit.SD) + theme
 
-
 ggsave("Fig/ex1_concentration_response.png", plot = crcplot)
-ggsave("Fig/ex1_time_series.png", plot = crcplot)
+ggsave("Fig/ex1_concentration_response_DR.png", plot = crcplot_DR)
+ggsave("Fig/ex1_time_series.png", plot = tsplot)
 
 ```
 
@@ -492,8 +499,10 @@ ggsave("Fig/ex1_time_series.png", plot = crcplot)
 
 ```{r ex2}
 load(paste0("fitSD/fitSD-", ex2_file, ".RDATA"))
+load(paste0("fitDR/fitDR-", ex2_file, ".RDATA"))
 
 crcplot <- plot(LCx(fit.SD, X = 10))
+crcplot_DR <- plot(fitDR)
 
 # TODO: add raw data to dose-response
 # use fit.SD$original.data
@@ -505,15 +514,17 @@ tsplot <- plot(fit.SD) + theme
 
 
 ggsave("Fig/ex2_concentration_response.png", plot = crcplot)
-ggsave("Fig/ex2_time_series.png", plot = crcplot)
+ggsave("Fig/ex2_time_series.png", plot = tsplot)
+ggsave("Fig/ex2_concentration_response_DR.png", plot = crcplot_DR)
 ```
 
 ## Example 3
 
 ```{r ex3}
 load(paste0("fitSD/fitSD-", ex3_file, ".RDATA"))
+load(paste0("fitDR/fitDR-", ex3_file, ".RDATA"))
 
-crcplot <- plot(LCx(fit.SD, X = 10))
+crcplot <- plot(LCx(fit.IT, X = 10))
 
 # TODO: add raw data to dose-response
 # use fit.SD$original.data
@@ -525,7 +536,8 @@ tsplot <- plot(fit.SD) + theme
 
 
 ggsave("Fig/ex3_concentration_response.png", plot = crcplot)
-ggsave("Fig/ex3_time_series.png", plot = crcplot)
+ggsave("Fig/ex3_time_series.png", plot = tsplot)
+ggsave("Fig/ex3_concentration_response_DR.png", plot = crcplot_DR)
 ```
 
 => not only LC50 matters, but also the slope!
@@ -545,6 +557,10 @@ TODO: TRT derivation. is there a correlation with k_D?
 
 TODO: (later) illustrate margin of safety
 
+
+List in tex document?
+    - 
+
 ## References
 
 Baudrot, V.; Charles, S. Morse: An R-Package in Support of Environmental Risk Assessment. Journal of Open Source Software 2021, 6 (68), 3200. https://doi.org/10.21105/joss.03200.
@@ -554,3 +570,4 @@ Charles, S.; Ratier, A.; Baudrot, V.; Multari, G.; Siberchicot, A.; Wu, D.; Lope
 
 
 
+ 
