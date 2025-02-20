@@ -299,7 +299,6 @@ lcx_norm <- lcx %>%
 write.table(lcx_norm, file = "lcx_norm.txt", quote = FALSE, row.names = FALSE, sep = "\t")
 ```
 
-
 ## LCx comparison plots
 
 Trends to discuss:
@@ -309,53 +308,53 @@ Trends to discuss:
 
 
 ```{r norm-lcx-dists}
-
-# FIXME: why do we have a distribution for DR? values should all be one
-# TODO: 
-#   replace KDE with histogram
-#   
-
+# Histograms (instead of density)
+# Remove plot from DR as all median normalized values equal 1
+nf <- nrow(files)
 pal <- c("#2d1fa3", "#237a32", "#dfd04c")
 
 fillalpha <- .5
 linecolor <- "NA" # set to "NA" to remove lines
 
-dists_LC10 <- ggplot(norm_lcx) +
-geom_density(aes(x = median_10.DR_norm, fill = "DR"), color = linecolor, alpha = fillalpha) +
-geom_density(aes(x = median_10.SD_norm, fill = "SD"), color = linecolor, alpha = fillalpha) +
-geom_density(aes(x = median_10.IT_norm, fill = "IT"), color = linecolor, alpha = fillalpha) +
-scale_fill_manual(
-  name = NULL,
-  breaks = c("DR", "SD", "IT"),
-  values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])
-) + labs(title = "LC10", x = NULL, y = "Density") + 
-scale_x_continuous(trans = "log10")
+dists_LC10 <- ggplot(lcx_norm) +
+  # geom_histogram(aes(x = DR.median_10.norm, fill = "DR"), color = linecolor, alpha = fillalpha) +
+  geom_histogram(aes(x = SD.median_10.norm, fill = "SD"), color = linecolor, alpha = fillalpha, bins = nf) +
+  geom_histogram(aes(x = IT.median_10.norm, fill = "IT"), color = linecolor, alpha = fillalpha, bins = nf) +
+  geom_vline(xintercept = 1, linetype = 2) +
+  scale_fill_manual(
+    name = NULL,
+    breaks = c("DR", "SD", "IT"),
+    values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])
+  ) + labs(title = expression(LC[10]), x = NULL, y = "Density") + 
+  scale_x_continuous(trans = "log10")
 
-dists_LC20 <- ggplot(norm_lcx) +
-geom_density(aes(x = median_20.DR_norm, fill = "DR"), color = linecolor, alpha = fillalpha) +
-geom_density(aes(x = median_20.SD_norm, fill = "SD"), color = linecolor, alpha = fillalpha) +
-geom_density(aes(x = median_20.IT_norm, fill = "IT"), color = linecolor, alpha = fillalpha) +
-scale_fill_manual(
-  name = NULL,
-  breaks = c("DR", "SD", "IT"),
-  values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])
-) + labs(title = "LC20", x = NULL, y = "Density") + 
-scale_x_continuous(trans = "log10")
+dists_LC20 <- ggplot(lcx_norm) +
+  # geom_histogram(aes(x = DR.median_20.norm, fill = "DR"), color = linecolor, alpha = fillalpha) +
+  geom_histogram(aes(x = SD.median_20.norm, fill = "SD"), color = linecolor, alpha = fillalpha, bins = nf) +
+  geom_histogram(aes(x = IT.median_20.norm, fill = "IT"), color = linecolor, alpha = fillalpha, bins = nf) +
+  geom_vline(xintercept = 1, linetype = 2) +
+  scale_fill_manual(
+    name = NULL,
+    breaks = c("DR", "SD", "IT"),
+    values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])
+  ) + labs(title = expression(LC[20]), x = NULL, y = "Density") + 
+  scale_x_continuous(trans = "log10")
 
-dists_LC50 <- ggplot(norm_lcx) +
-geom_density(aes(x = median_50.DR_norm, fill = "DR"), color = linecolor, alpha = fillalpha) +
-geom_density(aes(x = median_50.SD_norm, fill = "SD"), color = linecolor, alpha = fillalpha) +
-geom_density(aes(x = median_50.IT_norm, fill = "IT"), color = linecolor, alpha = fillalpha) +
-scale_fill_manual(
-  name = NULL,
-  breaks = c("DR", "SD", "IT"),
-  values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])
-) + labs(title = "LC50", x = "Normalized LCx", y = "Density") + 
-scale_x_continuous(trans = "log10")
+dists_LC50 <- ggplot(lcx_norm) +
+  # geom_histogram(aes(x = DR.median_50.norm, fill = "DR"), color = linecolor, alpha = fillalpha) +
+  geom_histogram(aes(x = SD.median_50.norm, fill = "SD"), color = linecolor, alpha = fillalpha, bins = nf) +
+  geom_histogram(aes(x = IT.median_50.norm, fill = "IT"), color = linecolor, alpha = fillalpha, bins = nf) +
+  geom_vline(xintercept = 1, linetype = 2) +
+  scale_fill_manual(
+    name = NULL,
+    breaks = c("DR", "SD", "IT"),
+    values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])
+  ) + labs(title = expression(LC[50]), x = expression(paste("Normalized ", LC[x])), y = "Density") + 
+  scale_x_continuous(trans = "log10")
 
-norm_lcx_dists <- dists_LC10 / dists_LC20 / dists_LC50 
-ggsave("Fig/norm_lcx_dists.png", plot = norm_lcx_dists, width = 6, dpi = 300)
-norm_lcx_dists
+lcx_norm_dists <- dists_LC10 / dists_LC20 / dists_LC50 
+ggsave("Fig/lcx_norm_dists.png", plot = lcx_norm_dists, width = 6, dpi = 300)
+lcx_norm_dists
 ```
 
 
