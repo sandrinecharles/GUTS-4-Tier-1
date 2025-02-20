@@ -15,7 +15,7 @@ Plantade-TOX01-SPE10.txt	SPE10	TOX01	hb_outRange	alpha_outRange
 Plantade-TOX01-SPE11.txt	SPE11	TOX01	alpha_outRange	NA
 Plantade-TOX01-SPE12.txt	SPE12	TOX01	alpha_outRange	NA
 Plantade-TOX10-SPE15.txt	SPE15	TOX10	NA	NA
-Plantade-TOX12-SPE16.txt	SPE16	TOX99	hb_outRange	NA
+Plantade-TOX12-SPE16.txt	SPE16	TOX15	hb_outRange	NA
 Plantade-TOX01-SPE17.txt	SPE17	TOX01	alpha_outRange	NA
 Plantade-TOX01-SPE18.txt	SPE18	TOX01	alpha_outRange	NA
 Plantade-TOX01-SPE19-11.txt	SPE19	TOX01	alpha_outRange	NA
@@ -35,7 +35,7 @@ Plantade-TOX09-SPE19.txt	SPE19	TOX09	NA	NA
 Sardi-Anomalocardia_flexuosa.txt	SPE20	TOX14	hb_outRange	NA
 Sardi-Anonyx_nugax.txt	SPE21	TOX14	NA	NA
 Sardi-Balanus_balanus.txt	SPE22	TOX14	alpha_outRange	NA
-Sardi-Boreogadus_saida.txt	SPE23	TOX14	hb_outRange	alpha_outRange
+Sardi-Boreogadus_saida.txt	SPE23	TOX14	hb_outRange	NA
 Sardi-Chlamys_islandica.txt	SPE24	TOX14	hb_outRange	NA
 Sardi-Clibanarius_vittatus.txt	SPE25	TOX14	NA	NA
 Sardi-Dicentrarchus_labrax.txt	SPE26	TOX14	hb_outRange	NA
