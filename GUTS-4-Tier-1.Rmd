@@ -363,42 +363,45 @@ lcx_norm_dists
 ptsize <- 2
 pal <- c("orange", "skyblue", "cyan4")
 
-scatter_SD <- ggplot(lcxSD) +
-geom_point(aes(x = median_10.DR, y = median_10.SD, color = "LC10"), size = ptsize) +
-geom_point(aes(x = median_20.DR, y = median_20.SD, color = "LC20"), size = ptsize) +
-geom_point(aes(x = median_50.DR, y = median_50.SD, color = "LC50"), size = ptsize) +
-geom_abline(slope = 1, intercept = 0, linetype = "dotted", linewidth = 2) +
-scale_color_manual(
-  name = NULL,
-  breaks = c("LC10", "LC20", "LC50"),
-  values = c("LC10" = pal[1], "LC20" = pal[2], "LC50" = pal[3])
+scatter_SD <- ggplot(lcx) +
+  geom_point(aes(x = DR.median_10, y = SD.median_10, color = "LC10"), size = ptsize) +
+  geom_point(aes(x = DR.median_20, y = SD.median_20, color = "LC20"), size = ptsize) +
+  geom_point(aes(x = DR.median_50, y = SD.median_50, color = "LC50"), size = ptsize) +
+  geom_abline(slope = 1, intercept = 0, linetype = 2) +
+  scale_color_manual(
+    name = NULL,
+    breaks = c("LC10", "LC20", "LC50"),
+    values = c("LC10" = pal[1], "LC20" = pal[2], "LC50" = pal[3])
   ) +
   labs(x = NULL, y = "LC-SD") +
   scale_x_continuous(trans = "log10") +
   scale_y_continuous(trans = "log10")  +
-theme(axis.text.x = element_text(angle = 45, vjust = 0.4))
+  theme(axis.text.x = element_text(angle = 45, vjust = 0.4))
 
-scatter_IT <- ggplot(lcxIT) +
-geom_point(aes(x = median_10.DR, y = median_10.IT, color = "LC10"), size = ptsize) +
-geom_point(aes(x = median_20.DR, y = median_20.IT, color = "LC20"), size = ptsize) +
-geom_point(aes(x = median_50.DR, y = median_50.IT, color = "LC50"), size = ptsize) +
-geom_abline(slope = 1, intercept = 0, linetype = "dotted", linewidth = 2)  +
-labs(x = "LCx-DR", y = "LCx-IT") + 
-scale_x_continuous(trans = "log10") +
-scale_y_continuous(trans = "log10") +
-scale_color_manual(
-  name = NULL,
-  breaks = c("LC10", "LC20", "LC50"),
-  values = c("LC10" = pal[1], "LC20" = pal[2], "LC50" = pal[3])
-) +
-theme(axis.text.x = element_text(angle = 45, vjust = 0.4))
+scatter_IT <- ggplot(lcx) +
+  geom_point(aes(x = DR.median_10, y = IT.median_10, color = "LC10"), size = ptsize) +
+  geom_point(aes(x = DR.median_20, y = IT.median_20, color = "LC20"), size = ptsize) +
+  geom_point(aes(x = DR.median_50, y = IT.median_50, color = "LC50"), size = ptsize) +
+  geom_abline(slope = 1, intercept = 0, linetype = 2)  +
+  labs(x = "LCx-DR", y = "LCx-IT") + 
+  scale_x_continuous(trans = "log10") +
+  scale_y_continuous(trans = "log10") +
+  scale_color_manual(
+    name = NULL,
+    breaks = c("LC10", "LC20", "LC50"),
+    values = c("LC10" = pal[1], "LC20" = pal[2], "LC50" = pal[3])
+  ) +
+  theme(axis.text.x = element_text(angle = 45, vjust = 0.4))
 
 scatter_LCx <- scatter_SD / scatter_IT
 ggsave("Fig/scatter_LCx.png", plot = scatter_LCx, width = 6, dpi = 300)
 scatter_LCx
 ```
 
-## Comparing precision (credible intervals)
+
+## Comparing precision (coefficient of variations)
+
+FIXME: change CI to CV
 
 
 ```{r ci-comp}
@@ -407,40 +410,43 @@ pal <- c("#2d1fa3", "#237a32", "#dfd04c")
 fillalpha <- .5
 linecolor <- "NA" # set to "NA" to remove lines
 
-options*rep
+# options*rep
 
-dists_LC10 <- ggplot(norm_lcx) +
-geom_density(aes(x = CI_10.DR_norm, fill = "DR"), color = linecolor, alpha = fillalpha) +
-geom_density(aes(x = CI_10.SD_norm, fill = "SD"), color = linecolor, alpha = fillalpha) +
-geom_density(aes(x = CI_10.IT_norm, fill = "IT"), color = linecolor, alpha = fillalpha) +
-scale_fill_manual(
-  name = NULL,
-  breaks = c("DR", "SD", "IT"),
-  values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])
-) + labs(title = "LC10", x = NULL, y = "Density") + 
-scale_x_continuous(trans = "log10")
+dists_LC10 <- ggplot(lcx_norm) +
+  geom_histogram(aes(x = DR.median_10.CV, fill = "DR"), color = linecolor, alpha = fillalpha, bins = nf) +
+  geom_histogram(aes(x = SD.median_10.CV, fill = "SD"), color = linecolor, alpha = fillalpha, bins = nf) +
+  geom_histogram(aes(x = IT.median_10.CV, fill = "IT"), color = linecolor, alpha = fillalpha, bins = nf) +
+  geom_vline(xintercept = 0.5, linetype = 2) +
+  scale_fill_manual(
+    name = NULL,
+    breaks = c("DR", "SD", "IT"),
+    values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])
+  ) + labs(title = "LC10", x = NULL, y = "Density") + 
+  scale_x_continuous(trans = "log10")
 
-dists_LC20 <- ggplot(norm_lcx) +
-geom_density(aes(x = CI_20.DR_norm, fill = "DR"), color = linecolor, alpha = fillalpha) +
-geom_density(aes(x = CI_20.SD_norm, fill = "SD"), color = linecolor, alpha = fillalpha) +
-geom_density(aes(x = CI_20.IT_norm, fill = "IT"), color = linecolor, alpha = fillalpha) +
-scale_fill_manual(
-  name = NULL,
-  breaks = c("DR", "SD", "IT"),
-  values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])
-) + labs(title = "LC20", x = NULL, y = "Density") + 
-scale_x_continuous(trans = "log10")
+dists_LC20 <- ggplot(lcx_norm) +
+  geom_histogram(aes(x = DR.median_20.CV, fill = "DR"), color = linecolor, alpha = fillalpha, bins = nf) +
+  geom_histogram(aes(x = SD.median_20.CV, fill = "SD"), color = linecolor, alpha = fillalpha, bins = nf) +
+  geom_histogram(aes(x = IT.median_20.CV, fill = "IT"), color = linecolor, alpha = fillalpha, bins = nf) +
+  geom_vline(xintercept = 0.5, linetype = 2) +
+  scale_fill_manual(
+    name = NULL,
+    breaks = c("DR", "SD", "IT"),
+    values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])
+  ) + labs(title = "LC20", x = NULL, y = "Density") + 
+  scale_x_continuous(trans = "log10")
 
-dists_LC50 <- ggplot(norm_lcx) +
-geom_density(aes(x = CI_50.DR_norm, fill = "DR"), color = linecolor, alpha = fillalpha) +
-geom_density(aes(x = CI_50.SD_norm, fill = "SD"), color = linecolor, alpha = fillalpha) +
-geom_density(aes(x = CI_50.IT_norm, fill = "IT"), color = linecolor, alpha = fillalpha) +
-scale_fill_manual(
-  name = NULL,
-  breaks = c("DR", "SD", "IT"),
-  values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])
-) + labs(title = "LC50", x = "Normalized CI", y = "Density") + 
-scale_x_continuous(trans = "log10")
+dists_LC50 <- ggplot(lcx_norm) +
+  geom_histogram(aes(x = DR.median_50.CV, fill = "DR"), color = linecolor, alpha = fillalpha, bins = nf) +
+  geom_histogram(aes(x = SD.median_50.CV, fill = "SD"), color = linecolor, alpha = fillalpha, bins = nf) +
+  geom_histogram(aes(x = IT.median_50.CV, fill = "IT"), color = linecolor, alpha = fillalpha, bins = nf) +
+  geom_vline(xintercept = 0.5, linetype = 2) +
+  scale_fill_manual(
+    name = NULL,
+    breaks = c("DR", "SD", "IT"),
+    values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])
+  ) + labs(title = "LC50", x = "Normalized CI", y = "Density") + 
+  scale_x_continuous(trans = "log10")
 
 #grid.arrange(dists_LC10, dists_LC20, dists_LC50)
 
