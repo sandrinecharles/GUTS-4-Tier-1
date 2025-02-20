@@ -9,7 +9,7 @@ output: pdf_document
 
 ```{r setup, include=FALSE}
 #rm(list = ls())
-#library(knitr)
+library(knitr)
 opts_chunk$set(echo = TRUE)
 library(tidyverse)
 library(readxl)
@@ -33,7 +33,7 @@ theme <- theme_update(
 
 source("utils.R")
 
-RUN_FITS <- FALSE # whether to run the fits or just read previously generated output
+RUN_FITS <- TRUE # whether to run the fits or just read previously generated output
 ```
 
 
@@ -49,7 +49,7 @@ files <- read_xlsx("datasets-table.xlsx") %>%
 Three-parameters log-logistic model.
 
 ```{r DRfit}
-if (RUN_FITS){
+if(RUN_FITS){
 lcxTT <- list()
 warnings.DR <- c()
 for(i in 1:nrow(files)){ # for every file
@@ -81,17 +81,18 @@ write.table(warnings.DR.final, file = "warningsDR.txt", quote = FALSE, row.names
 
 ```{r lcxTT}
 if (RUN_FITS){
-lcxTT.final <- do.call(rbind, lcxTT) %>% # combine list of lcx values by row
-  mutate(percent = rep(c(10, 20, 50), 64)) %>% # add column for effect percentage
-  mutate(file = sort(rep(files$filename, 3))) %>% # add column for filename
-  mutate(SPE = sort(rep(files$SPE, 3))) %>% # add column for SPE
-  mutate(TOX = sort(rep(files$TOX, 3))) %>% # add column for anonymized substance, I think?
-  # widen the data, I suppose to put all values for the same toxicant into one row
-  pivot_wider(names_from = percent, values_from = c(median, Q2.5, Q97.5), 
-              names_sep = "_") %>%
+  tmp <- data.frame(files$filename, files$SPE, files$TOX) %>%
+  mutate(count = rep(3, 64)) %>%
+  uncount(count)
+  lcxTT.final <- do.call(rbind, lcxTT) %>% # combine list of lcx values by row
+    mutate(percent = rep(c(10, 20, 50), 64)) %>% # add column for effect percentage
+    mutate(tmp) %>% # add columns with file names, SPE and TOX
+  pivot_wider(names_from = percent, values_from = c(median, Q2.5, Q97.5),
+              names_sep = "_") %>% # widen the data, to put all values for the same toxicant into one row
   mutate(type = "DR") # add column to indicate how LCx was calculated
-write.table(lcxTT.final, file = "lcxDR.txt", quote = FALSE, row.names = FALSE, sep = "\t") # write to file
+  write.table(lcxTT.final, file = "lcxDR.txt", quote = FALSE, row.names = FALSE, sep = "\t") # write to file
 }
+rm(tmp)
 ```
 
 # GUTS fitting
