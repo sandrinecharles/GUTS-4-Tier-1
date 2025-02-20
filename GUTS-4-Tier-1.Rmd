@@ -8,7 +8,7 @@ output: pdf_document
 # Settings
 
 ```{r setup, include=FALSE}
-#rm(list = ls())
+rm(list = ls())
 library(knitr)
 opts_chunk$set(echo = TRUE)
 library(tidyverse)
@@ -18,6 +18,7 @@ library(ggplot2)
 library(gridExtra)
 library(patchwork)
 ```
+
 
 ```{r utils}
 
@@ -33,7 +34,7 @@ theme <- theme_update(
 
 source("utils.R")
 
-RUN_FITS <- TRUE # whether to run the fits or just read previously generated output
+RUN_FITS <- FALSE # whether to run the fits or just read previously generated output
 ```
 
 
@@ -67,8 +68,9 @@ rm(tmp, df, fitDR) # clean up workspace
 }
 ```
 
+
 ```{r warnDR}
-if (RUN_FITS){
+if(RUN_FITS){
 warnings.DR.final <- as.data.frame(warnings.DR) %>% # convert warnings to dataframe
   mutate(file = files$filename) %>% # add column for filename
   mutate(SPE = files$SPE) %>% # add column for specific prediction error
@@ -80,7 +82,7 @@ write.table(warnings.DR.final, file = "warningsDR.txt", quote = FALSE, row.names
 
 
 ```{r lcxTT}
-if (RUN_FITS){
+if(RUN_FITS){
   tmp <- data.frame(files$filename, files$SPE, files$TOX) %>%
   mutate(count = rep(3, 64)) %>%
   uncount(count)
@@ -100,7 +102,7 @@ rm(tmp)
 Both GUTS-RED-SD and GUTS-RED-IT models.
 
 ```{r GUTSfit}
-if (RUN_FITS){
+if(RUN_FITS){
 
     lcxSD <- list() # list of LCx values inferred from SD model
     warnings.GUTS.SD <- list()
@@ -145,7 +147,7 @@ if (RUN_FITS){
 
 ```{r warmGUTS-SD} 
 # collect warnings for SD model
-if (RUN_FITS){
+if(RUN_FITS){
 warnings.SD.final <- data.frame(lapply(warnings.GUTS.SD,
                                        function(x) {
                                          x <- unlist(x)
@@ -162,9 +164,10 @@ write.table(warnings.SD.final, file = "warningsSD.txt", quote = FALSE, row.names
 }
 ```
 
+
 ```{r warmGUTS-IT}
 # collect warnings for IT model
-if (RUN_FITS){
+if(RUN_FITS){
 warnings.IT.final <- data.frame(lapply(warnings.GUTS.IT,
                                        function(x) {
                                          x <- unlist(x)
@@ -181,9 +184,10 @@ write.table(warnings.IT.final, file = "warningsIT.txt", quote = FALSE, row.names
 }
 ```
 
+
 ```{r lcxSD}
 # organize LCx-SD values into data frame and save to text file 
-if (RUN_FITS){
+if(RUN_FITS){
 lcxSD.final <- do.call(rbind, lcxSD) %>%
   mutate(percent = rep(c(rep(10, 3), rep(20, 3), rep(50, 3)), 64)) %>%
   # FIXME: rows are mixed up here; temporary fix added below, after reading lcx tables
@@ -204,7 +208,7 @@ write.table(lcxSD.final, file = "lcxSD.txt", quote = FALSE, row.names = FALSE, s
 
 ```{r lcxIT}
 # organize LCx-IT values into data frame and save to ttext file
-if (RUN_FITS){
+if(RUN_FITS){
 lcxIT.final <- do.call(rbind, lcxIT) %>%
   mutate(percent = rep(c(rep(10, 3), rep(20, 3), rep(50, 3)), 64)) %>%
   mutate(file = sort(rep(files$filename, 9))) %>%
@@ -224,73 +228,77 @@ write.table(lcxIT.final, file = "lcxIT.txt", quote = FALSE, row.names = FALSE, s
 
 ## Data joining and LC50 normalization
 
-Since the concentrations for different compounts are not on the same scale, they have to be scaled somehow. 
+Since the concentrations for different compounds are not on the same scale, they have to be scaled somehow. 
 
-
-
-```{r read-lcxDR}
-lcxDR <- read.table("lcxDR.txt", header = TRUE, fill = TRUE, stringsAsFactors = FALSE, sep = "\t") %>% add_case_info(files)
-
-```
-
-```{r read-lcXSD}
-# read SD results, join with DR results and calculate normalized values
+```{r read-lcx}
+# read all lcx estimates from the three models
+# FIXME: do we need add_case_info(files)?
+lcxDR <- read.table("lcxDR.txt", header = TRUE, fill = TRUE, stringsAsFactors = FALSE, sep = "\t")
+colnames(lcxDR)[1:3] <- c("file", "SPE", "TOX")
+lcxDR <- lcxDR  %>%
+  rename_with(~ paste0("DR.", .), -c(file, SPE, TOX))
 lcxSD <- read.table("lcxSD.txt", header = TRUE, fill = TRUE, stringsAsFactors = FALSE, sep = "\t") %>%
-add_case_info(files) %>% 
-full_join(lcxDR, by = c("file", "TOX", "SPE"), suffix = c(".SD", ".DR")) %>%
-mutate(
-    # calculate normalized medians
-    median_10.DR_norm = median_10.DR / median_10.DR,
-    median_10.SD_norm = median_10.SD / median_10.DR,
+  rename_with(~ paste0("SD.", .), -c(file, SPE, TOX))
+lcxIT <- read.table("lcxIT.txt", header = TRUE, fill = TRUE, stringsAsFactors = FALSE, sep = "\t") %>%
+  rename_with(~ paste0("IT.", .), -c(file, SPE, TOX))
+```
+
+
+```{r join-lcx}
+# join all lcx estimates into a unique table and save it as text file
+lcx <- lcxDR[,1:12] %>%
+  bind_cols(lcxSD[,4:12]) %>%
+  bind_cols(lcxIT[,4:12])
+write.table(lcx, file = "lcx_all.txt", quote = FALSE, row.names = FALSE, sep = "\t")
+```
+
+
+```{r norm-lcx}
+# normalize lcx with the median DR estimate
+lcx_norm <- lcx %>%
+  mutate(
+    # normalized medians
+    DR.median_10.norm = DR.median_10 / DR.median_10,
+    DR.median_20.norm = DR.median_20 / DR.median_20,
+    DR.median_50.norm = DR.median_50 / DR.median_50,
     
-    median_20.DR_norm = median_20.DR / median_20.DR,
-    median_20.SD_norm = median_20.SD / median_20.DR,
-
-    median_50.DR_norm = median_50.DR / median_50.DR,
-    median_50.SD_norm = median_50.SD / median_50.DR, 
-
+    SD.median_10.norm = SD.median_10 / DR.median_10,
+    SD.median_20.norm = SD.median_20 / DR.median_20,
+    SD.median_50.norm = SD.median_50 / DR.median_50,
+    
+    IT.median_10.norm = IT.median_10 / DR.median_10,
+    IT.median_20.norm = IT.median_20 / DR.median_20,
+    IT.median_50.norm = IT.median_50 / DR.median_50,
+    
     # normalized CIs
-    CI_10.DR_norm = (Q97.5_10.DR - Q2.5_10.DR) / median_10.DR,
-    CI_10.SD_norm = (Q97.5_10.SD - Q2.5_10.SD) / median_10.SD,
-
-    CI_20.DR_norm = (Q97.5_20.DR - Q2.5_20.DR) / median_20.DR,
-    CI_20.SD_norm = (Q97.5_20.SD - Q2.5_20.SD) / median_20.SD,
+    DR.median_10.normCI = (DR.Q97.5_10 - DR.Q2.5_10) / DR.median_10,
+    DR.median_20.normCI = (DR.Q97.5_20 - DR.Q2.5_20) / DR.median_20,
+    DR.median_50.normCI = (DR.Q97.5_50 - DR.Q2.5_50) / DR.median_50,
     
-    CI_50.DR_norm = (Q97.5_50.DR - Q2.5_50.DR) / median_50.DR,
-    CI_50.SD_norm = (Q97.5_50.SD - Q2.5_50.SD) / median_50.SD,
-) 
-```
-
-```{r-read-lcxIT}
-# read IT results, join with DR results and calculate normalized values
-lcxIT <- read.table("lcxIT.txt", header = TRUE, fill = TRUE, stringsAsFactors = FALSE, sep = "\t") %>% 
-add_case_info(files) %>%
-full_join(lcxDR, by = c("file", "TOX", "SPE"), suffix = c(".IT", ".DR")) %>% 
-mutate(
-    # calculate normalized medians
-    median_10.IT_norm = median_10.IT / median_10.DR,
-    median_20.IT_norm = median_20.IT / median_20.DR,
-    median_50.IT_norm = median_50.IT / median_50.DR, 
+    SD.median_10.normCI = (SD.Q97.5_10 - SD.Q2.5_10) / DR.median_10,
+    SD.median_20.normCI = (SD.Q97.5_20 - SD.Q2.5_20) / DR.median_20,
+    SD.median_50.normCI = (SD.Q97.5_50 - SD.Q2.5_50) / DR.median_50,
     
-    # calculate normalized CIs
-    CI_10.IT_norm = (Q97.5_10.IT - Q2.5_10.IT) / median_10.IT,
-    CI_20.IT_norm = (Q97.5_20.IT - Q2.5_20.IT) / median_20.IT,
-    CI_50.IT_norm = (Q97.5_50.IT - Q2.5_50.IT) / median_50.IT,
-) 
+    IT.median_10.normCI = (IT.Q97.5_10 - IT.Q2.5_10) / DR.median_10,
+    IT.median_20.normCI = (DR.Q97.5_20 - IT.Q2.5_20) / DR.median_20,
+    IT.median_50.normCI = (IT.Q97.5_50 - IT.Q2.5_50) / DR.median_50,
+    
+    # CV-type values
+    DR.median_10.CV = (DR.Q97.5_10 - DR.Q2.5_10) / DR.median_10,
+    DR.median_20.CV = (DR.Q97.5_20 - DR.Q2.5_20) / DR.median_20,
+    DR.median_50.CV = (DR.Q97.5_50 - DR.Q2.5_50) / DR.median_50,
+    
+    SD.median_10.CV = (SD.Q97.5_10 - SD.Q2.5_10) / SD.median_10,
+    SD.median_20.CV = (SD.Q97.5_20 - SD.Q2.5_20) / SD.median_20,
+    SD.median_50.CV = (SD.Q97.5_50 - SD.Q2.5_50) / SD.median_50,
+    
+    IT.median_10.CV = (IT.Q97.5_10 - IT.Q2.5_10) / IT.median_10,
+    IT.median_20.CV = (IT.Q97.5_20 - IT.Q2.5_20) / IT.median_20,
+    IT.median_50.CV = (IT.Q97.5_50 - IT.Q2.5_50) / IT.median_50
+    )
+write.table(lcx_norm, file = "lcx_norm.txt", quote = FALSE, row.names = FALSE, sep = "\t")
 ```
 
-
-```{r generate-lcxnorm-table}
-
-# put everything into one data frame
-norm_lcx <- full_join(lcxSD, lcxIT, by = c("file", "TOX", "SPE")) %>% # combine SD and IT results
-select(-contains(".x")) %>% # drop duplicate columns from DR results
-# %>% pivot_longer
-select(-contains(".y"))
-
-write.csv(norm_lcx, "norm_lcx.csv")
-#rm(lcxDR )
-```
 
 ## LCx comparison plots
 
