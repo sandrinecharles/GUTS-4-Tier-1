@@ -97,6 +97,7 @@ if(RUN_FITS){
 rm(tmp)
 ```
 
+
 # GUTS fitting
 
 Both GUTS-RED-SD and GUTS-RED-IT models.
@@ -223,6 +224,7 @@ lcxIT.final <- do.call(rbind, lcxIT) %>%
 write.table(lcxIT.final, file = "lcxIT.txt", quote = FALSE, row.names = FALSE, sep = "\t")
 }
 ```
+
 
 # $LC_50$ comparison
 
@@ -394,14 +396,12 @@ scatter_IT <- ggplot(lcx) +
   theme(axis.text.x = element_text(angle = 45, vjust = 0.4))
 
 scatter_LCx <- scatter_SD / scatter_IT
-ggsave("Fig/scatter_LCx.png", plot = scatter_LCx, width = 6, dpi = 300)
+ggsave("Fig/LCx_scatter.png", plot = scatter_LCx, width = 6, dpi = 300)
 scatter_LCx
 ```
 
 
 ## Comparing precision (coefficient of variations)
-
-FIXME: change CI to CV
 
 
 ```{r ci-comp}
@@ -451,7 +451,7 @@ dists_LC50 <- ggplot(lcx_norm) +
 #grid.arrange(dists_LC10, dists_LC20, dists_LC50)
 
 norm_CI_dists <- dists_LC10 / dists_LC20 / dists_LC50
-ggsave("Fig/norm_CI_dists.png", plot = norm_CI_dists, width = 6, dpi = 300)
+ggsave("Fig/CV_dists.png", plot = norm_CI_dists, width = 6, dpi = 300)
 norm_CI_dists
 ```
 
