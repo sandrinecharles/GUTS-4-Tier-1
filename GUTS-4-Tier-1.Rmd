@@ -228,6 +228,7 @@ write.table(lcxIT.final, file = "lcxIT.txt", quote = FALSE, row.names = FALSE, s
 
 # $LC_50$ comparison
 
+
 ## Data joining and LC50 normalization
 
 Since the concentrations for different compounds are not on the same scale, they have to be scaled somehow. 
@@ -301,6 +302,7 @@ lcx_norm <- lcx %>%
 write.table(lcx_norm, file = "lcx_norm.txt", quote = FALSE, row.names = FALSE, sep = "\t")
 ```
 
+
 ## LCx comparison plots
 
 Trends to discuss:
@@ -327,7 +329,7 @@ dists_LC10 <- ggplot(lcx_norm) +
     name = NULL,
     breaks = c("DR", "SD", "IT"),
     values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])
-  ) + labs(title = expression(LC[10]), x = NULL, y = "Density") + 
+  ) + labs(title = expression(LC[10]), x = NULL, y = "Count") + 
   scale_x_continuous(trans = "log10")
 
 dists_LC20 <- ggplot(lcx_norm) +
@@ -339,7 +341,7 @@ dists_LC20 <- ggplot(lcx_norm) +
     name = NULL,
     breaks = c("DR", "SD", "IT"),
     values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])
-  ) + labs(title = expression(LC[20]), x = NULL, y = "Density") + 
+  ) + labs(title = expression(LC[20]), x = NULL, y = "Count") + 
   scale_x_continuous(trans = "log10")
 
 dists_LC50 <- ggplot(lcx_norm) +
@@ -421,7 +423,7 @@ dists_LC10 <- ggplot(lcx_norm) +
     name = NULL,
     breaks = c("DR", "SD", "IT"),
     values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])
-  ) + labs(title = "LC10", x = NULL, y = "Density") + 
+  ) + labs(title = "LC10", x = NULL, y = "Count") + 
   scale_x_continuous(trans = "log10")
 
 dists_LC20 <- ggplot(lcx_norm) +
@@ -433,7 +435,7 @@ dists_LC20 <- ggplot(lcx_norm) +
     name = NULL,
     breaks = c("DR", "SD", "IT"),
     values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])
-  ) + labs(title = "LC20", x = NULL, y = "Density") + 
+  ) + labs(title = "LC20", x = NULL, y = "Count") + 
   scale_x_continuous(trans = "log10")
 
 dists_LC50 <- ggplot(lcx_norm) +
@@ -445,7 +447,7 @@ dists_LC50 <- ggplot(lcx_norm) +
     name = NULL,
     breaks = c("DR", "SD", "IT"),
     values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])
-  ) + labs(title = "LC50", x = "Normalized CI", y = "Density") + 
+  ) + labs(title = "LC50", x = "Coefficient of Variation (CV)", y = "Density") + 
   scale_x_continuous(trans = "log10")
 
 #grid.arrange(dists_LC10, dists_LC20, dists_LC50)
@@ -477,10 +479,12 @@ The following code extracts three example cases from the data:
 
 ```{r}
 source("utils.R")
+# TODO: correct the x-axis in plot(fitDR)
+# to get the same as in plot.LCx.new
 
-ex1_file <- extract_ex1(norm_lcx)
-ex2_file <- extract_ex2(norm_lcx)
-ex3_file <- extract_ex3(norm_lcx)
+ex1_file <- extract_ex1(lcx_norm)
+ex2_file <- extract_ex2(lcx_norm)
+ex3_file <- extract_ex3(lcx_norm)
 
 print(c(ex1_file, ex2_file, ex3_file))
 ```
@@ -489,25 +493,26 @@ print(c(ex1_file, ex2_file, ex3_file))
 ## Example 1
 
 ```{r ex1}
-load(paste0("fitSD/fitSD-", ex1_file, ".RDATA"))
 load(paste0("fitDR/fitDR-", ex1_file, ".RDATA"))
+load(paste0("fitSD/fitSD-", ex1_file, ".RDATA"))
 
-crcplot <- plot(LCx(fit.SD, X = 10))
-crcplot_DR <- plot(fitDR)
-
-# TODO: add raw data to dose-response
-# use fit.SD$original.data
-#
-#raw_data <- fit.SD$original.data %>%
-#filter(time == max(time))
+if("d" %in% fitDR$parameters) p0 <- fitDR$estim.par["d","median"] else p0 <- 1
+crcplot_DR <- plot(fitDR, adddata = TRUE, ribcol = "grey70")  + # log-scale to discuss
+  theme + geom_hline(yintercept = 0.9*p0, linetype = 2, col = "grey70") +
+  ggtitle("DR")
+crcplot <- plot.LCx.new(x = LCx(fit.SD, X = 10), raw.data = TRUE) + theme +
+  ggtitle("SD")
+g <- grid.arrange(crcplot_DR, crcplot, nrow = 1)
 
 tsplot <- plot(fit.SD) + theme
 
-ggsave("Fig/ex1_concentration_response.png", plot = crcplot)
-ggsave("Fig/ex1_concentration_response_DR.png", plot = crcplot_DR)
+# ggsave("Fig/ex1_concentration_response_DR.png", plot = crcplot_DR)
+# ggsave("Fig/ex1_concentration_response.png", plot = crcplot)
+ggsave("Fig/ex1_concentration_response_2.png", units = "cm",
+       width = 22, height = 11, plot = g, dpi = "print")
 ggsave("Fig/ex1_time_series.png", plot = tsplot)
-
 ```
+
 
 ## Example 2
 
@@ -515,22 +520,24 @@ ggsave("Fig/ex1_time_series.png", plot = tsplot)
 load(paste0("fitSD/fitSD-", ex2_file, ".RDATA"))
 load(paste0("fitDR/fitDR-", ex2_file, ".RDATA"))
 
-crcplot <- plot(LCx(fit.SD, X = 10))
-crcplot_DR <- plot(fitDR)
-
-# TODO: add raw data to dose-response
-# use fit.SD$original.data
-#
-#raw_data <- fit.SD$original.data %>%
-#filter(time == max(time))
+if("d" %in% fitDR$parameters) p0 <- fitDR$estim.par["d","median"] else p0 <- 1
+crcplot_DR <- plot(fitDR, adddata = TRUE, ribcol = "grey70")  + # log-scale to discuss
+  theme + geom_hline(yintercept = 0.9*p0, linetype = 2, col = "grey70") +
+  ggtitle("DR")
+crcplot <- plot.LCx.new(x = LCx(fit.SD, X = 10), raw.data = TRUE) + theme +
+  ggtitle("SD")
+crcplot <- plot.LCx.new(x = LCx(fit.SD, X = 10), raw.data = TRUE) + theme
+g <- grid.arrange(crcplot_DR, crcplot, nrow = 1)
 
 tsplot <- plot(fit.SD) + theme
 
-
-ggsave("Fig/ex2_concentration_response.png", plot = crcplot)
+# ggsave("Fig/ex2_concentration_response_DR.png", plot = crcplot_DR)
+# ggsave("Fig/ex2_concentration_response.png", plot = crcplot)
+ggsave("Fig/ex2_concentration_response_2.png", units = "cm",
+       width = 22, height = 11, plot = g, dpi = "print")
 ggsave("Fig/ex2_time_series.png", plot = tsplot)
-ggsave("Fig/ex2_concentration_response_DR.png", plot = crcplot_DR)
 ```
+
 
 ## Example 3
 
@@ -538,25 +545,28 @@ ggsave("Fig/ex2_concentration_response_DR.png", plot = crcplot_DR)
 load(paste0("fitSD/fitSD-", ex3_file, ".RDATA"))
 load(paste0("fitDR/fitDR-", ex3_file, ".RDATA"))
 
-crcplot <- plot(LCx(fit.IT, X = 10))
-
-# TODO: add raw data to dose-response
-# use fit.SD$original.data
-#
-#raw_data <- fit.SD$original.data %>%
-#filter(time == max(time))
+if("d" %in% fitDR$parameters) p0 <- fitDR$estim.par["d","median"] else p0 <- 1
+crcplot_DR <- plot(fitDR, adddata = TRUE, ribcol = "grey70")  + # log-scale to discuss
+  theme + geom_hline(yintercept = 0.9*p0, linetype = 2, col = "grey70") +
+  ggtitle("DR")
+crcplot <- plot.LCx.new(x = LCx(fit.SD, X = 10), raw.data = TRUE) + theme +
+  ggtitle("SD")
+crcplot <- plot.LCx.new(x = LCx(fit.SD, X = 10), raw.data = TRUE) + theme
+g <- grid.arrange(crcplot_DR, crcplot, nrow = 1)
 
 tsplot <- plot(fit.SD) + theme
 
-
-ggsave("Fig/ex3_concentration_response.png", plot = crcplot)
+# ggsave("Fig/ex3_concentration_response_DR.png", plot = crcplot_DR)
+# ggsave("Fig/ex3_concentration_response.png", plot = crcplot)
+ggsave("Fig/ex3_concentration_response_2.png", units = "cm",
+       width = 22, height = 11, plot = g, dpi = "print")
 ggsave("Fig/ex3_time_series.png", plot = tsplot)
-ggsave("Fig/ex3_concentration_response_DR.png", plot = crcplot_DR)
 ```
 
 => not only LC50 matters, but also the slope!
 TODO: add illustration on sligthly time-variable exposure, emergence
 TODO: check if low difference in LCx is associated with high k_D. 
+
 
 ## Pooling datasets
 
