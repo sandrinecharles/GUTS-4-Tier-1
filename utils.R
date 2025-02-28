@@ -1,3 +1,11 @@
+# Adds information about the species (SPE) and toxicant (TOX) to a data frame of LCx values. 
+#
+# Input:
+#   - lcx: Data frame containing LCx values, CIs etc. Should include a column `file`.
+#   - files: Data frame listing files and associated metadata (SPE, TOX). Should include a column `filename` whose values match the entries in `lcx$file`.
+#
+# Output:
+#   - lcx: The inputted data frame with addtional `SPE` and `TOX` values.
 add_case_info <- function(lcx, files) {
 
   for (i in 1:nrow(lcx)) {

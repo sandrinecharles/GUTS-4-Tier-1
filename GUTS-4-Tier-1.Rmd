@@ -191,8 +191,7 @@ write.table(warnings.IT.final, file = "warningsIT.txt", quote = FALSE, row.names
 if(RUN_FITS){
 lcxSD.final <- do.call(rbind, lcxSD) %>%
   mutate(percent = rep(c(rep(10, 3), rep(20, 3), rep(50, 3)), 64)) %>%
-  # FIXME: rows are mixed up here; temporary fix added below, after reading lcx tables
-  # possibly this part can be removed altogether if the add_case_info function is applied later
+  # TODO: possibly this part can be removed altogether if the add_case_info function is applied later
   mutate(file = sort(rep(files$filename, 9))) %>%
   mutate(SPE = sort(rep(files$SPE, 9))) %>%
   mutate(TOX = sort(rep(files$TOX, 9))) %>%
@@ -229,13 +228,17 @@ write.table(lcxIT.final, file = "lcxIT.txt", quote = FALSE, row.names = FALSE, s
 # $LC_50$ comparison
 
 
+
+
 ## Data joining and LC50 normalization
 
 Since the concentrations for different compounds are not on the same scale, they have to be scaled somehow. 
+To do so, we divide the estimates by the DRC-estimate , 
+which simultaneously gives us a value indicating the deviation between the GUTS-based and DRC-based estimates.
 
 ```{r read-lcx}
 # read all lcx estimates from the three models
-# FIXME: do we need add_case_info(files)?
+
 lcxDR <- read.table("lcxDR.txt", header = TRUE, fill = TRUE, stringsAsFactors = FALSE, sep = "\t")
 colnames(lcxDR)[1:3] <- c("file", "SPE", "TOX")
 lcxDR <- lcxDR  %>%
@@ -244,6 +247,10 @@ lcxSD <- read.table("lcxSD.txt", header = TRUE, fill = TRUE, stringsAsFactors = 
   rename_with(~ paste0("SD.", .), -c(file, SPE, TOX))
 lcxIT <- read.table("lcxIT.txt", header = TRUE, fill = TRUE, stringsAsFactors = FALSE, sep = "\t") %>%
   rename_with(~ paste0("IT.", .), -c(file, SPE, TOX))
+
+lcxDR <- add_case_info(lcxDR, files)
+lcxSD <- add_case_info(lcxSD, files)
+lcxIT <- add_case_info(lcxIT, files)
 ```
 
 
@@ -353,7 +360,7 @@ dists_LC50 <- ggplot(lcx_norm) +
     name = NULL,
     breaks = c("DR", "SD", "IT"),
     values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])
-  ) + labs(title = expression(LC[50]), x = expression(paste("Normalized ", LC[x])), y = "Density") + 
+  ) + labs(title = expression(LC[50]), x = expression(paste("Normalized ", LC[x])), y = "Count") + 
   scale_x_continuous(trans = "log10")
 
 lcx_norm_dists <- dists_LC10 / dists_LC20 / dists_LC50 
@@ -447,7 +454,7 @@ dists_LC50 <- ggplot(lcx_norm) +
     name = NULL,
     breaks = c("DR", "SD", "IT"),
     values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])
-  ) + labs(title = "LC50", x = "Coefficient of Variation (CV)", y = "Density") + 
+  ) + labs(title = "LC50", x = "Coefficient of Variation (CV)", y = "Count") + 
   scale_x_continuous(trans = "log10")
 
 #grid.arrange(dists_LC10, dists_LC20, dists_LC50)
@@ -457,14 +464,6 @@ ggsave("Fig/CV_dists.png", plot = norm_CI_dists, width = 6, dpi = 300)
 norm_CI_dists
 ```
 
-
-```{r}
-# TODO: count how many times SD is more precise than IT; use cutoff of 0.5
-# TODO: obtain goodness of fit criteria from fit objects
-# TODO: discuss importance of slope
-#     - select examples where LCx is close -> how are the substances different otherwise?
-#     - possibly add normalized CIs for slopes to SI, cite here
-```
 
 
 ## Detail plots
@@ -564,26 +563,11 @@ ggsave("Fig/ex3_time_series.png", plot = tsplot)
 ```
 
 => not only LC50 matters, but also the slope!
-TODO: add illustration on sligthly time-variable exposure, emergence
-TODO: check if low difference in LCx is associated with high k_D. 
-
 
 ## Pooling datasets
 
-TODO: check Plantade-TOX01-SPE19 datasets -> differences, can we combine them?
-e.g. combine 5 of the 6, plot DR-curve, use last dataset as cross-validation
-how many datasets until we get good prediction?
 TODO: compare LCx over time. take dataset with a lot of time-points. D magna + Potassium dichromate or check if there is a better on
 complete datasets table with additional columns: no. tested concentrations, timepoints, replicates
-TODO: case studies. exemplify use of measured conc instead of nominal 
-
-TODO: TRT derivation. is there a correlation with k_D?
-
-TODO: (later) illustrate margin of safety
-
-
-List in tex document?
-    - 
 
 ## References
 
