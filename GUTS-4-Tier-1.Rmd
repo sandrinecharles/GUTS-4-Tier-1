@@ -9,7 +9,7 @@ output: pdf_document
 
 ```{r setup, include=FALSE}
 rm(list = ls())
-library(knitr)
+#library(knitr)
 opts_chunk$set(echo = TRUE)
 library(tidyverse)
 library(readxl)
@@ -49,6 +49,8 @@ files <- read_xlsx("datasets-table.xlsx") %>%
 # Dose-response fitting
 
 Three-parameters log-logistic model.
+
+TBD: Is really three-parameter log-logistic response fitted? In the results we only have two parameters for ex3
 
 ```{r DRfit}
 if(RUN_FITS){
@@ -573,9 +575,16 @@ ggsave("Fig/ex2_time_series.png", plot = tsplot)
 
 ### Example 3
 
+To be discussed: 
+
+- Is hb fitted simultaneously with everything else here?
+- If so, 
+    - the GUTS models (both SD and IT) are less conservative here than DR, because increased moratlity at very low concentrations is explained through the background mortality
+    - can we re-run this specific fit with hb estimated separately?
+
 ```{r ex3}
 # load fit objects from files
-load(paste0("fitSD/fitIT-", ex3_file, ".RDATA"))
+load(paste0("fitIT/fitIT-", ex3_file, ".RDATA"))
 load(paste0("fitDR/fitDR-", ex3_file, ".RDATA"))
 
 if("d" %in% fitDR$parameters) p0 <- fitDR$estim.par["d","median"] else p0 <- 1
@@ -606,8 +615,58 @@ ggsave("Fig/ex3_concentration_response_2.png", units = "cm",
 ggsave("Fig/ex3_time_series.png", plot = tsplot)
 ```
 
-TODO: compare LCx over time. take dataset with a lot of time-points. D magna + Potassium dichromate or check if there is a better on
-complete datasets table with additional columns: no. tested concentrations, timepoints, replicates
+### Comparing LCx over time
+
+Below we compute LCx-values over all observed time-points for an example dataset. <br>
+To do so, we simply extract the unique time-points from the `fit`-object, 
+iterate over the time-points and call the `LCx`-function for each time-point. <br>
+The LCx-estimates and their uncertainties are collected in the `LCx_t`-dataframe.
+
+```{r}
+load(paste0("fitSD/fitSD-Plantade-TOX05-SPE19.txt.RDATA"))
+
+timepoints <- unique(fit.SD$original.data$time)
+
+LCx_t <- data.frame() # results of LCx-derivation over time
+
+for (t in timepoints){
+
+    LC10 <- LCx(fit.SD, X = 10, time_LCx = t)$df_LCx
+    LC20 <- LCx(fit.SD, X = 20, time_LCx = t)$df_LCx
+    LC50 <- LCx(fit.SD, X = 50, time_LCx = t)$df_LCx
+    
+    # collect estimates and uncertainties
+    LCx_t <- rbind(
+        LCx_t, 
+        data.frame(
+            t = c(t),
+            
+            LC10_median = c(LC10$LCx[1]),
+            LC10_q25 = c(LC10$LCx[2]),
+            LC10_q95 = c(LC10$LCx[3]),
+
+            LC20_median = c(LC20$LCx[1]),
+            LC20_q25 = c(LC20$LCx[2]),
+            LC20_q95 = c(LC20$LCx[3]),
+
+            LC50_median = c(LC50$LCx[1]),
+            LC50_q25 = c(LC50$LCx[2]),
+            LC50_q95 = c(LC50$LCx[3])
+            )
+    )
+}
+
+LCx_t
+```
+
+
+```{r }
+
+ggplot(LCx_t) + 
+geom_line(aes(x = t, y = LC10_median))
+
+```
+
 
 ## References
 

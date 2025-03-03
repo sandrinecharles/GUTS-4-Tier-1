@@ -95,3 +95,13 @@ plot.LCx.new <- function(x, raw.data = FALSE)
   return(LCx_plt)
   rm(tmp, raw_data, binom_CI)
 }
+
+# Compute LCx-values from fit object across all observed time-points.
+compute.LCx.all_timepoints <- Function(fit, X){
+
+}
+
+# Compute LCx-values from fit object over a given list of time-points.
+compute.LCx.timepoints <- Function(fit, X, timepoints){
+
+}
