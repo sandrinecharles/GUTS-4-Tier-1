@@ -16,6 +16,7 @@ library(readxl)
 library(morse)
 library(ggplot2)
 library(gridExtra)
+library(scales)
 library(patchwork)
 ```
 
@@ -491,41 +492,76 @@ print(c(ex1_file, ex2_file, ex3_file))
 ### Example 1
 
 ```{r ex1}
+
+# load fit objects from data
+
 load(paste0("fitDR/fitDR-", ex1_file, ".RDATA"))
 load(paste0("fitSD/fitSD-", ex1_file, ".RDATA"))
 
 if("d" %in% fitDR$parameters) p0 <- fitDR$estim.par["d","median"] else p0 <- 1
+
+# plot concentration-response
+
+# generate concentration-response plot using DR result
 crcplot_DR <- plot(fitDR, adddata = TRUE, ribcol = "grey70")  + # log-scale to discuss
-  theme + geom_hline(yintercept = 0.9*p0, linetype = 2, col = "grey70") +
-  ggtitle("DR")
+geom_hline(yintercept = 0.9*p0, linetype = 2, col = "grey70") +
+scale_x_continuous(labels = label_number(scale = 1, accuracy =  0.01)) +
+theme +
+ggtitle("DR")
+
+# generate concentration-response plot using GUTS result
 crcplot <- plot.LCx.new(x = LCx(fit.SD, X = 10), raw.data = TRUE) + theme +
   ggtitle("SD")
+
+# combine both
 g <- grid.arrange(crcplot_DR, crcplot, nrow = 1)
 
+ggsave("Fig/ex1_concentration_response_2.png", units = "cm",
+       width = 22, height = 11, plot = g, dpi = "print")
+
+```
+
+```{r}
+# plot the observed and fitted time-series 
+
+# rounding concentrations for plotting
+fit.SD$transformed.data$conc <- round(fit.SD$transformed.data$conc, 4)
 tsplot <- plot(fit.SD) + theme
 
 # ggsave("Fig/ex1_concentration_response_DR.png", plot = crcplot_DR)
 # ggsave("Fig/ex1_concentration_response.png", plot = crcplot)
-ggsave("Fig/ex1_concentration_response_2.png", units = "cm",
-       width = 22, height = 11, plot = g, dpi = "print")
+
 ggsave("Fig/ex1_time_series.png", plot = tsplot)
 ```
+
 
 ### Example 2
 
 ```{r ex2}
+# load fit objects from files
 load(paste0("fitSD/fitSD-", ex2_file, ".RDATA"))
 load(paste0("fitDR/fitDR-", ex2_file, ".RDATA"))
 
 if("d" %in% fitDR$parameters) p0 <- fitDR$estim.par["d","median"] else p0 <- 1
-crcplot_DR <- plot(fitDR, adddata = TRUE, ribcol = "grey70")  + # log-scale to discuss
-  theme + geom_hline(yintercept = 0.9*p0, linetype = 2, col = "grey70") +
+
+# plot concentration-response
+
+# generate concentration-response plot using DR result
+crcplot_DR <- plot(fitDR, adddata = TRUE, ribcol = "grey70")  + 
+  geom_hline(yintercept = 0.9*p0, linetype = 2, col = "grey70") +
+  scale_x_continuous(labels = label_number(scale = 1, accuracy =  0.01)) +
+  theme + 
   ggtitle("DR")
+
+# generate concentration-response plot using GUTS result
 crcplot <- plot.LCx.new(x = LCx(fit.SD, X = 10), raw.data = TRUE) + theme +
   ggtitle("SD")
-crcplot <- plot.LCx.new(x = LCx(fit.SD, X = 10), raw.data = TRUE) + theme
+
+# combine both
 g <- grid.arrange(crcplot_DR, crcplot, nrow = 1)
 
+# plot time-series
+fit.SD$transformed.data$conc <- round(fit.SD$transformed.data$conc, 4)
 tsplot <- plot(fit.SD) + theme
 
 # ggsave("Fig/ex2_concentration_response_DR.png", plot = crcplot_DR)
@@ -538,18 +574,29 @@ ggsave("Fig/ex2_time_series.png", plot = tsplot)
 ### Example 3
 
 ```{r ex3}
+# load fit objects from files
 load(paste0("fitSD/fitSD-", ex3_file, ".RDATA"))
 load(paste0("fitDR/fitDR-", ex3_file, ".RDATA"))
 
 if("d" %in% fitDR$parameters) p0 <- fitDR$estim.par["d","median"] else p0 <- 1
+
+# plot concentration-response
+
+# generate concentration-response plot using DR result
 crcplot_DR <- plot(fitDR, adddata = TRUE, ribcol = "grey70")  + # log-scale to discuss
-  theme + geom_hline(yintercept = 0.9*p0, linetype = 2, col = "grey70") +
-  ggtitle("DR")
+    geom_hline(yintercept = 0.9*p0, linetype = 2, col = "grey70") +
+    scale_x_continuous(labels = label_number(scale = 1, accuracy =  0.01)) +
+    theme + 
+    ggtitle("DR")
+
+# generate concentration-response plot using GUTS result
 crcplot <- plot.LCx.new(x = LCx(fit.SD, X = 10), raw.data = TRUE) + theme +
-  ggtitle("SD")
-crcplot <- plot.LCx.new(x = LCx(fit.SD, X = 10), raw.data = TRUE) + theme
+    ggtitle("SD")
+
+# combine both
 g <- grid.arrange(crcplot_DR, crcplot, nrow = 1)
 
+# plot time-series
 tsplot <- plot(fit.SD) + theme
 
 # ggsave("Fig/ex3_concentration_response_DR.png", plot = crcplot_DR)
