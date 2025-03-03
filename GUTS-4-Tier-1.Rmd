@@ -575,7 +575,7 @@ ggsave("Fig/ex2_time_series.png", plot = tsplot)
 
 ```{r ex3}
 # load fit objects from files
-load(paste0("fitSD/fitSD-", ex3_file, ".RDATA"))
+load(paste0("fitSD/fitIT-", ex3_file, ".RDATA"))
 load(paste0("fitDR/fitDR-", ex3_file, ".RDATA"))
 
 if("d" %in% fitDR$parameters) p0 <- fitDR$estim.par["d","median"] else p0 <- 1
@@ -590,14 +590,14 @@ crcplot_DR <- plot(fitDR, adddata = TRUE, ribcol = "grey70")  + # log-scale to d
     ggtitle("DR")
 
 # generate concentration-response plot using GUTS result
-crcplot <- plot.LCx.new(x = LCx(fit.SD, X = 10), raw.data = TRUE) + theme +
-    ggtitle("SD")
+crcplot <- plot.LCx.new(x = LCx(fit.IT, X = 10), raw.data = TRUE) + theme +
+    ggtitle("IT")
 
 # combine both
 g <- grid.arrange(crcplot_DR, crcplot, nrow = 1)
 
 # plot time-series
-tsplot <- plot(fit.SD) + theme
+tsplot <- plot(fit.IT) + theme
 
 # ggsave("Fig/ex3_concentration_response_DR.png", plot = crcplot_DR)
 # ggsave("Fig/ex3_concentration_response.png", plot = crcplot)
