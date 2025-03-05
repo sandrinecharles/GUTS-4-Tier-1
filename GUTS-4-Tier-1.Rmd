@@ -144,7 +144,7 @@ if(RUN_FITS){
         fit.IT$TOX <- TOX
         save(fit.IT, file = paste0("fitIT/fitIT-", files[i,1], ".RDATA")) # IT fitting result to RDATA file
     }
-    rm(tmp, df, fit.SD, fit.IT) # clean up workspace
+    rm(tmp, df, fit, fit.IT) # clean up workspace
 }
 ```
 
@@ -229,9 +229,6 @@ write.table(lcxIT.final, file = "lcxIT.txt", quote = FALSE, row.names = FALSE, s
 
 
 # $LC_50$ comparison
-
-
-
 
 ## Data joining and LC50 normalization
 
@@ -481,8 +478,6 @@ The following code extracts three example cases from the data:
 
 ```{r}
 source("utils.R")
-# TODO: correct the x-axis in plot(fitDR)
-# to get the same as in plot.LCx.new
 
 ex1_file <- extract_ex1(lcx_norm)
 ex2_file <- extract_ex2(lcx_norm)
@@ -505,14 +500,17 @@ if("d" %in% fitDR$parameters) p0 <- fitDR$estim.par["d","median"] else p0 <- 1
 # plot concentration-response
 
 # generate concentration-response plot using DR result
-crcplot_DR <- plot(fitDR, adddata = TRUE, ribcol = "grey70")  + # log-scale to discuss
+# TODO: correct the x-axis in plot(fitDR)
+# to get the same as in plot.LCx.new
+
+crcplot_DR <- plot(fitDR, adddata = TRUE, ribcol = "#050404")  + # log-scale to discuss
 geom_hline(yintercept = 0.9*p0, linetype = 2, col = "grey70") +
 scale_x_continuous(labels = label_number(scale = 1, accuracy =  0.01)) +
 theme +
 ggtitle("DR")
 
 # generate concentration-response plot using GUTS result
-crcplot <- plot.LCx.new(x = LCx(fit.SD, X = 10), raw.data = TRUE) + theme +
+crcplot <- plot.LCx.new(x = LCx(fit, X = 10), raw.data = TRUE) + theme +
   ggtitle("SD")
 
 # combine both
@@ -527,8 +525,8 @@ ggsave("Fig/ex1_concentration_response_2.png", units = "cm",
 # plot the observed and fitted time-series 
 
 # rounding concentrations for plotting
-fit.SD$transformed.data$conc <- round(fit.SD$transformed.data$conc, 4)
-tsplot <- plot(fit.SD) + theme
+fit$transformed.data$conc <- round(fit$transformed.data$conc, 4)
+tsplot <- plot(fit) + theme
 
 # ggsave("Fig/ex1_concentration_response_DR.png", plot = crcplot_DR)
 # ggsave("Fig/ex1_concentration_response.png", plot = crcplot)
@@ -547,7 +545,6 @@ load(paste0("fitDR/fitDR-", ex2_file, ".RDATA"))
 if("d" %in% fitDR$parameters) p0 <- fitDR$estim.par["d","median"] else p0 <- 1
 
 # plot concentration-response
-
 # generate concentration-response plot using DR result
 crcplot_DR <- plot(fitDR, adddata = TRUE, ribcol = "grey70")  + 
   geom_hline(yintercept = 0.9*p0, linetype = 2, col = "grey70") +
@@ -556,15 +553,15 @@ crcplot_DR <- plot(fitDR, adddata = TRUE, ribcol = "grey70")  +
   ggtitle("DR")
 
 # generate concentration-response plot using GUTS result
-crcplot <- plot.LCx.new(x = LCx(fit.SD, X = 10), raw.data = TRUE) + theme +
+crcplot <- plot.LCx.new(x = LCx(fit, X = 10), raw.data = TRUE) + theme +
   ggtitle("SD")
 
 # combine both
 g <- grid.arrange(crcplot_DR, crcplot, nrow = 1)
 
 # plot time-series
-fit.SD$transformed.data$conc <- round(fit.SD$transformed.data$conc, 4)
-tsplot <- plot(fit.SD) + theme
+fit$transformed.data$conc <- round(fit$transformed.data$conc, 4)
+tsplot <- plot(fit) + theme
 
 # ggsave("Fig/ex2_concentration_response_DR.png", plot = crcplot_DR)
 # ggsave("Fig/ex2_concentration_response.png", plot = crcplot)
@@ -623,17 +620,18 @@ iterate over the time-points and call the `LCx`-function for each time-point. <b
 The LCx-estimates and their uncertainties are collected in the `LCx_t`-dataframe.
 
 ```{r}
-load(paste0("fitSD/fitSD-Plantade-TOX05-SPE19.txt.RDATA"))
+file <- "fitSD-Plantade-TOX05-SPE19.txt"
+load(paste0("fitSD/", file, ".RDATA"))
 
-timepoints <- unique(fit.SD$original.data$time)
+timepoints <- unique(fit$original.data$time)
 
 LCx_t <- data.frame() # results of LCx-derivation over time
 
 for (t in timepoints){
 
-    LC10 <- LCx(fit.SD, X = 10, time_LCx = t)$df_LCx
-    LC20 <- LCx(fit.SD, X = 20, time_LCx = t)$df_LCx
-    LC50 <- LCx(fit.SD, X = 50, time_LCx = t)$df_LCx
+    LC10 <- LCx(fit, X = 10, time_LCx = t)$df_LCx
+    LC20 <- LCx(fit, X = 20, time_LCx = t)$df_LCx
+    LC50 <- LCx(fit, X = 50, time_LCx = t)$df_LCx
     
     # collect estimates and uncertainties
     LCx_t <- rbind(
@@ -656,17 +654,47 @@ for (t in timepoints){
     )
 }
 
-LCx_t
+
+title <- expression(paste(italic("D. magna"), ", Potassium dichromate"))
+
+plot_LCx_t <- ggplot(LCx_t) + 
+geom_line(aes(x = t, y = LC10_median, linetype = "LC10")) +
+geom_line(aes(x = t, y = LC20_median, linetype = "LC20")) +
+geom_line(aes(x = t, y = LC50_median, linetype = "LC50")) +
+geom_point(aes(x = t, y = LC10_median)) +
+geom_point(aes(x = t, y = LC20_median)) +
+geom_point(aes(x = t, y = LC50_median)) +
+labs(x = "Time (d)", y = "LCx", title = title) +
+guides(linetype=guide_legend(title="Effect level"))+
+theme
+
+ggsave(
+    paste0("Fig/LCx_t_", file,".png"), 
+    plot = plot_LCx_t, 
+    width = 5, height=4,
+    dpi = 300
+    )
+```
+
+```{r }
+source('utils.R')
+LCx_t <- compute.LCx.all_timepoints(fit.SD)
 ```
 
 
 ```{r }
+source('utils.R')
 
-ggplot(LCx_t) + 
-geom_line(aes(x = t, y = LC10_median))
+title <- expression(paste(italic("D. magna"), ", Potassium dichromate"))
+plot_LCx_t <- plot.LCx_t(LCx_t) + ggtitle(title)
 
+ggsave(
+    paste0("Fig/LCx_t_", file,".png"), 
+    plot = plot_LCx_t, 
+    width = 5, height=4,
+    dpi = 300
+    )
 ```
-
 
 ## References
 

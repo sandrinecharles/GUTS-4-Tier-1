@@ -96,12 +96,65 @@ plot.LCx.new <- function(x, raw.data = FALSE)
   rm(tmp, raw_data, binom_CI)
 }
 
-# Compute LCx-values from fit object across all observed time-points.
-compute.LCx.all_timepoints <- Function(fit, X){
+## Compute LC10, LC20 and LC50-values from fit object across all observed time-points.
+compute.LCx.all_timepoints <- function(fit){
+    timepoints <- unique(fit$original.data$time)
+    LCx_t <- compute.LCx.timepoints(fit, timepoints)
+
+    return(LCx_t)
+}
+
+# Compute LC10, LC20 and LC50-values from fit object over a given list of time-points.
+compute.LCx.timepoints <- function(fit, timepoints){
+
+    LCx_t <- data.frame() # results of LCx-derivation over time
+
+    for (t in timepoints){
+
+        LC10 <- LCx(fit, X = 10, time_LCx = t)$df_LCx
+        LC20 <- LCx(fit, X = 20, time_LCx = t)$df_LCx
+        LC50 <- LCx(fit, X = 50, time_LCx = t)$df_LCx
+        
+        # collect estimates and uncertainties
+        LCx_t <- rbind(
+            LCx_t, 
+            data.frame(
+                t = c(t),
+                
+                LC10_median = c(LC10$LCx[1]),
+                LC10_q05 = c(LC10$LCx[2]),
+                LC10_q95 = c(LC10$LCx[3]),
+
+                LC20_median = c(LC20$LCx[1]),
+                LC20_q05 = c(LC20$LCx[2]),
+                LC20_q95 = c(LC20$LCx[3]),
+
+                LC50_median = c(LC50$LCx[1]),
+                LC50_q05 = c(LC50$LCx[2]),
+                LC50_q95 = c(LC50$LCx[3])
+                )
+        )
+    }
+
+    return(LCx_t)
 
 }
 
-# Compute LCx-values from fit object over a given list of time-points.
-compute.LCx.timepoints <- Function(fit, X, timepoints){
+# Plot LCx values over time. Returns ggplot object
+plot.LCx_t <- function(LCx_t){
+    plot_LCx_t <- ggplot(LCx_t) + 
+    geom_line(aes(x = t, y = LC10_median, linetype = "LC10")) +
+    geom_line(aes(x = t, y = LC20_median, linetype = "LC20")) +
+    geom_line(aes(x = t, y = LC50_median, linetype = "LC50")) +
+    geom_ribbon(aes(x = t, ymin = LC10_q05, ymax = LC10_q95), alpha = .2, color = "lightgray") +
+    geom_ribbon(aes(x = t, ymin = LC20_q05, ymax = LC20_q95), alpha = .2, color = "lightgray") +
+    geom_ribbon(aes(x = t, ymin = LC50_q05, ymax = LC50_q95), alpha = .2, color = "lightgray") +
+    geom_point(aes(x = t, y = LC10_median)) +
+    geom_point(aes(x = t, y = LC20_median)) +
+    geom_point(aes(x = t, y = LC50_median)) +
+    labs(x = "Time (d)", y = "LCx") +
+    guides(linetype=guide_legend(title="Effect level"))+
+    theme
 
+    return(plot_LCx_t)
 }
