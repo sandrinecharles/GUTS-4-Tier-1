@@ -1,0 +1,36 @@
+---
+title: "GUTS-4-Tier-1-add-ons"
+author: "Prof. Sandrine CHARLES"
+date: "`r Sys.Date()`"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+rm(list = ls())
+knitr::opts_chunk$set(echo = TRUE)
+library(tidyverse)
+library(readxl)
+library(morse)
+library(gridExtra)
+library(scales)
+library(patchwork)
+```
+
+# Dose-response: parameter $d$
+
+```{r}
+files <- read_xlsx("datasets-table.xlsx") %>%
+  arrange(SPE, TOX)
+d <- c()
+for(i in 1:nrow(files)){
+  load(paste0("fitDR/fitDR-",files$filename[i],".RDATA"))
+  ifelse("d" %in% fitDR$parameters,
+         d[i] <- fitDR$estim.par["d", "median"],
+         d[i] <- 1)
+}
+files <- files %>%
+  mutate(d = d)
+files_d_fixed <- files%>%
+  count(d)
+```
+

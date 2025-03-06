@@ -67,14 +67,12 @@ plot.LCx.new <- function(x, raw.data = FALSE)
   df_dose <- x$df_dose
   df_LCx <- x$df_LCx
   X_prop <- x$X_prop
-  X_prop_provided <- x$X_prop_provided
   time_LCx <- x$time_LCx
   
   if(raw.data == TRUE){
     tmp <- morse:::survLlbinomConfInt(fitDR, log.scale = FALSE)
     binom_CI <- as.data.frame(t(tmp))
-    raw_data <- aggregate(Nsurv ~ time + conc, fitDR$dataTT, sum) %>%
-      mutate(Ninit = Nsurv[1]) %>%
+    raw_data <- fitDR$dataTT %>%
       mutate(binom_CI)
   LCx_plt <- ggplot() + theme_minimal() +
     theme(legend.position = "top",
@@ -159,4 +157,49 @@ plot.LCx_t <- function(LCx_t){
     theme
 
     return(plot_LCx_t)
+}
+
+# An updated version of the survFitTT.survDataCstExp in morse
+# to remove the automatic fixing of parameter d at 1
+# That means d will always be estimated
+
+llbinom3.model.text <- "\nmodel # Loglogistic binomial model with 3 parameters\n\t\t{\t\nfor (i in 1:n)\n{\np[i] <- d/ (1 + (xconc[i]/e)^b)\nNsurv[i]~ dbin(p[i], Ninit[i])\n}\n\n# specification of priors (may be changed if needed)\nd ~ dunif(dmin, dmax)\nlog10b ~ dunif(log10bmin, log10bmax)\nlog10e ~ dnorm(meanlog10e, taulog10e)\n\nb <- pow(10, log10b)\ne <- pow(10, log10e)\n}\n"
+
+survFitTT.new <- function(data, target.time = NULL,
+                          lcx = c(5, 10, 20, 50), n.chains = 3,
+                          quiet = FALSE, ...) 
+{
+  dataTT <- morse:::selectDataTT(data, target.time)
+  dataTT <- cbind(aggregate(cbind(Nsurv, Ninit) ~ time + conc, 
+                            dataTT, sum), replicate = 1)
+  det.part <- "loglogisticbinom_3"
+  model.text <- llbinom3.model.text
+  parameters <- c("d", "log10b", "log10e")
+  jags.data <- morse:::survCreateJagsData(det.part, dataTT)
+  model <- morse:::survLoadModel(model.program = model.text, data = jags.data, 
+                         n.chains, Nadapt = 3000, quiet)
+  sampling.parameters <- morse:::modelSamplingParameters(model, parameters, 
+                                                 n.chains, quiet)
+  if (sampling.parameters$niter > 1e+05) 
+    stop("The model needs too many iterations to provide reliable parameter estimates !")
+  prog.b <- ifelse(quiet == TRUE, "none", "text")
+  mcmc <- rjags:::coda.samples(model, parameters, n.iter = sampling.parameters$niter, 
+                       thin = sampling.parameters$thin, progress.bar = prog.b)
+  estim.par <- morse:::survPARAMS(mcmc, det.part)
+  estim.LCx <- morse:::estimXCX(mcmc, lcx, "LC")
+  warnings <- morse:::msgTableCreate()
+  LC50 <- log10(estim.par["e", "median"])
+  if (!(min(log10(data$conc)) < LC50 & LC50 < max(log10(data$conc)))) {
+    msg <- "The LC50 estimation (model parameter e) lies outside the range of tested concentrations and may be unreliable as the prior distribution on this parameter is defined from this range !"
+    warnings <- morse:::msgTableAdd(warnings, "LC50outRange", msg)
+    warning(msg, call. = FALSE)
+  }
+  OUT <- list(estim.LCx = estim.LCx, estim.par = estim.par, 
+              det.part = det.part, mcmc = mcmc, warnings = warnings, 
+              model = model, parameters = parameters, n.chains = summary(mcmc)$nchain, 
+              n.iter = list(start = summary(mcmc)$start, end = summary(mcmc)$end), 
+              n.thin = summary(mcmc)$thin, jags.data = jags.data, transformed.data = data, 
+              dataTT = dataTT)
+  class(OUT) <- "survFitTT"
+  return(OUT)
 }
