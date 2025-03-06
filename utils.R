@@ -69,6 +69,7 @@ plot.LCx.new <- function(x, raw.data = FALSE)
   X_prop <- x$X_prop
   X_prop_provided <- x$X_prop_provided
   time_LCx <- x$time_LCx
+  
   if(raw.data == TRUE){
     tmp <- morse:::survLlbinomConfInt(fitDR, log.scale = FALSE)
     binom_CI <- as.data.frame(t(tmp))

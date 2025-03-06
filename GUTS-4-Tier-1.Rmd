@@ -647,6 +647,11 @@ file <- "fitSD-Plantade-TOX11-SPE05.txt"
 load(paste0("fitSD/", file, ".RDATA"))
 LCx_t <- compute.LCx.all_timepoints(fit.SD)
 
+# TODO: add more time-points (but still include dots for observations)
+#           or curves for LCx-GUTS + dots for LCx-DR
+#           fewer parameters with GUS!
+# TODO: add horizontal line for NEC
+# --> discussion point in manuscript: using NEC is more protective; depends on situation
 title <- expression(paste(italic("G. pulex"), ", Propiconazole"))
 plot_LCx_t <- plot.LCx_t(LCx_t) + ggtitle(title)
 
@@ -682,7 +687,6 @@ We could use the calibrated GUTS model to infer LCx-values for many more (unobse
 
 timepoints <- 5:2:50
 LCx_t_nicrota_resolved <- compute.LCx.timepoints(fit.SD, timepoints)
-
 
 ggsave(
     paste0("Fig/LCx_t_", file,"_resolved.png"), 
