@@ -618,73 +618,19 @@ Below we compute LCx-values over all observed time-points for an example dataset
 To do so, we simply extract the unique time-points from the `fit`-object, 
 iterate over the time-points and call the `LCx`-function for each time-point. <br>
 The LCx-estimates and their uncertainties are collected in the `LCx_t`-dataframe.
+This is done by the function `compute.LCx.all_timepoints`, 
+which is defined in `utils.R`.
+
 
 ```{r}
 file <- "fitSD-Plantade-TOX05-SPE19.txt"
 load(paste0("fitSD/", file, ".RDATA"))
-
-timepoints <- unique(fit$original.data$time)
-
-LCx_t <- data.frame() # results of LCx-derivation over time
-
-for (t in timepoints){
-
-    LC10 <- LCx(fit, X = 10, time_LCx = t)$df_LCx
-    LC20 <- LCx(fit, X = 20, time_LCx = t)$df_LCx
-    LC50 <- LCx(fit, X = 50, time_LCx = t)$df_LCx
-    
-    # collect estimates and uncertainties
-    LCx_t <- rbind(
-        LCx_t, 
-        data.frame(
-            t = c(t),
-            
-            LC10_median = c(LC10$LCx[1]),
-            LC10_q25 = c(LC10$LCx[2]),
-            LC10_q95 = c(LC10$LCx[3]),
-
-            LC20_median = c(LC20$LCx[1]),
-            LC20_q25 = c(LC20$LCx[2]),
-            LC20_q95 = c(LC20$LCx[3]),
-
-            LC50_median = c(LC50$LCx[1]),
-            LC50_q25 = c(LC50$LCx[2]),
-            LC50_q95 = c(LC50$LCx[3])
-            )
-    )
-}
-
-
-title <- expression(paste(italic("D. magna"), ", Potassium dichromate"))
-
-plot_LCx_t <- ggplot(LCx_t) + 
-geom_line(aes(x = t, y = LC10_median, linetype = "LC10")) +
-geom_line(aes(x = t, y = LC20_median, linetype = "LC20")) +
-geom_line(aes(x = t, y = LC50_median, linetype = "LC50")) +
-geom_point(aes(x = t, y = LC10_median)) +
-geom_point(aes(x = t, y = LC20_median)) +
-geom_point(aes(x = t, y = LC50_median)) +
-labs(x = "Time (d)", y = "LCx", title = title) +
-guides(linetype=guide_legend(title="Effect level"))+
-theme
-
-ggsave(
-    paste0("Fig/LCx_t_", file,".png"), 
-    plot = plot_LCx_t, 
-    width = 5, height=4,
-    dpi = 300
-    )
-```
-
-```{r }
-source('utils.R')
 LCx_t <- compute.LCx.all_timepoints(fit.SD)
 ```
 
 
 ```{r }
-source('utils.R')
-
+source("utils.R")
 title <- expression(paste(italic("D. magna"), ", Potassium dichromate"))
 plot_LCx_t <- plot.LCx_t(LCx_t) + ggtitle(title)
 
@@ -695,6 +641,64 @@ ggsave(
     dpi = 300
     )
 ```
+
+```{r }
+file <- "fitSD-Plantade-TOX11-SPE05.txt"
+load(paste0("fitSD/", file, ".RDATA"))
+LCx_t <- compute.LCx.all_timepoints(fit.SD)
+
+title <- expression(paste(italic("G. pulex"), ", Propiconazole"))
+plot_LCx_t <- plot.LCx_t(LCx_t) + ggtitle(title)
+
+ggsave(
+    paste0("Fig/LCx_t_", file,".png"), 
+    plot = plot_LCx_t, 
+    width = 5, height=4,
+    dpi = 300
+    )
+```
+
+```{r }
+file <- "fitSD-Koch-nitocra-test.txt"
+
+load(paste0("fitSD/", file, ".RDATA"))
+LCx_t <- compute.LCx.all_timepoints(fit.SD)
+
+title <- expression(paste(italic("N. spinipes"), ", Citalopram"))
+plot_LCx_t <- plot.LCx_t(LCx_t) + ggtitle(title)
+
+ggsave(
+    paste0("Fig/LCx_t_", file,".png"), 
+    plot = plot_LCx_t, 
+    width = 5, height=4,
+    dpi = 300
+    )
+```
+
+The *Nicrota spinipes* dataset has only two time-points. <br>
+We could use the calibrated GUTS model to infer LCx-values for many more (unobserved) time-points. 
+
+```{r nicrota-interpolation}
+
+timepoints <- 5:2:50
+LCx_t_nicrota_resolved <- compute.LCx.timepoints(fit.SD, timepoints)
+
+
+ggsave(
+    paste0("Fig/LCx_t_", file,"_resolved.png"), 
+    plot = plot_LCx_t, 
+    width = 5, height=4,
+    dpi = 300
+    )
+```
+
+```{r }
+
+title <- expression(paste(italic("N. spinipes"), ", Citalopram"))
+plot_LCx_t <- plot.LCx_t(LCx_t_nicrota_resolved) + ggtitle(title)
+
+```
+
 
 ## References
 

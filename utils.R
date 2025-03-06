@@ -152,6 +152,7 @@ plot.LCx_t <- function(LCx_t){
     geom_point(aes(x = t, y = LC10_median)) +
     geom_point(aes(x = t, y = LC20_median)) +
     geom_point(aes(x = t, y = LC50_median)) +
+    scale_y_continuous(trans="log10") +
     labs(x = "Time (d)", y = "LCx") +
     guides(linetype=guide_legend(title="Effect level"))+
     theme
