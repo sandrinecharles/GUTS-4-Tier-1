@@ -101,14 +101,14 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{GUTS: An Enhanced Framework for use in ERA}
 
-The General Unified Threshold model of Survival, referred to hereafter as GUTS framework, emerged in 2011 when the need to harmonise the various TKTD models for survival became cruelly apparent \citep{jager2011}. Since then, the scientific community has widely praised the model framework (***refs***) and even though the EFSA considers it ready for use \citep{efsa2018}, it has not yet been officially incorporated into the regulations. However, it offers numerous advantages which would allow ERA to make significant advances in terms of precision, efficiency, and time-resolved predictions.
+The General Unified Threshold model of Survival, referred to hereafter as GUTS framework, emerged in 2011 when the need to harmonise the various TKTD models for survival became cruelly apparent \citep{jager2011}. Since then, the scientific community has widely praised the GUTS framework (***refs***). Nevertheless, even though the EFSA considers the reduced version of GUTS ready for use \citep{efsa2018} in ERA, it has not yet been officially incorporated into the regulation. However, it offers numerous advantages which would allow ERA to make significant advances in terms of precision, efficiency, and time-resolved predictions.
 
 \subsection{Key Features and Advantages}\label{subsec:advantages}
 \textit{This section introduces GUTS with the whole range of key features and advantages. It gives a short introduction to single aspects and refers to relevant literature. Each of the following bullets is at least one paragraph.}
 
-The GUTS framework consists of a toxicokinetics (TK) module which is used to translate external concentrations (which may vary over time) to internal concentrations. The internal concentration, in turn, is translated into damage using a damage module. The death mechanism then translates the damage level into survival over time. The damage module and the death mechanism together form the toxicodynamic (TD) component of GUTS (Figure \ref{fig:guts-scheme}). As survival is considered depending on the concentration over time, the GUTS helps in understanding rather than describing chemical effects on survival. It allows the derivation of time-independent toxicity indicators. And above all, it makes possible the interpretation of time-varying exposures as well as predictions for untested situations.
+The GUTS framework consists of a toxicokinetics (TK) module which is used to translate external concentrations (which may vary over time) to internal concentrations. The internal concentration, in turn, is translated into damage using a damage module. The death mechanism then translates the damage level into survival over time. The damage module and the death mechanism together form the toxicodynamic (TD) component of GUTS (Figure \ref{fig:guts-scheme}). As survival is considered depending on the concentration over time, the GUTS framework helps in understanding rather than describing chemical effects on survival. It allows the derivation of time-independent toxicity indicators, and above all, it makes possible the interpretation of time-varying exposures as well as predictions for untested situations.
 
-In addition, the GUTS framework offers two possible ways to describe the death mechanism. Either death is immediate if the dose metric exceeds a given threshold, with individuals differing in the value of their threshold (this is the Individual Tolerance, IT, mechanism); or death arises stochastically for all individuals once the the dose metric exceeds a given threshold, from which the probability to die linearly increases (this is the Stochastic Death, SD, mechanism).
+To cover the wide range of the underlying models, the GUTS framework offers two possible ways to describe the death mechanism. Either death is immediate if the dose metric exceeds a given threshold, with individuals differing in the value of their threshold (this is the Individual Tolerance, IT, mechanism); or death arises stochastically for all individuals once the dose metric exceeds a given threshold, from which the probability to die linearly increases (this is the Stochastic Death, SD, mechanism).
 
 \begin{figure}[H]
     \centering
@@ -117,7 +117,46 @@ In addition, the GUTS framework offers two possible ways to describe the death m
     \label{fig:guts-scheme}
 \end{figure}
 
-In practice, the GUTS framework offers a comprehensive use of all the data that are made available in standard toxicity tests.
+The simplest version of the GUTS framework, recommended when survival is followed over time at different exposure concentrations without measurements of internal concentrations, assumes a one-compartment TK model which links the external concentration directly to a scaled damage. The scaled damage stands for the internal damage state of an organism after accounting for the exposure concentration, the uptake rate, the elimination rate and potentially any damage recovery; it is given in units of concentration, equal to the unit of the exposure concentration. This GUTS version is today referred to as the reduced GUTS (GUTS-RED) framework. In combination with either the IT or the SD hypothesis for the death mechanisms, it makes available two possible models for ERA: the GUTS-RED-IT and the GUTS-RED-SD \cite{efsa2018}.
+
+For all details about the equations which form the full GUTS framework, we refer to the book by Jager and Ashauer \citep{jager2023}. In this paper, we will focus only on the GUTS-RED framework. Table \ref{tab:guts} below gives an overview of the two sets of equations corresponding to both GUTS-RED-IT and GUTS-RED-SD models which share the same TK equations writing as follows:
+
+\begin{equation}
+    \frac{dD(t)}{dt} = k_D \left(C(t) - D(t)\right)
+\end{equation}
+
+\noindent where $D(t)$ stands for the scaled damage, $C(t)$ for the exposure concentration which may vary over time, and $k_D$ for the dominant rate constant (expressed per time unit) which is estimated directly from the raw observed survival data.
+
+\begin{table}
+    \centering
+    \begin{tabular}{|l|l|}
+        \hline \textbf{GUTS-RED-IT} & \textbf{GUTS-RED-SD}\\
+        &\\\hline
+        \begin{equation}
+            F(t) = \left(1 + \left(\frac{\max_{0 \leqslant \tau \leqslant t} D(\tau)}{m}\right)^\beta\right)^{-1}
+        \end{equation} & \begin{equation}
+            h(\tau) = b \times \max \left(0, D(\tau) - z\right)
+        \end{equation} \\
+        &\\
+        \begin{equation}
+            S_{IT}(t) = \left(1 - F(t)\right) \times e^{-h_b t}
+        \end{equation} & \begin{equation}
+            S_{SD}(t) = e^{-\int_0^t h(\tau) d \tau} \times e^{-h_b t}
+        \end{equation} \\
+        &\\\hline
+    \end{tabular}
+    \caption{Overview of individual tolerance (IT, left) and stochastic death (SD, right) equations as used in the GUTS reduced framework. Parameter $h_b$ stands for the background mortality rate. (left) Parameters $m$ and $\beta$ are the median and the shape of probability distribution of the individual thresholds leading to death; Function $F(t)$ is the probability to die at the threshold $z$, and $S_{IT}(t)$ the survival probability from O to time $t$ under the IT hypothesis. (right) Parameters $z$ and $b$ are the concentration threshold above which death linearly increases with a slope $b$, called the killing rate constant. Function $h(\tau)$ is the instantaneous hazard rate, and $S_{SD}(t)$ the survival probability from O to time $t$ under the SD hypothesis.}
+    \label{tab:guts}
+\end{table}
+
+In practice, the GUTS-RED framework offers a comprehensive use of all the data that are made available in standard toxicity tests. Experimental designs for collecting standard toxicity test data typically involve a range of exposure concentrations to be tested, usually at least five levels and a control. Organisms are monitored for a given exposure duration, and signs of mortality are recorded at regular time points. Organisms may be grouped and each experimental condition is replicated to ensure reproducibility. Figure \ref{}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.5\linewidth]{}
+    \caption{Caption}
+    \label{fig:guts-fit}
+\end{figure}
 
 \begin{enumerate}
     \item Comprehensive data utilization (replicates, concentrations, time points).
