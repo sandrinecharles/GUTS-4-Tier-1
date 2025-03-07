@@ -16,6 +16,19 @@ library(scales)
 library(patchwork)
 ```
 
+```{r utils}
+theme_set(theme_classic())
+theme <- theme_update(
+    panel.border = element_blank(), 
+    axis.line = element_line(linewidth=.75), 
+    text = element_text(size=15), 
+    axis.ticks = element_line(linewidth=1), 
+    axis.ticks.length = unit(.2, "cm"),
+    strip.text.y = element_text(angle = 360)
+)
+```
+
+
 # Dose-response: parameter $d$
 
 ```{r}
@@ -33,4 +46,22 @@ files <- files %>%
 files_d_fixed <- files%>%
   count(d)
 ```
+
+# GUTS fit for `r files[29,1]`
+
+```{r}
+df <- read.table("DATASETS/Plantade-TOX05-SPE19.txt", header = TRUE)
+dfsurv <- survData(df)
+fitSD <- survFit(dfsurv, model_type = "SD")
+title <- expression(paste(italic("SPE19"), " exposed to ", italic("TOX05")))
+p <- plot(fitSD, addlegend = FALSE) + ggtitle(title) + theme
+ggsave(
+    paste0("Fig/", files[29,1], "-fitSD.png"), 
+    plot = p, 
+    width = 8, height=4,
+    dpi = 300
+    )
+```
+
+
 
