@@ -668,19 +668,55 @@ write.csv(LCx_t, "LCx_t.csv")
 ```{r }
 file <- "fitDR-Plantade-TOX05-SPE19.txt"
 load(paste0("fitDR/", file, ".RDATA"))
+```
 
-LCx_t_obs_DR <- compute.LCx.all_timepoints(fitDR)
+```{r LCx_t_DR}
+
+tmp <- read.table(paste0("DATASETS/", "Plantade-TOX05-SPE19.txt"), header = TRUE) # read the data
+
+df <- survData(tmp) 
+timepoints <- filter(df, time > 0)$time %>% unique # extract unique time-points, omitting 0
+
+# LCx over time for observed time-points, based on DR method
+LCx_t_obs_DR <- data.frame()
+
+# for every observed time-point
+for (t in timepoints){
+    # re-load data and omit data-points after time-point t
+    df <- survData(tmp) %>% filter(time <= t)
+    # fit the DR model to the filtered data
+    fitDR <- survFitTT(df, lcx = 10)
+
+    # collect results
+    LCx_t_obs_DR <- rbind(
+        LCx_t_obs_DR, 
+        data.frame(
+            time = t, 
+            median = fitDR$estim.LCx$median[1],
+            q2.5 = fitDR$estim.LCx$median[1],
+            q97.5 = fitDR$estim.LCx$median[1]
+        )
+    )
+}
+
 
 ```
+
 
 ```{r }
 title <- expression(paste(italic("D. magna"), ", Potassium dichromate"))
 
-
+# comparison of LCx-SD and LCx-DR over time
 plot_LCx_t <- ggplot(LCx_t) + 
-    geom_line(aes(x = t, y = LC10_median, linetype = "LC10")) +
+
+    # plotting LCx-DR over time: points + errorbars
+    geom_point(data = LCx_t_obs_DR, aes(x = time, y = median, shape = "DR")) +
+
+    # plotting LCx-SD over time: continuous curve + ribbon
+    geom_line(aes(x = t, y = LC10_median, linetype = "GUTS-SD")) +
     geom_ribbon(aes(x = t, ymin = LC10_q05, ymax = LC10_q95), alpha = .2, color = "lightgray") +
-    geom_point(data = LCx_t_obs, aes(x = t, y = LC10_median)) +
+    
+    # plotting damage threshold + uncertainty as horizontal line + ribbon
     geom_segment(aes(
         x = 5, xend = 80, 
         y = fit.SD$estim.par[3,2], yend = fit.SD$estim.par[3,2], 
@@ -693,9 +729,11 @@ plot_LCx_t <- ggplot(LCx_t) +
         ymax = fit.SD$estim.par[3,4], 
         linetype = "z (95% CI)"
         ), alpha = .1, fill = "purple") +
+
+    # formatting
     scale_y_continuous(trans="log10") +
     labs(x = "Time (d)", y = "LCx") +
-    guides(linetype=guide_legend(title=""))+
+    guides(linetype=guide_legend(title=""), shape=guide_legend(title="")) +
     theme
 
 ggsave(
@@ -707,6 +745,10 @@ ggsave(
 
 
 ```
+
+
+
+
 
 ```{r, warning=FALSE}
 file <- "fitSD-Plantade-TOX11-SPE05.txt"
@@ -724,14 +766,6 @@ ggsave(
     )
 ```
 
-
-
-```{r }
-
-title <- expression(paste(italic("N. spinipes"), ", Citalopram"))
-plot_LCx_t <- plot.LCx_t(LCx_t_nicrota_resolved) + ggtitle(title)
-
-```
 
 
 ## References
