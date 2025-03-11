@@ -572,14 +572,8 @@ ggsave("Fig/ex2_time_series.png", plot = tsplot)
 
 ### Example 3
 
-To be discussed: 
-
-- Is hb fitted simultaneously with everything else here?
-- If so, 
-    - the GUTS models (both SD and IT) are less conservative here than DR, because increased moratlity at very low concentrations is explained through the background mortality
-    - can we re-run this specific fit with hb estimated separately?
-
 ```{r ex3}
+source('utils.R')
 # load fit objects from files
 load(paste0("fitIT/fitIT-", ex3_file, ".RDATA"))
 load(paste0("fitDR/fitDR-", ex3_file, ".RDATA"))
@@ -612,6 +606,22 @@ ggsave("Fig/ex3_concentration_response_2.png", units = "cm",
 ggsave("Fig/ex3_time_series.png", plot = tsplot)
 ```
 
+
+```{r}
+tmp <- read.table(paste0("DATASETS/",ex3_file), header = TRUE) # read data
+#SPE <- ex3_file # species indicator
+#TOX <- ex3_file # toxicant indicator
+
+df <- survData(tmp) # extract survival data, I suppose?
+fit.IT_fixed <- survFit(df, model_type = "IT", limit.sampling = FALSE, hb_valueFIXED = NA, hb_value = FALSE) # fit IT model
+```
+
+```{r}
+LC10_IT_fixed <- LCx(fit.IT_fixed, X = 10)
+p <- plot(LC10_IT_fixed)
+ggsave("Fig/ex3_hb_fixed.png", p)
+```
+
 ### Comparing LCx over time
 
 Below we compute LCx-values over all observed time-points for an example dataset. <br>
@@ -625,14 +635,14 @@ which is defined in `utils.R`.
 ```{r}
 file <- "fitSD-Plantade-TOX05-SPE19.txt"
 load(paste0("fitSD/", file, ".RDATA"))
-LCx_t <- compute.LCx.all_timepoints(fit.SD)
+LCx_t_obs <- compute.LCx.all_timepoints(fit.SD) # LCx over time for observed time points
 ```
 
 
 ```{r }
-source("utils.R")
+# plotting LCx over time with observed time points only
 title <- expression(paste(italic("D. magna"), ", Potassium dichromate"))
-plot_LCx_t <- plot.LCx_t(LCx_t) + ggtitle(title)
+plot_LCx_t <- plot.LCx_t(LCx_t_obs) + ggtitle(title)
 
 ggsave(
     paste0("Fig/LCx_t_", file,".png"), 
@@ -642,16 +652,73 @@ ggsave(
     )
 ```
 
+
+The same with more time-points, and the NEC + uncertainty added as horizontal line.
+
+```{r }
+# computing LCx over time with more time points
+timepoints <- 5:1:80
+LCx_t <- compute.LCx.timepoints(fit.SD, timepoints)
+
+```
+
+```{r }
+write.csv(LCx_t, "LCx_t.csv")
+```
+
+
+```{r }
+file <- "fitDR-Plantade-TOX05-SPE19.txt"
+load(paste0("fitDR/", file, ".RDATA"))
+
+LCx_t_obs_DR <- compute.LCx.all_timepoints(fitDR)
+
+```
+
+```{r }
+title <- expression(paste(italic("D. magna"), ", Potassium dichromate"))
+
+
+plot_LCx_t <- ggplot(LCx_t) + 
+    geom_line(aes(x = t, y = LC10_median, linetype = "LC10")) +
+    geom_ribbon(aes(x = t, ymin = LC10_q05, ymax = LC10_q95), alpha = .2, color = "lightgray") +
+    geom_point(data = LCx_t_obs, aes(x = t, y = LC10_median)) +
+    geom_segment(aes(
+        x = 5, xend = 80, 
+        y = fit.SD$estim.par[3,2], yend = fit.SD$estim.par[3,2], 
+        linetype = "z (median)"), 
+        color = "purple"
+        ) +
+    geom_ribbon(aes(
+        x = t, 
+        ymin = fit.SD$estim.par[3,3], 
+        ymax = fit.SD$estim.par[3,4], 
+        linetype = "z (95% CI)"
+        ), alpha = .1, fill = "purple") +
+    scale_y_continuous(trans="log10") +
+    labs(x = "Time (d)", y = "LCx") +
+    guides(linetype=guide_legend(title=""))+
+    theme
+
+ggsave(
+    paste0("Fig/LCx_t_v2_", file,".png"), 
+    plot = plot_LCx_t, 
+    width = 5, height=4,
+    dpi = 300
+    )
+
+
+```
+
+#TODO: add dataset with time variable exposure or - accidentally - time variable?
+
+
+
 ```{r }
 file <- "fitSD-Plantade-TOX11-SPE05.txt"
 load(paste0("fitSD/", file, ".RDATA"))
 LCx_t <- compute.LCx.all_timepoints(fit.SD)
 
-# TODO: add more time-points (but still include dots for observations)
-#           or curves for LCx-GUTS + dots for LCx-DR
-#           fewer parameters with GUS!
-# TODO: add horizontal line for NEC
-# --> discussion point in manuscript: using NEC is more protective; depends on situation
 title <- expression(paste(italic("G. pulex"), ", Propiconazole"))
 plot_LCx_t <- plot.LCx_t(LCx_t) + ggtitle(title)
 

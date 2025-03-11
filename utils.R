@@ -62,6 +62,7 @@ extract_ex3 <- function(lcx_norm) {
 
 # modified version of the plot.LCx function in morse
 # update to include raw data
+#FIXME: raw data is not plotted the same way as in morse
 plot.LCx.new <- function(x, raw.data = FALSE) 
 {
   df_dose <- x$df_dose
@@ -73,10 +74,12 @@ plot.LCx.new <- function(x, raw.data = FALSE)
   if(raw.data == TRUE){
     tmp <- morse:::survLlbinomConfInt(fitDR, log.scale = FALSE)
     binom_CI <- as.data.frame(t(tmp))
-    raw_data <- aggregate(Nsurv ~ time + conc, fitDR$dataTT, sum) %>%
-      mutate(Ninit = Nsurv[1]) %>%
-      mutate(binom_CI)
-  LCx_plt <- ggplot() + theme_minimal() +
+    #raw_data <- aggregate(Nsurv ~ time + conc, fitDR$dataTT, sum) %>%
+    #mutate(Ninit = Nsurv[1]) %>%
+    raw_data <- fitDR$dataTT %>%
+    mutate(binom_CI)
+    
+    LCx_plt <- ggplot() + theme_minimal() +
     theme(legend.position = "top",
           legend.title = element_blank()) +
     scale_y_continuous(limits = c(0, 1)) +
