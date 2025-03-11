@@ -1,7 +1,7 @@
 ---
 title: "$LC_x$ calculations from GUTS_RED models"
-author: "Prof. Sandrine CHARLES"
-date: "2024-11-21"
+author: "Prof. Sandrine CHARLES and Dr. Simon HANSUL"
+date: "`r Sys.Date()`"
 output: pdf_document
 ---
 
@@ -9,12 +9,10 @@ output: pdf_document
 
 ```{r setup, include=FALSE}
 rm(list = ls())
-#library(knitr)
-opts_chunk$set(echo = TRUE)
+knitr::opts_chunk$set(echo = TRUE)
 library(tidyverse)
 library(readxl)
 library(morse)
-library(ggplot2)
 library(gridExtra)
 library(scales)
 library(patchwork)
@@ -510,7 +508,7 @@ theme +
 ggtitle("DR")
 
 # generate concentration-response plot using GUTS result
-crcplot <- plot.LCx.new(x = LCx(fit, X = 10), raw.data = TRUE) + theme +
+crcplot <- plot.LCx.new(x = LCx(fit.SD, X = 10), raw.data = TRUE) + theme +
   ggtitle("SD")
 
 # combine both
@@ -553,15 +551,15 @@ crcplot_DR <- plot(fitDR, adddata = TRUE, ribcol = "grey70")  +
   ggtitle("DR")
 
 # generate concentration-response plot using GUTS result
-crcplot <- plot.LCx.new(x = LCx(fit, X = 10), raw.data = TRUE) + theme +
+crcplot <- plot.LCx.new(x = LCx(fit.SD, X = 10), raw.data = TRUE) + theme +
   ggtitle("SD")
 
 # combine both
 g <- grid.arrange(crcplot_DR, crcplot, nrow = 1)
 
 # plot time-series
-fit$transformed.data$conc <- round(fit$transformed.data$conc, 4)
-tsplot <- plot(fit) + theme
+fit.SD$transformed.data$conc <- round(fit.SD$transformed.data$conc, 4)
+tsplot <- plot(fit.SD) + theme
 
 # ggsave("Fig/ex2_concentration_response_DR.png", plot = crcplot_DR)
 # ggsave("Fig/ex2_concentration_response.png", plot = crcplot)
@@ -632,7 +630,7 @@ This is done by the function `compute.LCx.all_timepoints`,
 which is defined in `utils.R`.
 
 
-```{r}
+```{r, warning=FALSE}
 file <- "fitSD-Plantade-TOX05-SPE19.txt"
 load(paste0("fitSD/", file, ".RDATA"))
 LCx_t_obs <- compute.LCx.all_timepoints(fit.SD) # LCx over time for observed time points
@@ -710,11 +708,7 @@ ggsave(
 
 ```
 
-#TODO: add dataset with time variable exposure or - accidentally - time variable?
-
-
-
-```{r }
+```{r, warning=FALSE}
 file <- "fitSD-Plantade-TOX11-SPE05.txt"
 load(paste0("fitSD/", file, ".RDATA"))
 LCx_t <- compute.LCx.all_timepoints(fit.SD)
@@ -730,7 +724,7 @@ ggsave(
     )
 ```
 
-```{r }
+```{r, warning=FALSE}
 file <- "fitSD-Koch-nitocra-test.txt"
 
 load(paste0("fitSD/", file, ".RDATA"))
@@ -750,7 +744,7 @@ ggsave(
 The *Nicrota spinipes* dataset has only two time-points. <br>
 We could use the calibrated GUTS model to infer LCx-values for many more (unobserved) time-points. 
 
-```{r nicrota-interpolation}
+```{r nicrota-interpolation, warning=FALSE}
 
 timepoints <- 5:2:50
 LCx_t_nicrota_resolved <- compute.LCx.timepoints(fit.SD, timepoints)

@@ -1,0 +1,67 @@
+---
+title: "GUTS-4-Tier-1-add-ons"
+author: "Prof. Sandrine CHARLES"
+date: "`r Sys.Date()`"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+rm(list = ls())
+knitr::opts_chunk$set(echo = TRUE)
+library(tidyverse)
+library(readxl)
+library(morse)
+library(gridExtra)
+library(scales)
+library(patchwork)
+```
+
+```{r utils}
+theme_set(theme_classic())
+theme <- theme_update(
+    panel.border = element_blank(), 
+    axis.line = element_line(linewidth=.75), 
+    text = element_text(size=15), 
+    axis.ticks = element_line(linewidth=1), 
+    axis.ticks.length = unit(.2, "cm"),
+    strip.text.y = element_text(angle = 360)
+)
+```
+
+
+# Dose-response: parameter $d$
+
+```{r}
+files <- read_xlsx("datasets-table.xlsx") %>%
+  arrange(SPE, TOX)
+d <- c()
+for(i in 1:nrow(files)){
+  load(paste0("fitDR/fitDR-",files$filename[i],".RDATA"))
+  ifelse("d" %in% fitDR$parameters,
+         d[i] <- fitDR$estim.par["d", "median"],
+         d[i] <- 1)
+}
+files <- files %>%
+  mutate(d = d)
+files_d_fixed <- files%>%
+  count(d)
+```
+
+# GUTS fit for `r files[29,1]`
+
+```{r}
+df <- read.table("DATASETS/Plantade-TOX05-SPE19.txt", header = TRUE)
+dfsurv <- survData(df)
+fitSD <- survFit(dfsurv, model_type = "SD")
+title <- expression(paste(italic("SPE19"), " exposed to ", italic("TOX05")))
+p <- plot(fitSD, addlegend = FALSE) + ggtitle(title) + theme
+ggsave(
+    paste0("Fig/", files[29,1], "-fitSD.png"), 
+    plot = p, 
+    width = 8, height=4,
+    dpi = 300
+    )
+```
+
+
+
