@@ -724,38 +724,7 @@ ggsave(
     )
 ```
 
-```{r, warning=FALSE}
-file <- "fitSD-Koch-nitocra-test.txt"
 
-load(paste0("fitSD/", file, ".RDATA"))
-LCx_t <- compute.LCx.all_timepoints(fit.SD)
-
-title <- expression(paste(italic("N. spinipes"), ", Citalopram"))
-plot_LCx_t <- plot.LCx_t(LCx_t) + ggtitle(title)
-
-ggsave(
-    paste0("Fig/LCx_t_", file,".png"), 
-    plot = plot_LCx_t, 
-    width = 5, height=4,
-    dpi = 300
-    )
-```
-
-The *Nicrota spinipes* dataset has only two time-points. <br>
-We could use the calibrated GUTS model to infer LCx-values for many more (unobserved) time-points. 
-
-```{r nicrota-interpolation, warning=FALSE}
-
-timepoints <- 5:2:50
-LCx_t_nicrota_resolved <- compute.LCx.timepoints(fit.SD, timepoints)
-
-ggsave(
-    paste0("Fig/LCx_t_", file,"_resolved.png"), 
-    plot = plot_LCx_t, 
-    width = 5, height=4,
-    dpi = 300
-    )
-```
 
 ```{r }
 
