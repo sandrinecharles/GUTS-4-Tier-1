@@ -464,7 +464,7 @@ norm_CI_dists
 
 
 
-## Detail plots
+# Examples
 
 
 The following code extracts three example cases from the data: 
@@ -601,6 +601,55 @@ tsplot <- plot(fit.IT) + theme
 ggsave("Fig/ex3_concentration_response_2.png", units = "cm",
        width = 22, height = 11, plot = g, dpi = "print")
 ggsave("Fig/ex3_time_series.png", plot = tsplot)
+```
+
+
+### Example 2: Fixed h_B
+
+**To be discussed**: With fixed h_b, the GUTS fit is still doing much worse than the DR fit (cf. 2nd-highest concentration in concentration-response figure).
+
+```{r}
+load(paste0("fitDR/fitDR-", ex2_file, ".RDATA")) # get DR fit for comparison
+tmp <- read.table(paste0("DATASETS/", ex2_file), header = TRUE) # read data
+
+if("d" %in% fitDR$parameters) p0 <- fitDR$estim.par["d","median"] else p0 <- 1
+
+df <- survData(tmp)
+fit.SD <- survFit(
+    df, 
+    model_type = "SD", limit.sampling = FALSE, 
+    hb_valueFIXED = NA, hb_value = FALSE
+    ) 
+```
+
+```{r}
+
+# plot concentration-response
+
+# generate concentration-response plot using DR result
+crcplot_DR <- plot(fitDR, adddata = TRUE, ribcol = "grey70")  + # log-scale to discuss
+    geom_hline(yintercept = 0.9*p0, linetype = 2, col = "grey70") +
+    scale_x_continuous(labels = label_number(scale = 1, accuracy =  0.01)) +
+    theme + 
+    ggtitle("DR")
+
+# generate concentration-response plot using GUTS result
+crcplot <- plot.LCx.new(x = LCx(fit.SD, X = 10), raw.data = TRUE) + theme + ggtitle("SD")
+
+# combine both
+g <- grid.arrange(crcplot_DR, crcplot, nrow = 1)
+
+# plot time-series
+tsplot <- plot(fit.SD) + theme
+
+ggsave(
+    "Fig/ex2_fixed_hb_concentration_response.png", units = "cm",
+    width = 22, height = 11, dpi = "print", plot = g
+    )
+ggsave(
+    "Fig/ex2_fixed_hb_time_series.png", plot = tsplot
+    )
+
 ```
 
 
