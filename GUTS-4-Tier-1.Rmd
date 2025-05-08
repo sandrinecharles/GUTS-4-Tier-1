@@ -588,8 +588,7 @@ crcplot_DR <- plot(fitDR, adddata = TRUE, ribcol = "grey70")  + # log-scale to d
     ggtitle("DR")
 
 # generate concentration-response plot using GUTS result
-crcplot <- plot.LCx.new(x = LCx(fit.IT, X = 10), raw.data = TRUE) + theme +
-    ggtitle("IT")
+crcplot <- plot.LCx.new(x = LCx(fit.IT, X = 10), raw.data = TRUE) + theme + ggtitle("IT")
 
 # combine both
 g <- grid.arrange(crcplot_DR, crcplot, nrow = 1)
@@ -605,19 +604,61 @@ ggsave("Fig/ex3_time_series.png", plot = tsplot)
 ```
 
 
-```{r}
-tmp <- read.table(paste0("DATASETS/",ex3_file), header = TRUE) # read data
-#SPE <- ex3_file # species indicator
-#TOX <- ex3_file # toxicant indicator
+### Example 3: Fixed h_B
 
-df <- survData(tmp) # extract survival data, I suppose?
-fit.IT_fixed <- survFit(df, model_type = "IT", limit.sampling = FALSE, hb_valueFIXED = NA, hb_value = FALSE) # fit IT model
+```{r}
+load(paste0("fitDR/fitDR-", ex3_file, ".RDATA")) # get DR fit for comparison
+tmp <- read.table(paste0("DATASETS/",ex3_file), header = TRUE) # read data
+
+if("d" %in% fitDR$parameters) p0 <- fitDR$estim.par["d","median"] else p0 <- 1
+
+
+df <- survData(tmp)
+fit.IT <- survFit(
+    df, 
+    model_type = "IT", limit.sampling = FALSE, 
+    hb_valueFIXED = NA, hb_value = FALSE
+    ) 
+```
+
+**To be discussed**: With fixed h_b, the GUTS fit is still doing much worse than the DR fit (cf. 2nd-highest concentration in concentration-response figure).
+
+```{r}
+
+# plot concentration-response
+
+# generate concentration-response plot using DR result
+crcplot_DR <- plot(fitDR, adddata = TRUE, ribcol = "grey70")  + # log-scale to discuss
+    geom_hline(yintercept = 0.9*p0, linetype = 2, col = "grey70") +
+    scale_x_continuous(labels = label_number(scale = 1, accuracy =  0.01)) +
+    theme + 
+    ggtitle("DR")
+
+# generate concentration-response plot using GUTS result
+crcplot <- plot.LCx.new(x = LCx(fit.IT, X = 10), raw.data = TRUE) + theme + ggtitle("IT")
+
+# combine both
+g <- grid.arrange(crcplot_DR, crcplot, nrow = 1)
+
+# plot time-series
+tsplot <- plot(fit.IT) + theme
+
+# ggsave("Fig/ex3_concentration_response_DR.png", plot = crcplot_DR)
+# ggsave("Fig/ex3_concentration_response.png", plot = crcplot)
+ggsave(
+    "Fig/ex3_fixed_hb_concentration_response.png", units = "cm",
+    width = 22, height = 11, dpi = "print", plot = g
+    )
+ggsave(
+    "Fig/ex3_fixed_hb_time_series.png", plot = tsplot
+    )
+
 ```
 
 ```{r}
 LC10_IT_fixed <- LCx(fit.IT_fixed, X = 10)
 p <- plot(LC10_IT_fixed)
-ggsave("Fig/ex3_hb_fixed.png", p)
+ggsave("Fig/ex3_concentration_response_hb_fixed.png", p)
 ```
 
 ### Comparing LCx over time
