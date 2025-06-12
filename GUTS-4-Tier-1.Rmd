@@ -310,25 +310,19 @@ write.table(lcx_norm, file = "lcx_norm.txt", quote = FALSE, row.names = FALSE, s
 
 ## LCx comparison plots
 
-Trends to discuss:
-
-- The deviations tend to be larger for lower effect strength. Consistent with LC10 being usually more dificult to fit than LC50
-- For IT the distribution is shifted towards smaller values. The mode is still at 1 but most LC50 values are between 0.5 - 1
-
-
 ```{r norm-lcx-dists}
-# Histograms (instead of density)
-# Remove plot from DR as all median normalized values equal 1
+
 nf <- nrow(files)
-pal <- c("#2d1fa3", "#237a32", "#dfd04c")
+pal <- c("#2d1fa3", "#0e4618", "#e4da7f")
 
 fillalpha <- .5
-linecolor <- "NA" # set to "NA" to remove lines
+linecolor <- "black" # set to "NA" to remove lines
 
 dists_LC10 <- ggplot(lcx_norm) +
-  # geom_histogram(aes(x = DR.median_10.norm, fill = "DR"), color = linecolor, alpha = fillalpha) +
-  geom_histogram(aes(x = SD.median_10.norm, fill = "SD"), color = linecolor, alpha = fillalpha, bins = nf) +
-  geom_histogram(aes(x = IT.median_10.norm, fill = "IT"), color = linecolor, alpha = fillalpha, bins = nf) +
+  geom_histogram(aes(x = SD.median_10.norm, fill = "SD", y = ..density..), normalize = color = linecolor, alpha = fillalpha) +
+  geom_histogram(aes(x = IT.median_10.norm, fill = "IT", y = ..density..), color = linecolor, alpha = fillalpha) +
+  geom_rug(aes(x = SD.median_10.norm), color = pal[2]) +
+  geom_rug(aes(x = IT.median_10.norm), color = pal[3]) +
   geom_vline(xintercept = 1, linetype = 2) +
   scale_fill_manual(
     name = NULL,
@@ -337,10 +331,13 @@ dists_LC10 <- ggplot(lcx_norm) +
   ) + labs(title = expression(LC[10]), x = NULL, y = "Count") + 
   scale_x_continuous(trans = "log10")
 
+
 dists_LC20 <- ggplot(lcx_norm) +
   # geom_histogram(aes(x = DR.median_20.norm, fill = "DR"), color = linecolor, alpha = fillalpha) +
-  geom_histogram(aes(x = SD.median_20.norm, fill = "SD"), color = linecolor, alpha = fillalpha, bins = nf) +
-  geom_histogram(aes(x = IT.median_20.norm, fill = "IT"), color = linecolor, alpha = fillalpha, bins = nf) +
+  geom_histogram(aes(x = SD.median_20.norm, y = ..density.., fill = "SD"), color = linecolor, alpha = fillalpha) +
+  geom_histogram(aes(x = IT.median_20.norm, y = ..density.., fill = "IT"), color = linecolor, alpha = fillalpha) +
+  geom_rug(aes(x = SD.median_20.norm), color = pal[2]) +
+  geom_rug(aes(x = IT.median_20.norm), color = pal[3]) +
   geom_vline(xintercept = 1, linetype = 2) +
   scale_fill_manual(
     name = NULL,
@@ -351,8 +348,10 @@ dists_LC20 <- ggplot(lcx_norm) +
 
 dists_LC50 <- ggplot(lcx_norm) +
   # geom_histogram(aes(x = DR.median_50.norm, fill = "DR"), color = linecolor, alpha = fillalpha) +
-  geom_histogram(aes(x = SD.median_50.norm, fill = "SD"), color = linecolor, alpha = fillalpha, bins = nf) +
-  geom_histogram(aes(x = IT.median_50.norm, fill = "IT"), color = linecolor, alpha = fillalpha, bins = nf) +
+  geom_histogram(aes(x = SD.median_50.norm, fill = "SD", y = ..density..), color = linecolor, alpha = fillalpha) +
+  geom_histogram(aes(x = IT.median_50.norm, fill = "IT", y = ..density..), color = linecolor, alpha = fillalpha) +
+  geom_rug(aes(x = SD.median_50.norm), color = pal[2]) +
+  geom_rug(aes(x = IT.median_50.norm), color = pal[3]) +
   geom_vline(xintercept = 1, linetype = 2) +
   scale_fill_manual(
     name = NULL,
@@ -670,7 +669,6 @@ fit.IT <- survFit(
     ) 
 ```
 
-**To be discussed**: With fixed h_b, the GUTS fit is still doing much worse than the DR fit (cf. 2nd-highest concentration in concentration-response figure).
 
 ```{r}
 
