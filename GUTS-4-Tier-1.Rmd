@@ -319,8 +319,8 @@ fillalpha <- .5
 linecolor <- "black" # set to "NA" to remove lines
 
 dists_LC10 <- ggplot(lcx_norm) +
-  geom_histogram(aes(x = SD.median_10.norm, fill = "SD", y = ..density..), normalize = color = linecolor, alpha = fillalpha) +
-  geom_histogram(aes(x = IT.median_10.norm, fill = "IT", y = ..density..), color = linecolor, alpha = fillalpha) +
+  geom_histogram(aes(x = SD.median_10.norm, fill = "SD"), color = linecolor, alpha = fillalpha) +
+  geom_histogram(aes(x = IT.median_10.norm, fill = "IT"), color = linecolor, alpha = fillalpha) +
   geom_rug(aes(x = SD.median_10.norm), color = pal[2]) +
   geom_rug(aes(x = IT.median_10.norm), color = pal[3]) +
   geom_vline(xintercept = 1, linetype = 2) +
