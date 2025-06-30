@@ -17,7 +17,7 @@
 %% Template article for OXFORD UNIVERSITY PRESS's document class `oup-authoring-template'
 %% with bibliographic references
 %%
-%% Version 1.1, updated to reflect changes to OUPs official page designs, 2022.
+%% Version 1.1, updated to reflect changes to OUP's official page designs, 2022.
 
 \newcommand\classname{oup-authoring-template}
 \newcommand\lastmodifieddate{2022/03/18}
@@ -744,10 +744,10 @@
 \renewcommand\dbltopfraction{.9}
 \renewcommand\dblfloatpagefraction{.9}
 \setlength\floatsep    {12\p@ \@plus 2\p@ \@minus 2\p@}
-\setlength\textfloatsep{20\p@ \@plus 2\p@ \@minus 4\p@}
-\setlength\intextsep   {18\p@ \@plus 2\p@ \@minus 2\p@}
+\setlength\textfloatsep{12\p@ \@plus 2\p@ \@minus 4\p@}
+\setlength\intextsep   {12\p@ \@plus 2\p@ \@minus 2\p@}
 \setlength\dblfloatsep    {12\p@ \@plus 2\p@ \@minus 2\p@}
-\setlength\dbltextfloatsep{20\p@ \@plus 2\p@ \@minus 4\p@}
+\setlength\dbltextfloatsep{12\p@ \@plus 2\p@ \@minus 4\p@}
 
 \setlength\@fptop{0\p@}
 \setlength\@fpsep{12\p@ \@plus 1fil}
