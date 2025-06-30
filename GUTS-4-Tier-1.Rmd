@@ -317,6 +317,7 @@ pal <- c("#2d1fa3", "#0e4618", "#e4da7f")
 
 fillalpha <- .5
 linecolor <- "black" # set to "NA" to remove lines
+xscale <- scale_x_continuous(trans = "log10", limits = c(0.5,50))
 
 dists_LC10 <- ggplot(lcx_norm) +
   geom_histogram(aes(x = SD.median_10.norm, fill = "SD"), color = linecolor, alpha = fillalpha) +
@@ -329,7 +330,7 @@ dists_LC10 <- ggplot(lcx_norm) +
     breaks = c("DR", "SD", "IT"),
     values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])
   ) + labs(title = expression(LC[10]), x = NULL, y = "Count") + 
-  scale_x_continuous(trans = "log10")
+  xscale
 
 
 dists_LC20 <- ggplot(lcx_norm) +
@@ -344,7 +345,7 @@ dists_LC20 <- ggplot(lcx_norm) +
     breaks = c("DR", "SD", "IT"),
     values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])
   ) + labs(title = expression(LC[20]), x = NULL, y = "Count") + 
-  scale_x_continuous(trans = "log10")
+    xscale
 
 dists_LC50 <- ggplot(lcx_norm) +
   # geom_histogram(aes(x = DR.median_50.norm, fill = "DR"), color = linecolor, alpha = fillalpha) +
@@ -358,7 +359,7 @@ dists_LC50 <- ggplot(lcx_norm) +
     breaks = c("DR", "SD", "IT"),
     values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])
   ) + labs(title = expression(LC[50]), x = expression(paste("Normalized ", LC[x])), y = "Count") + 
-  scale_x_continuous(trans = "log10")
+    xscale
 
 lcx_norm_dists <- dists_LC10 / dists_LC20 / dists_LC50 
 ggsave("Fig/lcx_norm_dists.png", plot = lcx_norm_dists, width = 6, dpi = 300)
@@ -368,8 +369,12 @@ lcx_norm_dists
 
 ```{r scatterplots} 
 
-ptsize <- 2
-pal <- c("orange", "skyblue", "cyan4")
+nf <- nrow(files)
+pal <- c("#2d1fa3", "#0e4618", "#e4da7f")
+
+fillalpha <- .5
+linecolor <- "black" # set to "NA" to remove lines
+
 
 scatter_SD <- ggplot(lcx) +
   geom_point(aes(x = DR.median_10, y = SD.median_10, color = "LC10"), size = ptsize) +
@@ -411,48 +416,60 @@ scatter_LCx
 
 
 ```{r ci-comp}
-pal <- c("#2d1fa3", "#237a32", "#dfd04c")
+
+nf <- nrow(files)
+nbins <-  floor(nf/3)
+pal <- c("#2d1fa3", "#0e4618", "#e4da7f")
 
 fillalpha <- .5
-linecolor <- "NA" # set to "NA" to remove lines
+linecolor <- "black" # set to "NA" to remove lines
+
+xscale <- scale_x_continuous(trans = "log10", limits = c(0.05,100))
 
 # options*rep
 
 dists_LC10 <- ggplot(lcx_norm) +
-  geom_histogram(aes(x = DR.median_10.CV, fill = "DR"), color = linecolor, alpha = fillalpha, bins = nf) +
-  geom_histogram(aes(x = SD.median_10.CV, fill = "SD"), color = linecolor, alpha = fillalpha, bins = nf) +
-  geom_histogram(aes(x = IT.median_10.CV, fill = "IT"), color = linecolor, alpha = fillalpha, bins = nf) +
-  geom_vline(xintercept = 0.5, linetype = 2) +
+  geom_histogram(aes(x = DR.median_10.CV, fill = "DR"), color = linecolor, alpha = fillalpha, bins = nbins) +
+  geom_histogram(aes(x = SD.median_10.CV, fill = "SD"), color = linecolor, alpha = fillalpha, bins = nbins) +
+  geom_histogram(aes(x = IT.median_10.CV, fill = "IT"), color = linecolor, alpha = fillalpha, bins = nbins) +
+  geom_rug(aes(x = DR.median_10.CV), color = pal[1]) +
+  geom_rug(aes(x = SD.median_10.CV), color = pal[2]) +
+  geom_rug(aes(x = IT.median_10.CV), color = pal[3]) +
+  #geom_vline(xintercept = 0.5, linetype = 2) +
   scale_fill_manual(
     name = NULL,
     breaks = c("DR", "SD", "IT"),
     values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])
   ) + labs(title = "LC10", x = NULL, y = "Count") + 
-  scale_x_continuous(trans = "log10")
+  xscale
 
 dists_LC20 <- ggplot(lcx_norm) +
-  geom_histogram(aes(x = DR.median_20.CV, fill = "DR"), color = linecolor, alpha = fillalpha, bins = nf) +
-  geom_histogram(aes(x = SD.median_20.CV, fill = "SD"), color = linecolor, alpha = fillalpha, bins = nf) +
-  geom_histogram(aes(x = IT.median_20.CV, fill = "IT"), color = linecolor, alpha = fillalpha, bins = nf) +
-  geom_vline(xintercept = 0.5, linetype = 2) +
+  geom_histogram(aes(x = DR.median_20.CV, fill = "DR"), color = linecolor, alpha = fillalpha, bins = nbins) +
+  geom_histogram(aes(x = SD.median_20.CV, fill = "SD"), color = linecolor, alpha = fillalpha, bins = nbins) +
+  geom_histogram(aes(x = IT.median_20.CV, fill = "IT"), color = linecolor, alpha = fillalpha, bins = nbins) +
+  geom_rug(aes(x = DR.median_20.CV), color = pal[1]) +
+  geom_rug(aes(x = SD.median_20.CV), color = pal[2]) +
+  geom_rug(aes(x = IT.median_20.CV), color = pal[3]) +
+  #geom_vline(xintercept = 0.5, linetype = 2) +
   scale_fill_manual(
     name = NULL,
     breaks = c("DR", "SD", "IT"),
     values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])
-  ) + labs(title = "LC20", x = NULL, y = "Count") + 
-  scale_x_continuous(trans = "log10")
+  ) + labs(title = "LC20", x = NULL, y = "Count") + xscale
 
 dists_LC50 <- ggplot(lcx_norm) +
-  geom_histogram(aes(x = DR.median_50.CV, fill = "DR"), color = linecolor, alpha = fillalpha, bins = nf) +
-  geom_histogram(aes(x = SD.median_50.CV, fill = "SD"), color = linecolor, alpha = fillalpha, bins = nf) +
-  geom_histogram(aes(x = IT.median_50.CV, fill = "IT"), color = linecolor, alpha = fillalpha, bins = nf) +
-  geom_vline(xintercept = 0.5, linetype = 2) +
+  geom_histogram(aes(x = DR.median_50.CV, fill = "DR"), color = linecolor, alpha = fillalpha, bins = nbins) +
+  geom_histogram(aes(x = SD.median_50.CV, fill = "SD"), color = linecolor, alpha = fillalpha, bins = nbins) +
+  geom_histogram(aes(x = IT.median_50.CV, fill = "IT"), color = linecolor, alpha = fillalpha, bins = nbins) +
+  geom_rug(aes(x = DR.median_50.CV), color = pal[1]) +
+  geom_rug(aes(x = SD.median_50.CV), color = pal[2]) +
+  geom_rug(aes(x = IT.median_50.CV), color = pal[3]) +
+  #geom_vline(xintercept = 0.5, linetype = 2) +
   scale_fill_manual(
     name = NULL,
     breaks = c("DR", "SD", "IT"),
     values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])
-  ) + labs(title = "LC50", x = "Coefficient of Variation (CV)", y = "Count") + 
-  scale_x_continuous(trans = "log10")
+  ) + labs(title = "LC50", x = "Coefficient of Variation (CV)", y = "Count") + xscale
 
 #grid.arrange(dists_LC10, dists_LC20, dists_LC50)
 
