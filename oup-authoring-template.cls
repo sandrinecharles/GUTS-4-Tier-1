@@ -817,39 +817,39 @@
       \def\@oddfoot{{
             \hbox to
 	    \textwidth{\parbox{\textwidth}{\hspace*{1pt}\vspace*{3pt}\newline\rule{332pt}{.5pt}\vspace*{1pt}\newline\sffamilyfontcn%
-            \fontsize{7}{9}\fontshape{n}\selectfont\raggedright \copyright\space The Author \@copyrightyear. Published by Oxford University Press. All rights reserved. For permissions, please e-mail: journals.permissions@oup.com%
+            \fontsize{7}{9}\fontshape{n}\selectfont\raggedright \copyright\space \@copyrightyear%
               \hfill\small\sffamilyfontbold\thepage}}%
             }}%
       \def\@evenfoot{{
             \hbox to \textwidth{\parbox{\textwidth}{\hspace*{1pt}\vspace*{3pt}\newline\rule{332pt}{.5pt}\vspace*{1pt}\newline\sffamilyfontcn\thepage\hfill
-              \fontsize{7}{9}\fontshape{n}\selectfont\raggedright \copyright\space The Author \@copyrightyear. Published by Oxford University Press. All rights reserved. For permissions, please e-mail: journals.permissions@oup.com}%
+              \fontsize{7}{9}\fontshape{n}\selectfont\raggedright \copyright\space \@copyrightyear.}%
             }}}%
     \else
     \if@medium
       \def\@oddfoot{{
             \hbox to
 	    \textwidth{\parbox{428pt}{\hspace*{1pt}\vspace*{3pt}\newline\rule{428pt}{.5pt}\vspace*{1pt}\newline\sffamilyfontcn%
-            \fontsize{7}{9}\fontshape{n}\selectfont \copyright\space The Author \@copyrightyear. Published by Oxford University Press. All rights reserved. For permissions, please e-mail: journals.permissions@oup.com%
+            \fontsize{7}{9}\fontshape{n}\selectfont \copyright\space  \@copyrightyear%
               \hfill\small\sffamilyfontbold\thepage}}%
             }}%
       \def\@evenfoot{{
             \hbox to
 	    \textwidth{\parbox{428pt}{\hspace*{1pt}\vspace*{3pt}\newline\rule{428pt}{.5pt}\vspace*{1pt}\newline%
 \sffamilyfontcn\thepage\hfill
-              \fontsize{7}{9}\fontshape{n}\selectfont \copyright\space The Author \@copyrightyear. Published by Oxford University Press. All rights reserved. For permissions, please e-mail: journals.permissions@oup.com}%
+              \fontsize{7}{9}\fontshape{n}\selectfont \copyright\space  \@copyrightyear}%
             }}}%
 \else%
       \def\@oddfoot{{
             \hbox to
 	    \textwidth{\parbox{\textwidth}{\hspace*{1pt}\vspace*{3pt}\newline\rule{506pt}{.5pt}\vspace*{1pt}\newline\sffamilyfontcn%
-            \fontsize{7}{9}\fontshape{n}\selectfont \copyright\space The Author \@copyrightyear. Published by Oxford University Press. All rights reserved. For permissions, please e-mail: journals.permissions@oup.com%
+            \fontsize{7}{9}\fontshape{n}\selectfont \copyright\space  \@copyrightyear.%
               \hfill\small\sffamilyfontbold\thepage}}%
             }}%
       \def\@evenfoot{{
             \hbox to
 	    \textwidth{\parbox{\textwidth}{\hspace*{1pt}\vspace*{3pt}\newline\rule{506pt}{.5pt}\vspace*{1pt}\newline%
 \sffamilyfontcn\thepage\hfill
-              \fontsize{7}{9}\fontshape{n}\selectfont \copyright\space The Author \@copyrightyear. Published by Oxford University Press. All rights reserved. For permissions, please e-mail: journals.permissions@oup.com}%
+              \fontsize{7}{9}\fontshape{n}\selectfont \copyright\space \@copyrightyear}%
             }}}%
     \fi\fi
   \else
@@ -857,35 +857,35 @@
     \if@large
       \def\@oddfoot{{%
             \hbox to \textwidth{\parbox{\textwidth}{\hspace*{1pt}\vspace*{3pt}\newline\rule{444pt}{.5pt}\vspace*{2pt}\newline%
-            \fontsize{7}{8}\fontshape{n}\selectfont\raggedright\ensuremath{\copyright}\space The Author \@copyrightyear. Published by Oxford University Press. All rights reserved. For permissions, please e-mail: journals.permissions@oup.com%
+            \fontsize{7}{8}\fontshape{n}\selectfont\raggedright\ensuremath{\copyright}\space \@copyrightyear%
               \hfill\vspace*{18pt}\newline\hspace*{1pt}\hfill{{\textbullet}\hspace*{9pt}}\textbf{\thepage}}}%
             }}%
       \def\@evenfoot{{%
             \hbox to \textwidth{\parbox{\textwidth}{\hspace*{1pt}\vspace*{3pt}\newline\rule{444pt}{.5pt}\vspace*{2pt}\newline%
-            \fontsize{7}{8}\fontshape{n}\selectfont\raggedright\ensuremath{\copyright}\space The Author \@copyrightyear. Published by Oxford University Press. All rights reserved. For permissions, please e-mail: journals.permissions@oup.com%
+            \fontsize{7}{8}\fontshape{n}\selectfont\raggedright\ensuremath{\copyright}\space \@copyrightyear%
               \hfill\vspace*{18pt}\newline\hspace*{1pt}\hfill{{\textbullet}\hspace*{9pt}}\textbf{\thepage}}}%
             }}%
     \else
     \if@medium
         \def\@oddfoot{{%
             \hbox to \textwidth{\parbox{\textwidth}{\hspace*{1pt}\vspace*{3pt}\newline\rule{444pt}{.5pt}\vspace*{2pt}\newline%
-            \fontsize{7}{8}\fontshape{n}\selectfont\raggedright \copyright\space The Author \@copyrightyear. Published by Oxford University Press. All rights reserved. For permissions, please e-mail: journals.permissions@oup.com%
+            \fontsize{7}{8}\fontshape{n}\selectfont\raggedright \copyright\space \@copyrightyear%
               \hfill\vspace*{1pt}\newline\hspace*{1pt}\hfill{{\textbullet}\hspace*{9pt}}\textbf{\thepage}}}%
             }}%
       \def\@evenfoot{{%
             \hbox to \textwidth{\parbox{\textwidth}{\hspace*{1pt}\vspace*{3pt}\newline\rule{444pt}{.5pt}\vspace*{2pt}\newline%
-            \fontsize{7}{8}\fontshape{n}\selectfont\raggedright \copyright\space The Author \@copyrightyear. Published by Oxford University Press. All rights reserved. For permissions, please e-mail: journals.permissions@oup.com%
+            \fontsize{7}{8}\fontshape{n}\selectfont\raggedright \copyright\space \@copyrightyear%
               \hfill\vspace*{1pt}\newline\hspace*{1pt}\hfill{{\textbullet}\hspace*{9pt}}\textbf{\thepage}}}%
             }}%
     \else
         \def\@oddfoot{{%
             \hbox to \textwidth{\parbox{\textwidth}{\hspace*{1pt}\vspace*{-36pt}\newline\rule{\textwidth}{.5pt}\vspace*{2pt}\newline%
-            \fontsize{7}{8}\fontshape{n}\selectfont\raggedright \copyright\space The Author \@copyrightyear. Published by Oxford University Press. All rights reserved. For permissions, please e-mail: journals.permissions@oup.com%
+            \fontsize{7}{8}\fontshape{n}\selectfont\raggedright \copyright\space \@copyrightyear%
               \hfill\vspace*{1pt}\newline\hspace*{1pt}\hfill{{\textbullet}\hspace*{9pt}}\textbf{\thepage}}}%
             }}%
       \def\@evenfoot{{%
             \hbox to \textwidth{\parbox{\textwidth}{\hspace*{1pt}\vspace*{-36pt}\newline\rule{\textwidth}{.5pt}\vspace*{2pt}\newline%
-            \fontsize{7}{8}\fontshape{n}\selectfont\raggedright \copyright\space The Author \@copyrightyear. Published by Oxford University Press. All rights reserved. For permissions, please e-mail: journals.permissions@oup.com%
+            \fontsize{7}{8}\fontshape{n}\selectfont\raggedright \copyright\space \@copyrightyear%
               \hfill\vspace*{1pt}\newline\hspace*{1pt}\hfill{{\textbullet}\hspace*{9pt}}\textbf{\thepage}}}%
             }}%
     \fi
@@ -893,12 +893,12 @@
   \else
         \def\@oddfoot{{%
             \hbox to \textwidth{\parbox{\textwidth}{\hspace*{1pt}\vspace*{-0pt}\newline\rule{\textwidth}{.5pt}\vspace*{2pt}\newline%
-            \fontsize{6.5}{8}\fontshape{n}\selectfont\raggedright \copyright\space The Author \@copyrightyear. Published by Oxford University Press. All rights reserved. For permissions, please e-mail: journals.permissions@oup.com%
+            \fontsize{6.5}{8}\fontshape{n}\selectfont\raggedright \copyright\space \@copyrightyear%
               \hfill\vspace*{1pt}\newline\hspace*{1pt}\hfill\color{jnlclr}\textbf{\thepage}}}%
             }}%
       \def\@evenfoot{{%
             \hbox to \textwidth{\parbox{\textwidth}{\hspace*{1pt}\vspace*{-0pt}\newline\rule{\textwidth}{.5pt}\vspace*{2pt}\newline%
-            \fontsize{6.5}{8}\fontshape{n}\selectfont\raggedright \copyright\space The Author \@copyrightyear. Published by Oxford University Press. All rights reserved. For permissions, please e-mail: journals.permissions@oup.com%
+            \fontsize{6.5}{8}\fontshape{n}\selectfont\raggedright \copyright\space \@copyrightyear%
               \hfill\vspace*{1pt}\newline\hspace*{1pt}\hfill\color{jnlclr}\textbf{\thepage}}}%
             }}%
   \fi

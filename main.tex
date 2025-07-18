@@ -13,7 +13,7 @@
 
 
 % line numbers
-\usepackage[mathlines,switch]{lineno}
+\usepackage[mathlines,left]{lineno}
 %\usepackage{lineno}
 
 \usepackage{graphicx}
@@ -37,14 +37,14 @@
 
 \journaltitle{Integrated Environmental Assessment and Management}
 \DOI{“Statistical Methods in Ecotoxicology”}
-\copyrightyear{2024}
+\copyrightyear{2025}
 \pubyear{xxx}
 %\access{Date:}
 %\appnotes{Paper}
 
 \firstpage{1}
 
-\title[GUTS-4-Tier-1]{\normalsize Advancing Tier-1 Ecological Risk Assessment with GUTS: towards more precision, efficiency and time-resolved predictions}
+\title{Advancing Tier-1 Environmental Risk Assessment with GUTS: towards more precision, efficiency and time-resolved predictions}
 % Advancing Tier-1 Ecological Risk Assessment with GUTS: towards precision, efficiency and ethical progress
 % Alternative title: New perspectives on the $x\%$ lethal concentrations under the GUTS framework
 
@@ -53,7 +53,7 @@
 \author[2]{Nina Cedergreen}
 \author[3,$\ast$]{Sandrine Charles}
 
-\authormark{Charles et al.}
+\authormark{}
 
 \address[1]{\small \orgdiv{Institute of Mathematics}, \orgname{Osnabrück University}, \orgaddress{\street{Barbarastr. 12}, \postcode{49076}, \state{Osnabrück}, \country{Germany}}}
 \address[2]{\small \orgdiv{Department of Plant and Environmental Sciences}, \orgname{University of Copenhagen}, \orgaddress{\street{Thorvaldsensvej 40}, \postcode{1871}, \state{Frederiksberg C}, \country{Denmark}}}
@@ -65,85 +65,90 @@
 %\revised{Date}{0}{Year}
 %\accepted{Date}{0}{Year}
 
+
 \begin{document}
 
-\abstract{\textcolor{purple}{maximum word count: 300 - current word count: 284} \small The General Unified Threshold model of Survival (GUTS) provides a robust framework to enhance Tier-1 Ecological Risk Assessment (ERA) by overcoming the limitations of traditional dose-response models, which ignore the time-dependent nature of toxicity. For standard Tier-1 datasets, monitoring binary data such as survival or mobility, GUTS offers several advantages over simpler statistical analyses: 1) It integrates observations of effects at multiple time points, enabling more precise calculations of toxicity endpoints at all timepoints. 2) GUTS can use measured or predicted concentrations over time, avoiding debates on the use of nominal starting concentrations or time-averaged concentrations. 3) GUTS allows for fitting multiple datasets simultaneously, providing more robust GUTS parameter estimates and making best use of historical data, thus supporting ethical alignment with the 3Rs. By creating a virtuous circle with GUTS-calibrated experiments to inform future studies, it promises the development of a dynamic database of raw survival data for iterative model improvement. 4) Calibrated GUTS models can assess risks from complex monitoring data or simulated time-variable exposures, providing quantitative margins of safety, for example through exposure multiplication factors. In addition, GUTS-derived parameters such as long-term no-effect thresholds may inform risk assessment. 5) Beyond enhancing lower-tier procedures, GUTS can predict effects under prolonged exposures, e.g. meeting advanced requirements of the EFSA bee guidance regarding time-reinforced toxicity. 6) Furthermore, GUTS successfully incorporates the common mixture concepts of Concentration Addition and Independent Action, enabling predictions for time-varying, multi-chemical exposures. Integrating GUTS into Tier-1 will allow ERA to reach more realistic risk assessments, be ethically consistent with the 3Rs and offer greater scientific rigour. Thus, we advocate for the adoption of GUTS as a transformative tool in modern ERA workflows.}
+
+\maketitle    
+\section*{Data availability statement}
+All data used in this short communication was previously published and is openly available.
+\section*{Funding}
+All authors have their own institutional funding.
+\section*{Conflicts of interest}
+No competing interest is declared.
+
+\section*{Author contributions statement}
+S.H., A.F. and S.C. performed calibrations, analyzed the results, wrote and reviewed the paper; N.C. structured, wrote and reviewed the paper.
+
+\section*{Acknowledgments}
+Not available.%This work is supported in part by funds from *** (reference number).
+\newpage
+
+
 
 \newpage
-\keywords{\textcolor{purple}{minimum of 3 and maximum of 5} Mechanistic Effect Modelling, Standard Toxicity Test Data, Lethal Concentrations, Exposure Scenarios, Informed Decision-Making}
+\begin{linenumbers}
+\resetlinenumber[1]
 
-\boxedtext{\textcolor{purple}{Up to 4 Key Points - each one sentence, each a max of 300 characters}\leavevmode
+\section*{Advancing Tier-1 Environmental Risk Assessment with GUTS: towards more precision, efficiency and time-resolved predictions}
+
+\section*{Abstract}
+The General Unified Threshold model of Survival (GUTS) provides a robust framework to enhance Tier-1 Environmental Risk Assessment (ERA) by overcoming the limitations of traditional dose-response models, which ignore the time-dependent nature of toxicity. For standard Tier-1 datasets, monitoring binary data such as survival or mobility, GUTS offers several advantages over simpler statistical analyses: 1) It integrates observations of effects at multiple time points, enabling more precise calculations of toxicity endpoints at all time points. 2) GUTS can use measured or predicted concentrations over time, avoiding debates on the use of nominal starting concentrations or time-averaged concentrations. 3) GUTS allows for fitting multiple datasets simultaneously, providing more robust GUTS parameter estimates and making best use of historical data, thus supporting ethical alignment with the 3Rs. By creating a virtuous circle with GUTS-calibrated experiments to inform future studies, it promises the development of a dynamic database of raw survival data for iterative model improvement. 4) Calibrated GUTS models can assess risks from complex monitoring data or simulated time-variable exposures, providing quantitative margins of safety, for example through exposure multiplication factors. In addition, GUTS-derived parameters such as long-term no-effect thresholds may inform risk assessment. 5) Beyond enhancing lower-tier procedures, GUTS can predict effects under prolonged exposures, e.g. meeting advanced requirements of the EFSA bee guidance regarding time-reinforced toxicity. 6) Furthermore, GUTS successfully incorporates the common mixture concepts of Concentration Addition and Independent Action, enabling predictions for time-varying, multi-chemical exposures. Integrating GUTS into Tier-1 will allow ERA to reach more realistic risk assessments, be ethically consistent with the 3Rs and offer greater scientific rigour. Thus, we advocate for the adoption of GUTS as a transformative tool in modern ERA workflows.
+
+\section*{Keywords}
 \begin{itemize}
-    \item The GUTS framework can be used at Tier-1 of ERA.
-    \item The GUTS framework provides more precise $LC(x,t)$ estimates.
-    \item The GUTS framework allows to deal with time-variable concentrations under untested exposure scenarios.
-     \item The GUTS framework allows fitting multiple datasets simultaneously
-    \end{itemize}
-}
+    \item Mechanistic Effect Modelling
+    \item General Unified Treshold models of Survival
+    \item GUTS
+    \item Environmental Risk Assessment
+\end{itemize}
 
-\maketitle
-\textcolor{purple}{\textbf{Brief Communication}}
-    \begin{itemize}
-        \item maximum word count: 4400
-        \item maximum of 6 figures and 6 tables, or 12 total
-        \item maximum of 40 references
-    \end{itemize}
-    
+\section*{Key Points}
+\begin{itemize}
+    \item The GUTS framework is suggested for use in the first tier of regulatory environmental risk assessment.
+    \item The GUTS framework provides more precise $LC(x,t)$ estimates compared to classical statistical dose-response models.
+    \item The GUTS framework allows for the treatment of time-variable concentrations for calibration and for prediction in untested exposure scenarios.
+    \item Using the GUTS framework provides options for assessing effects of prolonged exposure and time-reinforced toxicity, the incorporation of temperature, and more. 
+\end{itemize}
+
+
+
+
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Introduction}
 
-Environmental risk assessment (ERA) plays a crucial role in safeguarding ecosystems from the adverse impacts of chemical substances. Traditionally, Tier-1 ERA relies on descriptive dose-response (DR) models to derive toxicity estimates such as lethal concentrations ($LC_x$), which serve as the basis for regulatory decision-making. While these approaches are well-established and straightforward \citep{charles2022}, they are limited by their inability to account for the time-dependent nature of toxicity and often disregard valuable information embedded in the temporal progression of effects. As environmental scenarios become increasingly complex, featuring time-variable exposures and mixtures of chemicals, there is a growing need for more mechanistic and dynamic modelling approaches that can better reflect real-world conditions and improve the scientific rigor of risk assessments.\newline
+Environmental risk assessment (ERA) plays a crucial role in protecting ecosystems from the adverse impacts of chemical substances. Traditionally, Tier-1 ERA relies on descriptive dose-response (DR) models to derive toxicity estimates such as lethal concentrations ($LC_x$), which serve as the basis for regulatory decision-making. Although these approaches are well-established and straightforward \citep{charles2022}, they are limited by their inability to account for the time-dependent nature of toxicity and often disregard valuable information embedded in the temporal progression of effects. As environmental scenarios become increasingly complex, featuring time-variable exposures and chemical mixtures, there is a growing need for more mechanistic and dynamic modeling approaches that can better reflect real-world conditions and improve the scientific rigor of risk assessments.\newline
+The General Unified Threshold model of Survival (GUTS) has emerged as a robust, mechanistic framework that addresses many of the limitations inherent to classical DR models \citep{jager2011}. By integrating toxicokinetic (TK) and toxicodynamic (TD) processes, GUTS models translate external exposure profiles into internal damage and consequent survival probabilities over time. This approach enables the use of all available data from standard toxicity tests, rather than relying solely on final measurements, thereby yielding more precise and informative toxicity estimates at any time point. Furthermore, GUTS can accommodate measured or predicted time-variable concentrations, facilitate simultaneous fitting of multiple datasets for enhanced parameter robustness, and is compatible with ethical imperatives such as the 3Rs by making optimal use of historical data. Importantly, GUTS is already recognized by regulatory authorities such as EFSA as a ready-to-use tool for higher-tier ERA \citep{efsa2018}, but its potential in Tier-1 remains underexplored.\newline
+This short communication aims to demonstrate the added value of GUTS modeling for lower tier regulatory environmental risk assessment, focusing on its capacity to deliver more precise, efficient, and time-resolved predictions compared to traditional dose-response (DR) approaches. We follow the argumentation that for the extrapolation from laboratory tests to longer and time-varying exposure in the field, mechanistic process models are required that provide a simplified but dynamic representation of the mechanisms underlying toxicity \citep{Jager-2025-time}. We present case studies that illustrate how GUTS enhances the estimation of $LC_x$ estimates, supports the analysis of time-variable exposures, and allows the calculation of quantitative margins of safety. By demonstrating the performance of GUTS in a Tier-1 contexts, we advocate for its broader adoption as a transformative tool that not only increases scientific rigor but also aligns with ethical and regulatory objectives, ultimately advancing the field of environmental risk assessment.
 
-The General Unified Threshold model of Survival (GUTS) has emerged as a robust, mechanistic framework that addresses many of the limitations inherent to classical DR models \citep{jager2011}. By integrating toxicokinetic (TK) and toxicodynamic (TD) processes, GUTS models translate external exposure profiles into internal damage and consequent survival probabilities over time. This approach enables the use of all available data from standard toxicity tests, rather than relying solely on final measurements, thereby yielding more precise and informative toxicity estimates at any time point. Furthermore, GUTS can accommodate measured or predicted time-variable concentrations, facilitate the simultaneous fitting of multiple datasets for enhanced parameter robustness, and is compatible with ethical imperatives such as the 3Rs by making optimal use of historical data. Importantly, GUTS is already recognized by regulatory authorities such as EFSA as a ready-to-use tool for higher-tier ERA \citep{efsa2018}, yet its potential at Tier-1 remains underexplored.\newline
-
-This paper aims to demonstrate the added value of GUTS modelling for Tier-1 environmental risk assessment, focusing on its capacity to deliver more precise, efficient, and time-resolved predictions compared to traditional DR approaches. We present case studies illustrating how GUTS enhances the estimation of $LC_x$ estimates, supports the analysis of time-variable exposures, and enables the calculation of quantitative margins of safety. By systematically evaluating the performance of GUTS in Tier-1 contexts, we advocate for its broader adoption as a transformative tool that not only increases scientific rigor but also aligns with ethical and regulatory objectives, ultimately advancing the field of environmental risk assessment.
-
-%\subsection{Context and Challenges in Tier-1 ERA}
-%\begin{itemize}
-    %\item Overview of the use of dose-response methods and simple statistical tools in current Tier-1 ecological risk assessment
-    %\item Limitations of traditional dose-response (DR) models i) by their static nature and ii) in addressing complex environmental scenarios.
-%\end{itemize}
-%As shown above, the use of the GUTS framework is now clearly advocated for the Tier-2C and Tier-3 levels of the ERA \citep{efsa2018,brock2020}. However, the added value of the GUTS framework has rarely been investigated for use at Tier-1, where the estimation of $LC_x$ estimates is the main requirement for decision making \citep{charles2021}.
-%\subsection{The Need for Innovation in Tier-1 ERA}
-%Urgency for integrating advanced models such as GUTS (Jager et al., 2011) to improve accuracy, efficiency, and ethical compliance.
-
- %Despite wide acceptance of GUTS as an established method for analysing survival data, and the consideration of GUTS as a ready-to-use approach in ERA by regulatory authorities \citep{efsa2018}, GUTS has not yet been adopted as a standard method for use in a regulatory context. 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{GUTS: An Enhanced Framework for use in ERA}
 %\textit{ \small This section introduces GUTS with the whole range of key features and advantages. It gives a short introduction to single aspects and refers to relevant literature. Each of the following bullets is at least one paragraph.}\newline
 %
-The General Unified Threshold Model of Survival, hereafter referred to as the GUTS framework, emerged in 2011 when the need to harmonise the various TKTD survival models became apparent \citep{jager2011}. Since then, GUTS framework has been widely adopted by the scientific community \citep{ashauer2016,brock2020}. It offers numerous advantages that would allow ERA to make significant advances in terms of precision, efficiency and time-resolved predictions \citep{mccarty2025}. In this section, we describe some of the key features and advantages of the GUTS as already established in the scientific literature.
+The General Unified Threshold Model of Survival, hereafter referred to as the GUTS framework, emerged in 2011 when the need to harmonize the various TKTD survival models became apparent \citep{jager2011}. Since then, GUTS has been widely adopted by the scientific community \citep{ashauer2016,brock2020}. It offers numerous advantages that would allow ERA to make significant advances in terms of precision, efficiency, and time-resolved predictions \citep{mccarty2025}. In this section, we describe some of the key features and advantages of GUTS as already established in the scientific literature.
 
 \subsection{Principles of the GUTS framework}
 
-The GUTS framework consists of a toxicokinetic (TK) and a toxicodynamic (TD) module. The TK module translates external concentrations (which may vary over time) into internal concentrations. Within the TD module, the internal concentration is translated into damage. The death mechanism then translates the level of damage into survival over time. The damage module and the death mechanism together form the toxicodynamic (TD) component of GUTS. Beyond merely describing the data, GUTS thus helps to understand rather chemical effects on survival as a function of concentration over time. It allows for the derivation of time-independent toxicity indicators and, importantly, the interpretation of time-varying exposures and predictions for untested situations.
+In the GUTS framework, the TK module translates external concentrations (which may vary over time) into internal concentrations. Within the TD module, the internal concentration is translated into damage. The death mechanism then translates the level of damage into survival over time. The damage module and the death mechanism together form the toxicodynamic (TD) component of GUTS. By linking exposure to effect in a consistent manner, GUTS helps to understand chemical effects on survival as a function of concentration over time. It allows for the derivation of time-independent toxicity indicators and, importantly, the interpretation of time-varying exposures and predictions for untested exposure scenarios.
 %
-GUTS considers two mechanisms through which the time of death can vary among individuals. 
+GUTS considers two specific mechanisms through which the time of death can vary among individuals. 
 Under the individual tolerance (IT) model, individuals differ in the damage threshold which causes death, and death occurs immediately when the damage exceeds this threshold. Under the stochastic death (SD) model, a relationship between damage and the hazard rate is imposed, and the time-resolved survival probability arises from integrating the hazard rate over time. In the default model formulation, the hazard rate increases linearly with increasing damage above a given threshold. 
+For full details of the equations that build the complete GUTS framework, refer to the book by Jager and Ashauer \citep{jager2023}. In this paper, we will focus only on the GUTS-RED framework. 
 
-\begin{figure}[H]
+\subsection{The reduced GUTS model}
+A simplified version of GUTS, also called reduced GUTS (GUTS-RED), is recommended for use when survival is followed over time without measurements of internal concentrations. 
+In GUTS-RED, the external concentration is directly linked to a scaled damage, 
+as illustrated in Figure \ref{fig:guts-scheme}. 
+
+\begin{figure}
     \centering
     \includegraphics[width=\textwidth]{Fig/flowchart.png}
-    \caption{Principle of the reduced General Unified Threshold Model for Survival (GUTS-RED).}
+    \caption{Principle of and typical dynamics  within the reduced General Unified Threshold Model for Survival (GUTS-RED).}
     \label{fig:guts-scheme}
 \end{figure}
 
-A simplified version of GUTS, GUTS-RED, is recommended when survival is followed over time at different exposure concentrations without measurements of internal concentrations. 
-In GUTS-RED, the external concentration is directly linked to a scaled damage, 
-as illustrated in Figure \ref{fig:guts-scheme}. 
-The scaled damage represents the internal damage state of an organism after taking into account the exposure concentration, the uptake rate, the excretion rate and any possible damage recovery. It is expressed in units of concentration equal to the unit of the exposure concentration. In combination with either the IT or SD hypothesis for the mechanisms of death, it provides two useful models for Tier-1 ERA: the GUTS-RED-IT and the GUTS-RED-SD \citep{efsa2018}.
-
-\subsection{The reduced GUTS model}
-For full details of the equations that make up the complete GUTS framework, please refer to the book by Jager and Ashauer \citep{jager2023}. In this paper we will only focus on the GUTS-RED framework. Figure \ref{tab:guts} gives an overview of the two sets of equations corresponding to both the GUTS-RED-IT and GUTS-RED-SD models, which share the same equation for the damage dynamics:
-
-\begin{equation}
-    \frac{dD(t)}{dt} = k_D \left(C(t) - D(t)\right)
-\end{equation}
-%
-$D(t)$ stands for the scaled damage, $C(t)$ for the exposure concentration which may vary over time, and $k_D$ for the dominant rate constant (expressed per time unit) which is estimated directly from the raw observed survival data. The two different toxicodynamic approaches are given in Table 1.
-
-\begin{table}[H]
+\begin{table}
     \centering
     \begin{tabular}{|l|l|}
         \hline \textbf{GUTS-RED-IT} & \textbf{GUTS-RED-SD}\\
@@ -152,19 +157,28 @@ $D(t)$ stands for the scaled damage, $C(t)$ for the exposure concentration which
         &\\
         $S_{IT}(t) = \left(1 - F(t)\right) \times e^{-h_b t}$ & $S_{SD}(t) = e^{-\int_0^t h(\tau) d \tau} \times e^{-h_b t}$ \\
         &\\\hline
-    \end{tabular}
+    \end{tabular}\newline
     
     \caption{Overview of the individual tolerance (IT, left) and stochastic death (SD, right) equations as used in the GUTS reduced framework. Parameter $h_b$ is the background mortality rate. (left) Parameters $m$ and $\beta$ are the median and shape parameter of the probability distribution of the damage threshold leading to death; function $F(t)$ is the probability of dying above the threshold $z$, and $S_{IT}(t)$ is the probability of surviving from time $0$ to time $t$ under the IT hypothesis. (right) Parameter $z$ is the damage threshold above which death increases linearly with a slope $b$, called the killing rate constant. The function $h(\tau)$ is the instantaneous hazard rate and $S_{SD}(t)$ is the survival probability from $0$ to time $t$ under the SD hypothesis.}
     \label{tab:guts}
 \end{table}
 
-Together with the equations in Table \ref{tab:guts}, which stand for the deterministic part of the model, the observed number of surviving organisms over time at the different exposure concentration is fully described by the following stochastic part:
+The scaled damage represents the internal damage state of an organism after taking into account the exposure concentration, the uptake rate, the excretion rate, and any possible damage recovery. It is expressed in units of the external exposure concentration. In combination with the IT or SD hypothesis for the mechanisms of death, it provides two TKTD models for being used in Tier-1 ERA: the GUTS-RED-IT and the GUTS-RED-SD \citep{efsa2018}.
+The two sets of equations in table \ref{tab:guts}, corresponding to  the GUTS-RED-IT and GUTS-RED-SD models, share the same equation for the damage dynamics:
+
+\begin{equation}
+    \frac{dD(t)}{dt} = k_D \left(C(t) - D(t)\right)
+\end{equation}
+%
+$D(t)$ stands for scaled damage, $C(t)$ for the exposure concentration which may vary over time, and $k_D$ for the dominant rate constant (expressed per time unit) that is estimated directly from the raw observed survival data. The two different toxicodynamic approaches are given in Table 1.
+
+Together with the equations in Table \ref{tab:guts}, which represent the deterministic part of the model, the observed number of surviving organisms over time at different exposure concentrations is fully described by the stochastic part:
 
 \begin{equation}
     Y_{(C, t)} \sim \mathcal{B}\left(p_{(C,t)}, Y_{(C, t-1)}\right)
 \end{equation}
 
-\noindent where $Y_{(C, t)}$ stands for the observed number of survivors at exposure concentration $C$ and time $t$, and $p_{(C,t)}$ for the probability to survive at concentration $C$
+\noindent where $Y_{(C, t)}$ stands for the observed number of survivors at exposure concentration $C$ and time $t$, and $p_{(C,t)}$ for the probability of survival at concentration $C$
 between times $t-1$ and $t$ for organisms which were still alive at $t-1$. The expression of $p_{(C,t)}$ is directly derived from the equations in Table \ref{tab:guts} as:
 
 \begin{equation}
@@ -173,35 +187,54 @@ between times $t-1$ and $t$ for organisms which were still alive at $t-1$. The e
 
 The origin of the GUTS framework lies in the analysis of survival data, although the concept can be extended to other binary endpoints, such as immobility \citep{goussenguts}. In this case, the possibility of re-mobilization has to be considered.
 
-GUTS is a mechanistic and dynamic model, and hence requires a fit-for-purpose model calibration. 
-A detailed description of the model structure is given by \cite{jager2011}, and routines for doing so are for example provided by the R-package \texttt{morse} \citep{baudrot2021morse} or the OpenGUTS software. 
+\subsection{Calibration approaches}
+
+GUTS is a dynamic model that requires a suitable model calibration approach. 
+Routines for performing such calibrations are, for example, provided by the R-package \texttt{morse} \citep{baudrot2021morse}, the Python package mempyGUTS (https://gitlab.uni-osnabrueck.de/memuos/mempyguts) and the OpenGUTS software (https://openguts.info). 
+Approaches for calibrating GUTS models can be based on frequentist optimization (e.g. in OpenGUTS) or Bayesian inference (e.g. in morse and mempyGUTS). Frequentist optimization of GUTS models is typically based on a minimization of the negative multinomial log-likelihood, and it is therefore expected that it yields the same point estimates as Bayesian inference. The advantage of a Bayesian approach then lies in the straightforward quantification of uncertainty and the possibility to formally incorporate prior information into the analysis. \\
+A further choice to make in the calibration of GUTS models is whether to estimate all parameters simultaneously or to estimate the background mortality $h_b$ separately, using only the control data. 
+The advantage of simultaneous estimation of all parameters is that a possible correlation between $h_b$ and other parameters is taken into account, which possibly leads to higher precision in the estimates (Plantade et al., 2023). A potential disadvantage of this approach is that the estimated parameters might imply that toxicity at low test concentrations is explained by background mortality. While this can be avoided through a specific prior for $h_b$ and fine-tuning of sampling algorithms, a straightforward way to circumvent the problem is to estimate $h_b$ separately and fix it during estimation of the remaining parameters.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{GUTS in Action at Tier-1 of ERA}
-\textit{\small This section is based on selected case studies illustrating GUTS application in Tier-1 assessment.}\newline
 
-\textcolor{red}{AF:  I think we could add first some examples where we illustrate the differences between classical DR models and GUTS by direct comparison as far as possible, and second to extend the list by things that can be done using GUTS but not (so easy) with DR-derived}
+\subsection{Using GUTS to derive summary statistics for lethal standard toxicity data}
 
-\subsection{A comprehensive use of standard data gives more precise effect concentrations}
-In practice, the GUTS-RED framework provides a comprehensive use of all available data from standard toxicity tests (Figure \ref{fig:guts-fit}). Experimental designs for the collection of standard toxicity test data typically involve a range of exposure concentrations to be tested, usually at least five levels and a control. Organisms are monitored for a specified period of exposure and mortality or immobility are recorded at regular time points. Organisms may be grouped and each experimental condition replicated to ensure reproducibility. Unlike a classical dose-response analysis, which uses only data at a target time point, the GUTS framework uses all data over time and at all exposure concentrations.
+The design of standard toxicity tests typically foresees that mortality or immobility is observed over concentrations as well as over time, meaning that time-resolved survival data are often available, but not used. 
+This reflects the desire to arrive at a single summary statistic that concisely describes the test result and can be plugged into a simplified risk assessment workflow. 
+At the same time, toxicologists want to analyse data in detail and understand mechanisms.
+GUTS can fulfil both of these wishes: Any summary statistic of binary toxicity data that can be derived by means of dose-response analysis can also be derived from GUTS.  
+Simultaneously, the use of the GUTS framework can obtain a set of parameters that can provide more information about the toxicodynamics than the only delivery of toxicity point estimates.
+For the incorporation of GUTS into Tier-1 risk assessment, we therefore propose to fit the simplest model (GUTS-RED) to standard, time-resolved binary toxicity data and to use the parameters to deliver the required summary statistic (e.g. LC10 at target time). This step, that is the delivery of any required summary statistic, is already built into the mentioned software implementations.
+
+
+\subsection{A comprehensive use of standard data gives more precise toxicity thresholds}
+
+A calibrated GUTS model aims to provide a coherent description of the time course of all treatments, including the constraints inherent to survival data (e.g, survival probability cannot increase over time). Since this is achieved by estimating a total of four parameters \textit{for all time points}, compared to the two or three parameters of most dose-response analyses \textit{per time point}, the ratio between the number of observations and the numbers of estimated parameters is overall increased. 
+In practice, the GUTS-RED framework provides a comprehensive use of all available data from standard toxicity tests (Figure \ref{fig:guts-fit}). 
+
+%Experimental designs for the collection of standard toxicity test data typically involve a range of exposure %concentrations to be tested, usually at least five levels and a control. Organisms are monitored for a specified %period of exposure and mortality or immobility are recorded at regular time points. 
+
+%Organisms may be grouped and each experimental condition replicated to ensure reproducibility. 
 
 
 
-\begin{figure}[H]
+\begin{figure}
     \centering
     \includegraphics[width=\linewidth]{Fig/Plantade-TOX05-SPE19.txt-fitSD.png}
-    \caption{Example of a GUTS-RED-SD model fitted to a standard dataset. Survival probability is plotted over time at different exposure concentrations. In addition to the raw data (black dots and binomial confidence intervals), the median fitted curve (orange solid line) and the 95\% uncertainty band (grey area) are shown.}
+    \caption{Example of a GUTS-RED-SD model fitted to a standard dataset. Survival probability is plotted over time at different exposure concentrations. In addition to the raw data (black dots and binomial confidence intervals), the median fitted curve (orange solid line) and the 95\% uncertainty band (grey area) are shown.
+    Data is for \textit{Daphnia magana} and Potassium dichromate and taken from Plantade et al. (2023) (originally published by \cite{bedaux1994}).
+    }
     \label{fig:guts-fit}
 \end{figure}
 
+To demonstrate the application of GUTS to standard toxicity data, we fitted GUTS-RED models to a total of 60 datasets. For each dataset, we fitted both the GUTS-RED-SD and GUTS-RED-IT models. From the fitted GUTS models, we derived $LC_{10}$, $LC_{20}$ and $LC_{50}$ estimates for the last observed time-point in the experiment, referred to as GUTS-derived $LC_x$ estimates. Corresponding $LC_x$ estimates were derived from the data by fitting a log-logistic dose-response curve, referred to as DR-derive $LC_x$ estimates. 
+Model fitting was performed using the routines provided by the R package \texttt{morse} \citep{baudrot2021morse}.
+
+Comparison of the median $LC_x$ estimates and their coefficient of variation for the 60 datasets illustrate results when using GUTS versus a traditional concentration-response curve at the latest measured time point (Figure \ref{fig:lcx_overview}). It is clear from the results, specifically from the comparison of the coefficients of determination between the GUTS-RED and DR models that, particularly for low $LC_x$ estimates the GUTS-derived toxicity thresholds are more precise, highlighting the integrative power and versatility of GUTS over classical approaches.
 
 
-To demonstrate the application of GUTS to standard toxicity data, we fitted GUTS-RED models to a total of 60 datasets. For each dataset, we fitted both GUTS-RED-SD and GUTS-RED-IT models. From the fitted GUTS models, we derived $LC_{10}$, $LC_{20}$ and $LC_{50}$ estimates for the last observed time-point in the experiment, referred to as GUTS-derived $LC_x$ estimates. Corresponding $LC_x$ estimates were derived from the data by fitting a log-logistic dose-response curve, referred to as DR-derive $LC_x$ estimates. 
-Model fitting was performed using the routines provided by the R package \texttt{morse} \cite{baudrot2021morse}.
-
-Figure \ref{fig:lcx_overview} below show the comparison of the median $LC_x$ estimates and their coefficient of variation for the 60 datasets when fitted using GUTS versus using a traditional concentration-response curve at the latest time point measured. It is clear from the figure that, particularly for the low $LC_x$ estimates, the GUTS derived parameters are more precise, thus highlighting the integrative power and the versatility of GUTS over classical approaches.
-
-\begin{figure}[H]
+\begin{figure}
     \centering
     \begin{minipage}{0.45\textwidth}
         \centering
@@ -219,33 +252,72 @@ Figure \ref{fig:lcx_overview} below show the comparison of the median $LC_x$ est
     \label{fig:lcx_overview}
 \end{figure}
 
-\textcolor{red}{NC: I do not understand the purpose of the case below}
+%\textcolor{red}{NC: I do not understand the purpose of the case below}
 
-From the 60 datasets, we extracted three example cases: One where the derived $LC_{10}$ estimates were nearly identical, and one where the GUTS-SD- and GUTS-IT-derived $LC_{10}$ estimates showed particularly high deviation from the DR-derived $LC_{10}$, respectively. 
+%From the 60 datasets, we extracted three example cases: One where the derived $LC_{10}$ estimates were nearly identical, and one where the GUTS-SD- and GUTS-IT-derived $LC_{10}$ estimates showed particularly high deviation from the DR-derived $LC_{10}$, respectively. 
 
-\subsection{Using time variable exposures}
+\subsection{Using GUTS to estimate toxicity thresholds for time variable exposure}
 
-\textcolor{red}{NC: We have a dataset on the effect of pyrethroids, which have a half-life of 4-5 hours, and 10 arthropod species. It is fitted with GUTS-RED-SD and IT, but not compared to DR-fits using nominal concentrations, measured start concentrations or time weighted averages, which could also be done. This would show that using the exposure profile likely would result in lower LC-estimates because of the fast pyrethroid dissipation rates that LC-estimates based on start concentrations and maybe not even time weighted averages https://dx.doi.org/10.1021/acs.est.0c00189 . I can attach the paper and SI. I think we did the comparison in another paper on corophium: doi: 10.1002/etc.5894 . We could and should probably also include that pulse-data can be fitted - I do not think pulse data are required in regulation, so maybe not here, but in the mixed benefit section 3.5? If it need mention?}
+Test results for chemicals with a short half-life that are already in laboratory experimental test systems can be evaluated using dynamic models such as GUTS or GUTS-RED with more meaningful and realistic results than statistical approaches. This is illustrated by a case study, in which the toxicity observations for a set of eight aquatic macroinvertebrate species exposed to the insecticide cypermethrin were reanalyzed \citep{Dalhoff2020}. In these experiments, survival was observed daily. However, due to a very short half-life of 4–5 hours of cypermethrin in the test system, exposure concentrations were monitored ten times during the first 24 hours. After 24 hours, all organisms that had been tested were transferred to  clean medium.
 
-\subsection{Enhancing the use of data by fitting multiple datasets together}
-See Singer et al. (https://doi.org/10.1016/j.scitotenv.2022.159266 ). Also refer to hierarchical modelling
+We fitted the GUTS-RED-SD model to the observed survival using the openGUTS software, deriving $LC_{10}$ and $LC_{50}$ values for one, two, three, and four days from the calibrated models. Due to the nature of the data, in the sense of exposure ending after one day and effects on survival being observed still after exposure stopped, the GUTS-RED-IT model was not suitable to describe observed survival over time. Calibration of GUTS-RED-SD was performed twice per species: once using the measured concentrations with quickly declining concentrations; and once using the nominal concentrations constantly for the first day. 
 
-\textcolor{blue}{SCH: The paper from Singer et al. fits several data sets but for different species assuming that some parameters can be shared by species (referred to as hierarchical modelling). For me this is already an advanced use of the GUTS model.}
+The results show that for the eight species analyzed, $LC_{10}$ and $LC_{50}$ values from using time-resolved information were consistently lower compared to the corresponding $LC_{X}$ values under assumed constant exposure at day 1 (table \ref{tab:LCX}). This demonstrates the increased precision of estimating toxicity thresholds by using GUTS for quickly disappearing chemicals. The case of cypermethrin is possibly an extreme case, but there are many compounds that are not stable during a typical four-day acute toxicity test.  Without using a dynamic evaluation model like GUTS, usually nominal or time-weighted average concentrations are used with dose-response modelling, leading to less precise and less protective thresholds.
 
-\textcolor{blue}{SCH: For a regulatory purpose, the idea behind this section is different : showing that having several data set for \textbf{a same species-compound} combination improves the quality of the fit (more date than with one data set). This can be don usgin data sets \texttt{Plantade-TOX01-SPE19-20-1.txt} and \texttt{Plantade-TOX01-SPE19-20-2.txt}.}
+
+\begin{table}[!ht]
+    \centering
+    \begin{tabular}{|l|c|c|c|c|c|}
+    \hline
+        \textbf{} & \textbf{} & \textbf{LC50 (µg/L)} & \textbf{} & \textbf{LC50 (µg/L)} & \textbf{} \\ \hline
+        \textbf{} & Time [d] & time-resolved & static & time-resolved & static \\ \hline
+        \textbf{\textit{A.aquaticus}} & 1 & 0.060 & 0.158 & 0.030 & 0.084 \\ \hline
+        \textbf{} & 2 & 0.023 & 0.063 & 0.014 & 0.040 \\ \hline
+        \textbf{} & 3 & 0.014 & 0.039 & 0.009 & 0.027 \\ \hline
+        \textbf{} & 4 & 0.010 & 0.029 & 0.007 & 0.021 \\ \hline
+        \textbf{\textit{C.riparius}} & 1 & 2.540 & 7.006 & 0.387 & 1.067 \\ \hline
+        \textbf{} & 2 & 0.636 & 1.753 & 0.097 & 0.268 \\ \hline
+        \textbf{} & 3 & 0.283 & 0.780 & 0.043 & 0.119 \\ \hline
+        \textbf{} & 4 & 0.159 & 0.439 & 0.024 & 0.067 \\ \hline
+        \textbf{\textit{D.magna}} & 1 & 4.954 & 13.290 & 0.754 & 2.020 \\ \hline
+        \textbf{} & 2 & 1.240 & 3.367 & 0.189 & 0.512 \\ \hline
+        \textbf{} & 3 & 0.551 & 1.517 & 0.084 & 0.231 \\ \hline
+        \textbf{} & 4 & 0.310 & 0.865 & 0.047 & 0.132 \\ \hline
+        \textbf{\textit{E.danica}} & 1 & 0.296 & 0.756 & 0.045 & 0.115 \\ \hline
+        \textbf{} & 2 & 0.088 & 0.230 & 0.013 & 0.035 \\ \hline
+        \textbf{} & 3 & 0.046 & 0.122 & 0.007 & 0.019 \\ \hline
+        \textbf{} & 4 & 0.029 & 0.080 & 0.004 & 0.012 \\ \hline
+        \textbf{\textit{G.pulex}} & 1 & 0.041 & 0.113 & 0.022 & 0.059 \\ \hline
+        \textbf{} & 2 & 0.029 & 0.081 & 0.020 & 0.054 \\ \hline
+        \textbf{} & 3 & 0.025 & 0.070 & 0.020 & 0.052 \\ \hline
+        \textbf{} & 4 & 0.023 & 0.065 & 0.019 & 0.051 \\ \hline
+        \textbf{\textit{H.pellucidula}} & 1 & 0.048 & 0.125 & 0.024 & 0.069 \\ \hline
+        \textbf{} & 2 & 0.028 & 0.088 & 0.018 & 0.062 \\ \hline
+        \textbf{} & 3 & 0.023 & 0.077 & 0.016 & 0.060 \\ \hline
+        \textbf{} & 4 & 0.020 & 0.072 & 0.016 & 0.059 \\ \hline
+        \textbf{\textit{H.sulphurea}} & 1 & 0.049 & 0.128 & 0.025 & 0.071 \\ \hline
+        \textbf{} & 2 & 0.029 & 0.091 & 0.019 & 0.065 \\ \hline
+        \textbf{} & 3 & 0.024 & 0.080 & 0.018 & 0.063 \\ \hline
+        \textbf{} & 4 & 0.021 & 0.075 & 0.017 & 0.062 \\ \hline
+        \textbf{\textit{R.baltica}} & 1 & 18.450 & 54.790 & 2.804 & 8.329 \\ \hline
+        \textbf{} & 2 & 5.183 & 15.530 & 0.788 & 2.361 \\ \hline
+        \textbf{} & 3 & 2.570 & 7.759 & 0.391 & 1.179 \\ \hline
+         \textbf{} & 4 & 1.601 & 4.867 & 0.243 & 0.740 \\ \hline
+       \end{tabular}
+    \caption{$LC_{50}$ and $LC_{10}$ values (µg/L) for exposure durations of one, two, three, and four days. The GUTS-RED-SD model was fitted twice per species to the observed survival using the openGUTS software, once using measured concentrations with quickly declining concentrations (column \textbf{'time-resolved'}; and once using the nominal concentrations constantly for the first day (column \textbf{'static'}).}
+    \label{tab:LCX}
+\end{table}
 
 \subsection{GUTS for the calculation of margins of safety in Tier-1 ERA}
-Point estimates of toxicity thresholds, such as $LC_x$ estimates, are typically divided by a safety or assessment factor in risk assessment to give the regulatory acceptable concentration (RAC). The RAC is then divided by a measure of exposure to give the toxicity exposure ratio (TER). As long as the TER is greater than 1, it can be concluded that there is formally no risk associated with the use of pesticides. The rationale behind these calculation procedures was followed for decades in the regulatory ERA. With the advent of mechanistic effect modelling (MEM), the paradigm of static TER values is being challenged by modern, dynamic ways of assessing pesticide risk. At the heart of this new paradigm is the fact that a MEM makes it possible not only to investigate whether there is an undesirable risk associated with a pesticide use, but also to answer the question of how far an exposure is from causing an undesirable effect. In particular, because MEM can handle dynamic exposure concentrations as input data, the distance to effect can be answered not only for a point estimate of exposure, but for whole exposure time series. This concept of distance to an effect level is known as a “margin of safety” \citep{ashauer2013}.\newline
+Point estimates of toxicity thresholds, such as $LC_x$ estimates, are typically divided by a safety or assessment factor in risk assessment to give the regulatory acceptable concentration (RAC). The RAC is then divided by a measure of exposure to give the toxicity exposure ratio (TER). As long as the TER is greater than 1, it can be concluded that formally there is no risk associated with the use of pesticides. The rationale behind these calculation procedures was followed for decades in the regulatory ERA. With the advent of mechanistic effect modelling (MEM), the paradigm of static TER values is being challenged by modern, dynamic ways of assessing pesticide risk. At the heart of this new paradigm is the fact that MEMs allow not only investigating whether there is an undesirable risk associated with a pesticide use but also to answer the question of how far an exposure is from causing an undesirable effect. In particular, because MEMs can handle dynamic exposure concentrations as input data, the distance to effect can be answered not only for a point estimate of exposure, but for whole exposure time series. This concept of distance to an effect level is known as a “margin of safety” \citep{ashauer2013}.\newline
 
-The idea of margins of safety has been taken up in the EFSA scientific opinion on TKTD models \citep{efsa2018} in the form of the $x\%$ “lethal profile” ($LP_x$), namely a multiplication factor that quantifies the distance of an exposure profile from causing a certain effect (e.g. 50 \%). Technically, $LP_x$ estimates are calculated by multiplying exposure time series by the factor that causes the $x\%$ effect at the end of the exposure period. The calculation of $LP_x$ estimates can be seamlessly linked to current risk assessment guidance as illustrated by \cite{brock2020}. The concept of $LP_x$ is a real paradigm shift in regulatory ERA, because it approaches the question of the distance from effects by exploiting the ability of MEM to extrapolate to untested exposure profiles and levels, rather than applying a rough safety factor and assessing whether or not a possible risk is indicated. However, beyond its usefulness in regulatory ERA, the concept of $LP_x$ estimates provides an opportunity to evaluate monitoring data in a more meaningful way. Typically, monitoring of pesticides in aquatic systems results in single concentration detections, with periods of no measurement or no detection in between. Using classical dose-response models,  it is not possible to calculate the risk associated with the totality of concentrations detected in time series. The use of GUTS, on the other hand, makes it possible to assess the possible effect of such measured concentration time series and also the distance from a given effect. Examples of such use of GUTS and the $LP_x$ concept can be found in the literature \citep{ashauer2013,arlos2020}.\newline  
+The idea of margins of safety has been taken up in the EFSA scientific opinion on TKTD models \citep{efsa2018} in the form of the $x\%$ 'lethal profile' ($LP_x$), namely a multiplication factor that quantifies the distance between an exposure profile and causing a certain effect (e.g. 50 \%). Technically, the $LP_x$ estimates are calculated by multiplying the exposure time series by the factor that causes the $x\%$ effect at the end of the exposure period. The calculation of $LP_x$ estimates can be seamlessly linked to current risk assessment guidance as illustrated by \cite{brock2020}. The concept of $LP_x$ is a real paradigm shift in regulatory ERA, because it approaches the question of the distance from effects by exploiting the ability of MEMs to extrapolate to untested exposure profiles and levels, rather than applying a rough safety factor and assessing whether or not a possible risk is indicated. However, beyond its usefulness in regulatory ERA, the concept of $LP_x$ estimates provides an opportunity to evaluate monitoring data in a more meaningful way. Typically, monitoring of pesticides in aquatic systems results in single concentration detections, with periods of no measurement or no detection in between. Using classical dose-response models,  it is not possible to calculate the risk associated with the totality of concentrations detected in time series. The use of GUTS, on the other hand, makes it possible to assess the possible effect of such measured concentration time series and also the distance from a given effect. Examples of such use of GUTS and the $LP_x$ concept can be found in the literature \citep{ashauer2013,arlos2020}.\newline  
 
-\textcolor{red}{Show example figure from Brock et al and/or Arlos?
---> SCH: I would say no}
 
-\subsection{Other advantages of GUTS}
+\section{Other advantages of GUTS}
 
-\subsubsection{Generic calculation of lethal concentrations}
-Thanks to the time-dependence of the survival probability, as expressed with the GUTS framework, the calculation of lethal concentrations, $LC(x,t)$, is possible for any $x$ percentage and at any time $t$ of interest \citep{baudrot2019}. As a consequence, an $LC(x,t)$ can be estimated even at a time for which there is no observation. In addition, \cite{baudrot2019} showed that the incipient $LC_x$ (namely, the asymptotic $LC_x$ value when the exposure duration tends to infinity) converges against parameter $m$ of the GUTS-RED-IT when $x=50\%$ and to parameter $z$ of the GUTS-RED-SD (Figure \ref{fig:LCxt}). This also demonstrates that the theoretical incipient $LC_x$ may not always be biologically relevant, as the time to reach the incipient $LC_x$ can be more than the time-span of the test organism.
+\subsection{Derivation of incipient toxicity thresholds}
+Due to the time dependence of the survival probability, as expressed with the GUTS framework, the calculation of lethal concentrations, $LC(x,t)$, is possible for any percentage $x$ and at any time $t$ of interest \citep{baudrot2019}. As a consequence, an $LC(x,t)$ can be estimated even at a time for which there is no observation. In addition, \cite{baudrot2019} showed that the incipient $LC_x$ (namely, the asymptotic $LC_x$ value when the exposure duration tends to infinity) converges against the median of the threshold distribution (parameter $m$ of the GUTS-RED-ITO or to the threshold (parameter $z$ of the GUTS-RED-SD) when $x=50\%$  (Figure \ref{fig:LCxt}).  Extrapolation in time implies that the theoretical incipient $LC_x$ may not always be biologically relevant, as the time to reach the incipient $LC_x$ can be more than the life span of the test organism. Nevertheless, this concept allows to determine a theoretically safe concentration to which an organism can be exposed during the whole lifespan without having an effect on survival.  It  was previously suggested in the literature \citep{Baas2015} and is known as \textit{No Effect Concentration} (NEC).
 
 \begin{figure}[H]
     \centering
@@ -257,152 +329,54 @@ Thanks to the time-dependence of the survival probability, as expressed with the
     \label{fig:LCxt}
 \end{figure}
 
-\subsubsection{Implementation of mixture effect approaches}
-In recent papers, Bart et al. presented significant advancements in the application of the GUTS framework for assessing the toxicity of chemical mixtures over time. They introduced two models: the GUTS-RED damage addition (DA) model for chemicals with the same mode of action and the GUTS-RED independent action (IA) model for chemicals with different modes of action \citep{bart2021}. Their study highlighted the predictive power of these models using experimental data from \textit{Enchytraeus crypticus}, \textit{Daphnia magna}, and \textit{Apis mellifera}, showing that the models can accurately predict mixture effects and identify interactions such as synergism or antagonism. Then, they introduced a mechanistic interaction module to detect which chemical is responsible for the interaction and whether the interaction is synergistic or antagonistic \citep{bart022}. Both papers highlight the importance of considering the time dimension in mixture toxicity assessments and provide valuable tools for environmental risk assessment by offering a more mechanistic and predictive approach to understanding mixture toxicity.
+\subsection{Implementation of mixture effect approaches}
+In recent papers, significant advances have been made in the application of the GUTS framework to assess the toxicity of chemical mixtures over time. Specifically, two models were introduced: the GUTS-RED damage addition (DA) model for chemicals with the same mode of action and the GUTS-RED independent action (IA) model for chemicals with different modes of action \citep{bart2021}. This  0study highlighted the predictive power of these models using experimental data from \textit{Enchytraeus crypticus}, \textit{Daphnia magna}, and \textit{Apis mellifera}, showing that the models can accurately predict mixture effects and identify interactions such as synergism or antagonism. Then, they introduced a mechanistic interaction module to detect which chemical is responsible for the interaction and whether the interaction is synergistic or antagonistic \citep{bart022}. Both articles highlight the importance of considering the time dimension in mixture toxicity assessments and provide valuable tools for environmental risk assessment by offering a more mechanistic and predictive approach to understanding mixture toxicity.
 
-\subsubsection{Incorporating temperature effects into effect assessment}
+\subsection{Incorporating temperature effects into effect assessment}
 
-Mangold et al. demonstrated the necessity of incorporating temperature corrections within TKTD models to achieve more precise and protective risk assessments, particularly within the context of climate change and fluctuating thermal conditions \citep{mangold2022,mangold2023,mangold2024}. In particular, emphasis was placed on the necessity of incorporating temperature as an explicit variable within GUTS, with a view to enhancing predictions of chemical toxicity, particularly with regard to insecticides such as imidacloprid and flupyradifurone in \textit{Gammarus pulex}. The integration of the Arrhenius equation in GUTS allowed to illustrate that temperature exerted a considerable influence on both the TK and TD processes, thereby enhancing the model's accuracy.
+Mangold et al. demonstrated the possibility of incorporating temperature corrections within TKTD models to achieve more precise and protective risk assessments, particularly in the context of climate change and fluctuating thermal conditions \citep{mangold2022,mangold2023,mangold2024}. In particular, emphasis was placed on the incorporation of temperature as an explicit variable within GUTS, with the aim of enhancing predictions of chemical toxicity, particularly with regard to insecticides such as imidacloprid and flupyradifurone in \textit{Gammarus pulex}. The integration of the Arrhenius equation in GUTS allows to illustrate that temperature exerted a considerable influence on both the TK and TD processes, thereby enhancing the model's accuracy.
 
-\subsubsection{Prolonging predictions beyond tested exposures}
-\textcolor{red}{Andreas}
+%\subsection{Prolonging predictions beyond tested exposures}
+%\textcolor{red}{Andreas}
 
 
-\subsubsection{Assessing time-reinforced toxicity} 
-A specific aspect of prolongation of exposure is related to the observation that the potency of some chemicals increases more than proportionally with exposure time. Such chemical behaviour can be considered a violation of Haber's rule, i.e. that the product of the exposure concentration and time to death is constant, and is referred to as “time-reinforced toxicity” (TRT) in the recently updated EFSA guidance on bee risk assessment \citep{adriaanse2023}. The bee guidance document notes that TRT can be tested by extended experiments or by using calibrated GUTS models, which are essentially used to predict honeybee survival for an extended exposure period of 27 days, based on GUTS calibration to a standard 10-day chronic toxicity test. Comparison of such predictions with long-term experimental observations has shown reasonable agreement between GUTS-based model predictions and observed data, demonstrating that by calibrating GUTS to 10-day experimental observations, the model can 'learn' the evolution of toxicity over time and predict time-amplified toxicity. 
+\subsection{Assessing time-reinforced toxicity} 
+A specific aspect of prolongation of exposure is related to the observation that the potency of some chemicals increases more than proportionally with exposure time. This chemical behavior can be considered a violation of the empirical Haber rule, which states that the product of the exposure concentration and the time to death are constant, and is referred to as 'time-reinforced toxicity' (TRT) in the recently updated EFSA guidance on bee risk assessment \citep{adriaanse2023}. The bee guidance document notes that TRT can be tested by extended experiments or by using calibrated GUTS models, which are essentially used to predict honeybee survival for an extended exposure period of 27 days, based on GUTS calibration to a standard 10-day chronic toxicity test. Comparison of such predictions with long-term experimental observations has shown reasonable agreement between GUTS-based model predictions and observed data, demonstrating that by calibrating GUTS to 10-day experimental observations, the model can 'learn' the evolution of toxicity over time and predict time-amplified toxicity. 
 
 \begin{figure}
     \includegraphics[width=\textwidth]{Fig/trt_example_fipronil.png}
     \caption{
     Example of time-reinforced toxicity in a GUTS model. Simulations were performed in Julia and the TKTDsimulations.jl package. LC50-values were estimated from GUTS parameters using Nelder-Mead.
-    Simulated GUTS parameters are based on Fipronil toxicity in {\color{red} species (Andreas?)}.
+    Simulated GUTS parameters are based on Fipronil toxicity data from \textit{Apis mellifera }\citep{Holder2018} .
     }
 \end{figure}
 
+\subsection{Use in regulatory ERA for terrestrial species}
 
-%\subsection{Example 1: Nearly identical LC10 estimates}
-%%
-%Particularly high agreement between GUTS- and DR-derived LC10 estimates was found for a %dataset on effects of Citalopram in \textit{Nicrota spinipes}
-%(\cite{koch2021making}). \\
-%An advantage of GUTS in this case is that the entire time-resolved dataset has %influenced the derivation of the concentration-response at the final time-point. Since %the example dataset is a pretest, this includes only one additional time point. %Nevertheless, this time point holds valuable information for the analysis of lethal %effects (Figure \ref{fig:ex01} A).
-%The concentration-response fits \textbf{B} show that the credible intervals are much %narrower for the GUTs-based concentration-response curve than for the DR-based curve %(Figure \ref{fig:ex01} B). 
-%This is confirmed by the 95\% credible interval being about three times higher for the %DR-derived LC10 compared to the  GUTS-derived LC10 (6.54 for DR compared to 2.19 for %GUTS).\\ 
-%Thus, this is an example for both methods providing similar conclusions, but the GUTS %method doing so with higher precision by incorporating all data.
-
-
-%\begin{figure}[H]
-%    {\large\textbf{A}}\\ 
-%    \includegraphics[width=.66\textwidth]{Fig/ex1_time_series.png} \\
-%    {\large\textbf{B}}\\
-%    \includegraphics[width=.66\textwidth]{Fig/ex1_concentration_response_2.png}
-    %\caption{%
-    %GUTS-SD fit to Citalopram effects in \textit{Nicrota spinipes} (Koch \& %De %Schamphelaere, 2021, \textit{pretest}). \\ 
-    %This example was selected as a case where the GUTS-based LC10 estimate %was very %close to the DR-based estimate. 
-    %\textbf{A}: Raw time-series data and GUTS-SD fit with 95\% credible %interval. 
-    %\textbf{B}: Concentration-response at the end of the experiment based on %DR and SD %methods, respectively.}
-    %\label{fig:ex01}
-%\end{figure}
-
-%\subsection{Example 2: High deviation between GUTS-SD and DR}
-%
-%For the second example, DR-based and GUTS-based LC10s were particularly different from %each other concerns toxicity of Chlorpyrifos to the lepidopteran \textit{Paraponyx %strationata}. 
-%
-%\begin{figure}[H]
-%    {\large\textbf{A}}\\ 
-%    \includegraphics[width=.85\textwidth]{Fig/ex2_time_series.png} \\
-%    {\large\textbf{B}}\\
-%    \includegraphics[width=.66\textwidth]{Fig/ex2_concentration_response_2.png}
-%    \caption{%
-%    GUTS-SD fit to Chlorpyrifos effects in \textit{Parapoynx stratiotata} (Plantade et %al., 2023). \\ 
-%    This example was selected as a case where a particularly large difference between %the GUTS-SD-based LC10 estimate was and the DR-based estimate was detected. 
-%    \textbf{A}: Raw time-series data and GUTS-SD fit with 95\% credible interval. 
-%    \textbf{B}: Concentration-response at the end of the experiment based on DR and SD %methods, respectively.}
-%    \label{fig:ex02}
-%\end{figure}
-
-%\subsection{Example 3: High deviation between GUTS-IT and DR}
-
-\begin{figure}[H]
-    {\large\textbf{A}}\\ 
-    \includegraphics[width=.85\textwidth]{Fig/ex3_time_series.png} \\
-    {\large\textbf{B}}\\
-    \includegraphics[width=.66\textwidth]{Fig/ex3_concentration_response_2.png}
-    \caption{%
-    GUTS-SD fit to Ivermetcine effects in \textit{Daphnia magna} (Plantade et al., 2023). \\ 
-    This example was selected as a case where a particularly large difference between the GUTS-IT-based LC10 estimate and the DR-based estimate was detected. 
-    \textbf{A}: Raw time-series data and GUTS-SD fit with 95\% credible interval. 
-    \textbf{B}: Concentration-response at the end of the experiment based on DR and SD methods, respectively.}
-    \label{fig:ex03}
-\end{figure}
-
-%\subsection{}
-
-%\begin{enumerate}
-    %\item Exemplify the impact of using measured concentrations instead of average or nominal concentrations (which dataset to use?)
-    %\item Use of measured time-variable concentration. When GUTS adds value beyond time-weighted averages (TWA). AF: Here 2 possibilities: 1st: comparison between statistical and GUTS-derived LCx estimates. Statistical using the establihsed methods as given in OECD 54. (Someone would need to do that, I am not familiar with the evaluation according to OECD54) AF: check for standrad lab toxicitz data set with fast disappearing substance  2nd: Point out the opportunity to evaluate time-"discrete" concentration measurements e.g. resulting form monitoring by using GUTS, can't be done for more than one time point using DR. 
-    %\item etc.
-%\end{enumerate}
+GUTS models have so far been primarily developed and applied to aquatic species \citep{brock2020,Focks2018,Gergs2015,Nyman2012} that are exposed via their surrounding medium or a constantly contaminated food source \citep{JagerGUTSbook2018}. For the application of GUTS models in a terrestrial above-ground context, mechanistic models that describe uptake in  a simplistic way are no longer sufficient, because exposure to chemicals for terrestrial arthropods is event-driven and can result from overspray, feeding, or contact with contaminated surfaces. Consequently, toxicity experiments for terrestrial species rely on route-specific tests (oral, topical, contact) using different exposure units, which makes it challenging to integrate results from different routes of exposure into one survival model. In addition, variations in uptake routes also mean that concentrations required to cause a specific effect can differ more between chemicals in terrestrial compared to aquatic ecosystems. Recently, Bürger and Focks introduced an improved GUTS model designed to be applicable to a wider range of aboveground arthropods \citep{Buerger2025a}. It is based on a generalized approach that relates event-based exposure to survival effects without requiring detailed physiological knowledge. The proposed 'BufferGUTS' model introduces an intermediate 'buffer' that represents residues in the exoskeleton or in the gut, depending on the exposure route. An updated description of bufferGUTS has been developed that integrates multiple exposure routes within a unified framework (Bürger et al., accepted). The 'multi-bufferGUTS' model can be applied to common current (laboratory) datasets for terrestrial arthropods that test different uptake routes, for example, topical application and oral uptake, into one survival model. It has been successfully tested with data comprising three different uptake routes for the honeybee \textit{Apis mellifera}. The use of these advanced GUTS approaches will help in the future in the terrestrial regulatory ERA to evaluate toxicity tests, providing the same advantages like for aquatic systems. In addition, these models can help to integrate the results from different test systems and to unify units into one systematic approach.   
 
 \section{Conclusion}
 \subsection{Summary of key benefits}
-The integration of the General Unified Threshold of Survival (GUTS) model into Tier 1 Ecological Risk Assessment (ERA) represents a significant advance in the accuracy, efficiency and ethical compliance of environmental risk assessments. GUTS addresses the limitations of traditional dose-response models by incorporating the time-dependent nature of toxicity, thereby providing more accurate and informative toxicity estimates. This framework allows comprehensive use of all available data from standard toxicity tests, incorporates measured or predicted time-varying concentrations, and facilitates the simultaneous fitting of multiple data sets. In doing so, GUTS improves the robustness of parameter estimates and is consistent with ethical imperatives such as the 3Rs (Replacement, Reduction and Refinement). In addition, GUTS can assess risks from complex monitoring data or simulated time-varying exposures, providing quantitative margins of safety and informing risk assessment through long-term no-effect thresholds. The model's ability to predict effects under prolonged exposures and to incorporate the common mixture concepts of Concentration Addition and Independent Action further underlines its transformative potential in modern ERA workflows.
+The integration of the General Unified Threshold of Survival modelling framework into the lower-tier regulatory environmental risk assessment would represent a significant advance in the accuracy, efficiency, and ethical compliance of environmental risk assessments. GUTS addresses the limitations of traditional dose-response models by incorporating the time-dependent nature of toxicity, providing more accurate and informative toxicity estimates. Models of the GUTS framework allow the comprehensive use of all available data from standard toxicity tests, can incorporate measured or predicted time-varying concentrations, and can be applied to results from aquatic and terrestrial test systems. In doing so, GUTS improves the robustness of parameter estimates and is consistent with ethical imperatives such as the 3Rs (Replacement, Reduction and Refinement). In addition, GUTS can assess risks from complex monitoring data \citep{arlos2020} or simulated time-varying exposures, providing quantitative margins of safety and informing risk assessment through long-term no-effect thresholds. The model's ability to predict effects under prolonged exposures and to incorporate the common mixture concepts of Concentration Addition and Independent Action further underlines its transformative potential in modern ERA workflows.
 
 \subsection{Call to action}
-We advocate the wider adoption of GUTS as a standard tool for Tier 1 assessments, given its key benefits in enhancing scientific rigour and regulatory efficiency. To facilitate this transition, we recommend the development of training programmes, guidelines and resources for regulators to effectively integrate GUTS into their workflows. Collaborative opportunities should be pursued to engage stakeholders and academia in the refinement and promotion of GUTS, ensuring alignment with existing ERA frameworks. By adopting GUTS, regulators can achieve more realistic risk assessments, reduce redundant data generation and make best use of historical data. This paradigm shift not only advances the field of environmental risk assessment, but also supports ethical and regulatory objectives, ultimately helping to protect ecosystems from the adverse effects of chemicals.
+We advocate here for the wider adoption of GUTS as a standard tool for Tier 1 assessments, given its key benefits in enhancing scientific rigour and regulatory efficiency. To facilitate this transition, we recommend the development of training programs, guidelines, and resources for regulators to effectively integrate GUTS into their workflows. Collaborative opportunities should be pursued to engage stakeholders and academia in the refinement and promotion of GUTS, ensuring alignment with existing ERA frameworks. By adopting GUTS, regulators can achieve more realistic risk assessments, reduce redundant data generation, and make best use of historical data. This paradigm shift not only advances the field of environmental risk assessment, but also supports ethical and regulatory objectives, ultimately helping to protect ecosystems from the adverse effects of chemicals.
 
-
-%\subsection{Summary of Key Benefits}
-%\begin{itemize}
-    %\item Enhanced precision, efficiency, and ethical compliance in ERA.
-    %\item 	Alignment with the 3R Principles: Supporting reduction, refinement, and replacement in experimental protocols. Reducing Redundant Data Generation; Aggregating existing datasets to minimise new experiments.
-    %\item 	Practical Benefits for Regulatory Agencies: Enhanced scientific rigour and resource efficiency.
-%\end{itemize}
-
-%\subsection{Call to Action}
-%Urging regulatory agencies to adopt GUTS as a standard tool for Tier-1 assessments given the key benefits given in the previous section
-%Concrete recommendations for Regulatory Adoption:
-
-%\begin{itemize}
-    %\item 	Steps Toward Implementation: Suggest Training, guidelines, and resources for regulatory bodies.
-    %\item 	Collaborative Opportunities: Engaging stakeholders and academia in refining and promoting GUTS.
-    %\item 	Integration with Existing ERA Frameworks: Adapting regulatory workflows to include GUTS at Tier-1. (not sure what is meant here, do we want to make suggestions for all existing ERA workflows, or given one or a few examples how GUTS could be used in lower tier ERA for selected guidances?)
-%\end{itemize}
-
-%\section{Perspectives}
-
-%\subsection{Establishing a Virtuous Data Cycle}
-%Outline the ideas for creating a dynamic database to continuously inform and improve ERA models. (Sandrine you need to explain your ideas here) --> benefiting of a dynamic database that would collect binary datasets automatically analysed via DR, GUTS-RED-SD and GUTS-RED-IT and providing selected outputs together with the access to the raw data, the code of the fittings and all GoF, is an ideal that would help to investigate properties across species, across chemicals via meta-analyses.
-
-%\subsection{Acute vs. Chronic Toxicity}
-%(I moved this section to the outlook, unless you want to do and include the exploration as part of this paper?) Further exploring of the interchangeability of acute and chronic data for calibration and validation is required, also addressing a possible change of MoA between acute and chronic tests
-
-%\subsection{Streamlining Model Refinement}
-%Prioritising validation over parameterisation for regulatory efficiency. (AF: I do not grasp what is meant here) --> put effort on collecting data for validation( under time-variable exposure) rather than continuing in performing standard toxicity test.
+\end{linenumbers}
 
 %%%%%%%%%%%%%%
-\section{Competing interests}
-No competing interest is declared.
-
-\section{Author contributions statement}
-
-Must include all authors, identified by initials
-% For example:
-% S.R. and D.A. conceived the experiment(s),  S.R. conducted the experiment(s), S.R. and D.A. analysed the results.  S.R. and D.A. wrote and reviewed the manuscript.
-
-\section{Acknowledgments}
-The authors thank anonymous reviewers for their valuable suggestions. This work is supported in part by funds from *** (reference number).
 
 \bibliographystyle{apalike}
 \bibliography{reference}
 \nocite{*}
 
 %%%%%%%%%%%%%%%
-\newpage
-\section{Appendix (Optional)}
-Can also be a supplementary file
-\subsection{Technical Notes on GUTS Implementation}
-Detailed methodologies for $LC_{(x,t)}$ calculations and handling binary endpoints.
-\subsection{Database Framework}
-Proposal for a collaborative dynamic database for raw GUTS data.
+%\newpage
+%\section{Appendix (Optional)}
+%Can also be a supplementary file
+%\subsection{Technical Notes on GUTS Implementation}
+%Detailed methodologies for $LC_{(x,t)}$ calculations and handling binary endpoints.
+%\subsection{Database Framework}
+%Proposal for a collaborative dynamic database for raw GUTS data.
 
 \end{document}
