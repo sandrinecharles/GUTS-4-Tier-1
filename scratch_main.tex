@@ -1,0 +1,111 @@
+%\subsection{Context and Challenges in Tier-1 ERA}
+%\begin{itemize}
+    %\item Overview of the use of dose-response methods and simple statistical tools in current Tier-1 ecological risk assessment
+    %\item Limitations of traditional dose-response (DR) models i) by their static nature and ii) in addressing complex environmental scenarios.
+%\end{itemize}
+%As shown above, the use of the GUTS framework is now clearly advocated for the Tier-2C and Tier-3 levels of the ERA \citep{efsa2018,brock2020}. However, the added value of the GUTS framework has rarely been investigated for use at Tier-1, where the estimation of $LC_x$ estimates is the main requirement for decision making \citep{charles2021}.
+%\subsection{The Need for Innovation in Tier-1 ERA}
+%Urgency for integrating advanced models such as GUTS (Jager et al., 2011) to improve accuracy, efficiency, and ethical compliance.
+
+ %Despite wide acceptance of GUTS as an established method for analysing survival data, and the consideration of GUTS as a ready-to-use approach in ERA by regulatory authorities \citep{efsa2018}, GUTS has not yet been adopted as a standard method for use in a regulatory context. 
+
+%\subsection{Enhancing the use of data by fitting multiple datasets together}
+%See Singer et al. (https://doi.org/10.1016/j.scitotenv.2022.159266 ). Also refer to hierarchical modelling
+%
+%\textcolor{blue}{SCH: The paper from Singer et al. fits several data sets but for different species assuming that some parameters can be shared by species (referred to as hierarchical modelling). For me %this is already an advanced use of the GUTS model.}
+
+%\textcolor{blue}{SCH: For a regulatory purpose, the idea behind this section is different : showing that having several data set for \textbf{a same species-compound} combination improves the quality of the %fit (more date than with one data set). This can be done using data sets \texttt{Plantade-TOX01-SPE19-20-1.txt} and \texttt{Plantade-TOX01-SPE19-20-2.txt}.}
+
+
+
+%\subsection{Example 1: Nearly identical LC10 estimates}
+%%
+%Particularly high agreement between GUTS- and DR-derived LC10 estimates was found for a %dataset on effects of Citalopram in \textit{Nicrota spinipes}
+%(\cite{koch2021making}). \\
+%An advantage of GUTS in this case is that the entire time-resolved dataset has %influenced the derivation of the concentration-response at the final time-point. Since %the example dataset is a pretest, this includes only one additional time point. %Nevertheless, this time point holds valuable information for the analysis of lethal %effects (Figure \ref{fig:ex01} A).
+%The concentration-response fits \textbf{B} show that the credible intervals are much %narrower for the GUTs-based concentration-response curve than for the DR-based curve %(Figure \ref{fig:ex01} B). 
+%This is confirmed by the 95\% credible interval being about three times higher for the %DR-derived LC10 compared to the  GUTS-derived LC10 (6.54 for DR compared to 2.19 for %GUTS).\\ 
+%Thus, this is an example for both methods providing similar conclusions, but the GUTS %method doing so with higher precision by incorporating all data.
+
+
+%\begin{figure}[H]
+%    {\large\textbf{A}}\\ 
+%    \includegraphics[width=.66\textwidth]{Fig/ex1_time_series.png} \\
+%    {\large\textbf{B}}\\
+%    \includegraphics[width=.66\textwidth]{Fig/ex1_concentration_response_2.png}
+    %\caption{%
+    %GUTS-SD fit to Citalopram effects in \textit{Nicrota spinipes} (Koch \& %De %Schamphelaere, 2021, \textit{pretest}). \\ 
+    %This example was selected as a case where the GUTS-based LC10 estimate %was very %close to the DR-based estimate. 
+    %\textbf{A}: Raw time-series data and GUTS-SD fit with 95\% credible %interval. 
+    %\textbf{B}: Concentration-response at the end of the experiment based on %DR and SD %methods, respectively.}
+    %\label{fig:ex01}
+%\end{figure}
+
+%\subsection{Example 2: High deviation between GUTS-SD and DR}
+%
+%For the second example, DR-based and GUTS-based LC10s were particularly different from %each other concerns toxicity of Chlorpyrifos to the lepidopteran \textit{Paraponyx %strationata}. 
+%
+%\begin{figure}[H]
+%    {\large\textbf{A}}\\ 
+%    \includegraphics[width=.85\textwidth]{Fig/ex2_time_series.png} \\
+%    {\large\textbf{B}}\\
+%    \includegraphics[width=.66\textwidth]{Fig/ex2_concentration_response_2.png}
+%    \caption{%
+%    GUTS-SD fit to Chlorpyrifos effects in \textit{Parapoynx stratiotata} (Plantade et %al., 2023). \\ 
+%    This example was selected as a case where a particularly large difference between %the GUTS-SD-based LC10 estimate was and the DR-based estimate was detected. 
+%    \textbf{A}: Raw time-series data and GUTS-SD fit with 95\% credible interval. 
+%    \textbf{B}: Concentration-response at the end of the experiment based on DR and SD %methods, respectively.}
+%    \label{fig:ex02}
+%\end{figure}
+
+%\subsection{Example 3: High deviation between GUTS-IT and DR}
+
+%\begin{figure}[H]
+ %   {\large\textbf{A}}\\ 
+ %   \includegraphics[width=.85\textwidth]{Fig/ex3_time_series.png} \\
+ %   {\large\textbf{B}}\\
+ %   \includegraphics[width=.66\textwidth]{Fig/ex3_concentration_response_2.png}
+ %   \caption{%
+ %   GUTS-SD fit to Ivermectine effects in \textit{Daphnia magna} (Plantade et al., 2023). \\ 
+ %   This example was selected as a case where a particularly large difference between the GUTS-IT-based LC10 estimate and the DR-based estimate was detected. 
+ %   \textbf{A}: Raw time-series data and GUTS-SD fit with 95\% credible interval. 
+ %   \textbf{B}: Concentration-response at the end of the experiment based on DR and SD methods, respectively.}
+ %   \label{fig:ex03}
+%\end{figure}
+
+%\subsection{}
+
+%\begin{enumerate}
+    %\item Exemplify the impact of using measured concentrations instead of average or nominal concentrations (which dataset to use?)
+    %\item Use of measured time-variable concentration. When GUTS adds value beyond time-weighted averages (TWA). AF: Here 2 possibilities: 1st: comparison between statistical and GUTS-derived LCx estimates. Statistical using the establihsed methods as given in OECD 54. (Someone would need to do that, I am not familiar with the evaluation according to OECD54) AF: check for standrad lab toxicitz data set with fast disappearing substance  2nd: Point out the opportunity to evaluate time-"discrete" concentration measurements e.g. resulting form monitoring by using GUTS, can't be done for more than one time point using DR. 
+    %\item etc.
+%\end{enumerate}
+
+
+%\subsection{Summary of Key Benefits}
+%\begin{itemize}
+    %\item Enhanced precision, efficiency, and ethical compliance in ERA.
+    %\item 	Alignment with the 3R Principles: Supporting reduction, refinement, and replacement in experimental protocols. Reducing Redundant Data Generation; Aggregating existing datasets to minimise new experiments.
+    %\item 	Practical Benefits for Regulatory Agencies: Enhanced scientific rigour and resource efficiency.
+%\end{itemize}
+
+%\subsection{Call to Action}
+%Urging regulatory agencies to adopt GUTS as a standard tool for Tier-1 assessments given the key benefits given in the previous section
+%Concrete recommendations for Regulatory Adoption:
+
+%\begin{itemize}
+    %\item 	Steps Toward Implementation: Suggest Training, guidelines, and resources for regulatory bodies.
+    %\item 	Collaborative Opportunities: Engaging stakeholders and academia in refining and promoting GUTS.
+    %\item 	Integration with Existing ERA Frameworks: Adapting regulatory workflows to include GUTS at Tier-1. (not sure what is meant here, do we want to make suggestions for all existing ERA workflows, or given one or a few examples how GUTS could be used in lower tier ERA for selected guidances?)
+%\end{itemize}
+
+%\section{Perspectives}
+
+%\subsection{Establishing a Virtuous Data Cycle}
+%Outline the ideas for creating a dynamic database to continuously inform and improve ERA models. (Sandrine you need to explain your ideas here) --> benefiting of a dynamic database that would collect binary datasets automatically analysed via DR, GUTS-RED-SD and GUTS-RED-IT and providing selected outputs together with the access to the raw data, the code of the fittings and all GoF, is an ideal that would help to investigate properties across species, across chemicals via meta-analyses.
+
+%\subsection{Acute vs. Chronic Toxicity}
+%(I moved this section to the outlook, unless you want to do and include the exploration as part of this paper?) Further exploring of the interchangeability of acute and chronic data for calibration and validation is required, also addressing a possible change of MoA between acute and chronic tests
+
+%\subsection{Streamlining Model Refinement}
+%Prioritising validation over parameterisation for regulatory efficiency. (AF: I do not grasp what is meant here) --> put effort on collecting data for validation( under time-variable exposure) rather than continuing in performing standard toxicity test.
