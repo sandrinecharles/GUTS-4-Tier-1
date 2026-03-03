@@ -1,0 +1,307 @@
+\documentclass[11pt]{article}
+
+\usepackage[top=0.85in,left=1.5in,footskip=0.75in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{changepage}
+\usepackage{textcomp,marvosym}
+\usepackage{cite}
+\usepackage{nameref,hyperref}
+\usepackage[right]{lineno}
+
+%\usepackage[nopatch=eqnum]{microtype}
+%\DisableLigatures[f]{encoding = *, family = * }
+
+\usepackage[table]{xcolor}
+\usepackage{array}
+\usepackage{float}
+
+\newcolumntype{+}{!{\vrule width 2pt}}
+
+\newlength\savedwidth
+
+\newcommand\thickcline[1]{%
+  \noalign{\global\savedwidth\arrayrulewidth\global\arrayrulewidth 2pt}%
+  \cline{#1}%
+  \noalign{\vskip\arrayrulewidth}%
+  \noalign{\global\arrayrulewidth\savedwidth}%
+}
+
+\newcommand\thickhline{\noalign{\global\savedwidth\arrayrulewidth\global\arrayrulewidth 2pt}%
+\hline
+\noalign{\global\arrayrulewidth\savedwidth}}
+
+\usepackage{setspace} 
+\doublespacing
+
+\usepackage{ragged2e}
+\justifying
+\setlength{\parindent}{0.5cm}
+\textwidth 5.25in 
+\textheight 8.75in
+
+\usepackage[aboveskip=1pt,labelfont=bf,labelsep=period,justification=raggedright,singlelinecheck=off]{caption}
+\renewcommand{\figurename}{Fig}
+
+\bibliographystyle{plos2015}
+
+% Remove brackets from numbering in List of References
+\makeatletter
+\renewcommand{\@biblabel}[1]{\quad#1.}
+\makeatother
+
+% Header and Footer with logo
+\usepackage{lastpage,fancyhdr,graphicx}
+\usepackage{epstopdf}
+%\pagestyle{myheadings}
+\pagestyle{fancy}
+\fancyhf{}
+%\setlength{\headheight}{27.023pt}
+%\lhead{\includegraphics[width=2.0in]{PLOS-submission.eps}}
+\rfoot{\thepage/\pageref{LastPage}}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrule}{\hrule height 2pt \vspace{2mm}}
+%\fancyheadoffset[L]{2.25in}
+%\fancyfootoffset[L]{2.25in}
+\lfoot{\today}
+
+%% Include all macros below
+
+\newcommand{\lorem}{{\bf LOREM}}
+\newcommand{\ipsum}{{\bf IPSUM}}
+
+%% END MACROS SECTION
+
+
+\begin{document}
+\vspace{0.2in}
+
+% Title must be 250 characters or less.
+\begin{flushleft}
+{\Large\textbf\newline{Advancing Tier-1 environmental risk
+assessment with time-resolved estimates of $x$\% lethal concentrations} % Please use "sentence case" for title and headings (capitalize only the first word in a title (or heading), the first word in a subtitle (or subheading), and any proper nouns).
+}
+\newline
+% Insert author names, affiliations and corresponding author email (do not include titles, positions, or degrees).
+\\
+Simon Hansul\textsuperscript{1,2},
+Andreas Focks\textsuperscript{1},
+Nina Cedergreen\textsuperscript{3},
+Anthony Fow\textsuperscript{4},
+Sandrine Charles\textsuperscript{4*}\\
+\bigskip
+\textbf{1} gaiac - Research Institute for Ecosystem Analysis and Assessment, affiliated to the RWTH Aachen University, An der Ölmühle 2, 52074 Aache, Germany
+\\
+\textbf{2} Institute of Mathematics, Osnabrück University, Barbarastr. 12, 49076 Osnabrück, Germany
+\\
+\textbf{3} Department of Plant and Environmental Sciences, University of Copenhagen, Thorvaldsensvej 40, 1871 Frederiksberg C, Denmark
+\\
+\textbf{4} Laboratory of Biometry and Evolutionary Biology (UMR 5558), Lyon 1 University, 43 boulevard du 11 novembre 1918, 69100 Villeurbanne, France
+\\
+\bigskip
+
+% Insert additional author notes using the symbols described below. Insert symbol callouts after author names as necessary.
+% 
+% Remove or comment out the author notes below if they aren't used.
+%
+% Primary Equal Contribution Note
+%\Yinyang These authors contributed equally to this work.
+
+% Additional Equal Contribution Note
+% Also use this double-dagger symbol for special authorship notes, such as senior authorship.
+%\ddag These authors also contributed equally to this work.
+
+% Current address notes
+%\textcurrency Current Address: Dept/Program/Center, Institution Name, City, State, Country % change symbol to "\textcurrency a" if more than one current address note
+% \textcurrency b Insert second current address 
+% \textcurrency c Insert third current address
+
+% Deceased author note
+%\dag Deceased
+
+% Group/Consortium Author Note
+%\textpilcrow Membership list can be found in the Acknowledgments section.
+
+% Use the asterisk to denote corresponding authorship and provide email address in note below.
+* sandrine.charles@univ-lyon1.fr
+
+\end{flushleft}
+% Please keep the abstract below 300 words
+\section*{Abstract}
+To be written later.
+
+% Please keep the Author Summary between 150 and 200 words
+% Use first person. PLOS ONE authors please skip this step. 
+% Author Summary not valid for PLOS ONE submissions.   
+%\section*{Author summary}
+
+\linenumbers
+
+% Use "Eq" instead of "Equation" for equation citations.
+\section{Introduction}
+
+Environmental risk assessment (ERA) plays a crucial role in protecting ecosystems from the adverse impacts of chemical substances. Traditionally, Tier-1 ERA relies on descriptive dose-response (DR) models to derive toxicity estimates such as lethal concentrations ($LC_x$), which serve as the basis for regulatory decision-making. Although these approaches are well-established and straightforward \cite{charles2022}, they are limited by their inability to account for the time-dependent nature of toxicity and often disregard valuable information embedded in the temporal progression of effects. As environmental scenarios become increasingly complex, featuring time-variable exposures and chemical mixtures, there is a growing need for more mechanistic and dynamic modeling approaches that can better reflect real-world conditions and improve the scientific rigor of risk assessments.
+
+The General Unified Threshold model of Survival (GUTS) has emerged as a robust, mechanistic framework that addresses many of the limitations inherent to classical DR models \cite{jager2011}. By integrating toxicokinetic (TK) and toxicodynamic (TD) processes, GUTS models translate external exposure profiles into internal damage and consequent survival probabilities over time. This approach enables the use of all available data from standard toxicity tests, rather than relying solely on final measurements, thereby yielding more precise and informative toxicity estimates at any time point. Furthermore, GUTS can accommodate measured or predicted time-variable concentrations, facilitate simultaneous fitting of multiple datasets for enhanced parameter robustness, and is compatible with ethical imperatives such as the 3Rs by making optimal use of historical data. Importantly, GUTS is already recognized by regulatory authorities such as EFSA as a ready-to-use tool in Tier-2 ERA \cite{efsa2018}, but its potential in Tier-1 remains underexplored.
+
+This paper aims to highlight the added-value of the GUTS modeling framework in Tier-1 regulatory environmental risk assessment, focusing on its capacity to deliver more precise, efficient, and time-resolved $LC_{50}$ estimates compared to traditional DR approaches. We follow the argumentation that, for the extrapolation from laboratory tests to longer and time-varying exposure in the field, mechanistic process models are required that provide a simplified but dynamical representation of the mechanisms underlying toxicity \cite{Jager-2025-time}. From this perspective, we first illustrate that the GUTS modeling framework is able to provide $LC_{x}$ estimates to be used in Tier-1 of ERA. Then, we compare these $LC_{x}$ GUTS-estimates to the ones that would be estimated from a classical DR modeling approach, thus underlining their better precision. Finally, we illustrate the usefulness of the GUTS modeling framework in Tier-1 of ERA where classical DR approaches fail to provide any outcomes: (i) predictions of $LC_{(x,t)}$ estimates whatever the chosen $x$\% and whatever the target time $t$ of interest, even outside the set of time points in the experimental design; (ii) derivation of incipient toxicity thresholds; (iii) predictions of $LC_{(x,t)}$ estimates accounting for time-variable exposure profiles. 
+
+\section{Materials and methods}
+
+\subsection{Description of datasets}
+
+Include here a table summary of the 64dvatasets used in the paper.
+
+\subsection{Dose-response modeling}
+
+Few details about dose-response modelling, the choice of the 3-parameters log-logistic model and the use of the “morse” R-pacakge to perform the fitting process under a Bayesian framework.
+
+\subsection{GUTS modeling}
+
+tails about GUTS modelling, versions SD and IT, and the use of the “morse” R-pacakge to perform the fitting process under a Bayesian framework.
+
+A paragraph to explain that the morse package alos to account for time-variable exposure profiles as well.
+
+\section{Results}
+
+\subsection{\texorpdfstring{$LC_x$}{TEXT} calculation for GUTS models}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{Fig/Plantade-TOX05-SPE19.txt-fitSD.png}
+    \caption{{\bf Example of a GUTS-RED-SD model fitted to a standard dataset.} \justifying Survival probability is plotted over time at different exposure concentrations. In addition to the raw data (black dots and binomial confidence intervals), the median fitted curve (solid orange line) and the 95\% uncertainty band (gray area) are shown. Data is for \textit{Daphnia magana} and potassium dichromate, as originally published by \cite{bedaux1994}).}
+    \label{fig:Plantade-TOX05-SPE19}
+\end{figure}
+
+This figure will be completed by the predicted dose-response curve and a Table of three $LC_x$ estimates (for $x = 10, 20 50\%$) that can be derived from it. 
+
+\subsection{\texorpdfstring{$LC_x$}{TEXT} comparison between DR and GUTS modeling}
+
+\begin{figure}[H]
+\centering
+    \begin{minipage}{0.45\textwidth}
+        \centering
+            \includegraphics[width=\textwidth]{Fig/lcx_norm_dists.png}
+        \label{fig:norm_lcx_dists}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.45\textwidth}
+        \centering
+           \includegraphics[width=\textwidth]{Fig/CV_dists.png}
+        \label{fig:norm_ci_dists}
+    \end{minipage}
+    \caption{{\bf Comparison of median (left panel) and precision (right panel) of the $LC_x$ estimates.} \justifying Estimates of $LC_x$ for $x = 10, 20, 50$ have been calculated at the end of the experimental period across all the 64 datasets. Left: $LC_x$ medians are normalized by the one derived from the dose-response analysis; the vertical dotted black line of the left panel stands for 1, that is the normalized median from the DR analysis itself. Right: pprecisions are estimated as the ratio between the range of the uncertainty (97.5\% minus 2.5\% quantiles) over the median, being thus similar to a coefficient of variation ($CV$). The vertical dotted black line of the right panel stands for $CV = 0.5$ which can be considered as a reasonable cut-off value below which $LC_x$ estimates are considered precise enough.}
+    \label{fig:lcx_overview}
+\end{figure}
+
+\subsection{GUTS add-ons compared to DR modeling}
+
+\subsubsection{Predictions of \texorpdfstring{$LC_{(x,t)}$}{TEXT} estimates whatever \texorpdfstring{$x$}{TEXT} and \texorpdfstring{$t$}{TEXT}}
+
+See Figure \ref{fig:LCxt}, left panel
+
+\subsubsection{Derivation of incipient toxicity thresholds}
+
+See Figure \ref{fig:LCxt}, right panel
+
+\begin{figure}[H]
+\centering
+    \includegraphics[width=0.45\linewidth]{Fig/LCx_t_fitSD-Plantade-TOX05-SPE19.txt.png}
+    \includegraphics[width=0.45\linewidth]{Fig/LCx_t_v2_fitSD-Plantade-TOX05-SPE19.txt.png}
+    \caption{{\bf Calculation of $LC_{(x,t)}$ estimates for different $x$\% and target time $t$.} \justifying Left: Time course of the $LC(x,t)$ estimated from the GUTS-RED-SD model fitted to survival data of \textit{Daphnia magna} exposed to potassium dichromate, for $x = 10, 20, 50\%$ and observed time-points. Right: $LC_{10}$-estimates for the same example, extrapolated beyond the observed timespan. The horizontal dashed purple line shows the damage threshold $z$, the horizontalpurple band shows the 95\% credible interval of $z$. Dots show the $LC_{10}$-estimates derived from the dose-response analysis at each time point.
+    }
+    \label{fig:LCxt}
+\end{figure}
+
+\subsection{Predictions of \texorpdfstring{$LC_{(x,t)}$}{TEXT} estimates accounting for time-variable exposure profile}
+
+The following Table will be changed after redoing the analyses unsing the morse package for homogenity of the paper.
+
+\begin{table}[H]
+    \centering
+    \caption{{\bf $LC_{50}$ and $LC_{10}$ values (µg/L) for exposure durations of one, two, three, and four days.} \justifying The GUTS-RED-SD model was fitted twice per species to the observed survival using the openGUTS software, once using measured concentrations with quickly declining concentrations (column \textbf{“time-resolved”}; and once using the nominal concentrations constantly for the first day (column \textbf{“static”}).}
+    \begin{tabular}{|l|c|c|c|c|c|}
+    \hline
+        \textbf{} & \textbf{} & \textbf{LC50 (µg/L)} & \textbf{} & \textbf{LC50 (µg/L)} & \textbf{} \\ \hline
+        \textbf{} & Time [d] & time-resolved & static & time-resolved & static \\ \hline
+        \textbf{\textit{A.aquaticus}} & 1 & 0.060 & 0.158 & 0.030 & 0.084 \\ \hline
+        \textbf{} & 2 & 0.023 & 0.063 & 0.014 & 0.040 \\ \hline
+        \textbf{} & 3 & 0.014 & 0.039 & 0.009 & 0.027 \\ \hline
+        \textbf{} & 4 & 0.010 & 0.029 & 0.007 & 0.021 \\ \hline
+        \textbf{\textit{C.riparius}} & 1 & 2.540 & 7.006 & 0.387 & 1.067 \\ \hline
+        \textbf{} & 2 & 0.636 & 1.753 & 0.097 & 0.268 \\ \hline
+        \textbf{} & 3 & 0.283 & 0.780 & 0.043 & 0.119 \\ \hline
+        \textbf{} & 4 & 0.159 & 0.439 & 0.024 & 0.067 \\ \hline
+        \textbf{\textit{D.magna}} & 1 & 4.954 & 13.290 & 0.754 & 2.020 \\ \hline
+        \textbf{} & 2 & 1.240 & 3.367 & 0.189 & 0.512 \\ \hline
+        \textbf{} & 3 & 0.551 & 1.517 & 0.084 & 0.231 \\ \hline
+        \textbf{} & 4 & 0.310 & 0.865 & 0.047 & 0.132 \\ \hline
+        \textbf{\textit{E.danica}} & 1 & 0.296 & 0.756 & 0.045 & 0.115 \\ \hline
+        \textbf{} & 2 & 0.088 & 0.230 & 0.013 & 0.035 \\ \hline
+        \textbf{} & 3 & 0.046 & 0.122 & 0.007 & 0.019 \\ \hline
+        \textbf{} & 4 & 0.029 & 0.080 & 0.004 & 0.012 \\ \hline
+        \textbf{\textit{G.pulex}} & 1 & 0.041 & 0.113 & 0.022 & 0.059 \\ \hline
+        \textbf{} & 2 & 0.029 & 0.081 & 0.020 & 0.054 \\ \hline
+        \textbf{} & 3 & 0.025 & 0.070 & 0.020 & 0.052 \\ \hline
+        \textbf{} & 4 & 0.023 & 0.065 & 0.019 & 0.051 \\ \hline
+        \textbf{\textit{H.pellucidula}} & 1 & 0.048 & 0.125 & 0.024 & 0.069 \\ \hline
+        \textbf{} & 2 & 0.028 & 0.088 & 0.018 & 0.062 \\ \hline
+        \textbf{} & 3 & 0.023 & 0.077 & 0.016 & 0.060 \\ \hline
+        \textbf{} & 4 & 0.020 & 0.072 & 0.016 & 0.059 \\ \hline
+        \textbf{\textit{H.sulphurea}} & 1 & 0.049 & 0.128 & 0.025 & 0.071 \\ \hline
+        \textbf{} & 2 & 0.029 & 0.091 & 0.019 & 0.065 \\ \hline
+        \textbf{} & 3 & 0.024 & 0.080 & 0.018 & 0.063 \\ \hline
+        \textbf{} & 4 & 0.021 & 0.075 & 0.017 & 0.062 \\ \hline
+        \textbf{\textit{R.baltica}} & 1 & 18.450 & 54.790 & 2.804 & 8.329 \\ \hline
+        \textbf{} & 2 & 5.183 & 15.530 & 0.788 & 2.361 \\ \hline
+        \textbf{} & 3 & 2.570 & 7.759 & 0.391 & 1.179 \\ \hline
+         \textbf{} & 4 & 1.601 & 4.867 & 0.243 & 0.740 \\ \hline
+       \end{tabular}
+    \label{tab:LCX}
+\end{table}
+
+\section{Discussion and pespectives}
+
+A brief summary of our findings.
+
+Pros of the GUTS modeling framework:
+\begin{itemize}
+    \item Easy calculation of currently used outcomes in Tier-1 of ERA, namely $LC_{50}$.
+    \item user-friendly tools to easily run the analyses (e.g., the morse R-package, MOSAIC, openGUTS, maybe others)
+    \item Provide useful outcomes in Tier-1 that DR does not allow 
+\end{itemize}
+
+Cons of the GUTS modeling framework:
+\begin{itemize}
+    \item No rule to choose between SD or IT
+    \item Clear differences in DR/GUTS-RED-SD/GUTS-RED-IT for some datasets, but not always in the same direction: both under-/over-estimation are noticed. Give examples in supplementary materials.
+\end{itemize}
+
+GUTS as a unified modeling framework to perfom Tier-1 and higher Tiers
+
+\begin{enumerate}
+    \item Calculation of TRT, mention bufferGUTS
+    \item Dealing with mixtures (cite Bart, but also the recent work from Baudrot)
+    \item Include environmental factors such as temperature (cite Mangold et al.) 
+\end{enumerate}
+
+Move towards an integrative use of the GUTS modelling framework to make adavance the current ERA.
+
+\begin{enumerate}
+    \item Characterizing the toxicity accounting not only for a critical effect concntrations (such as the $LC_{50}$), but also for the intensity of the effect (namely, parameter “b” of a dose-response model, or parameter $b_w$ in the GUTS-RED-SD model).
+    \item Even if the GUTS modelling framework can be useed based on standard data sets, current standaqrd protocol have not been thought to optimaze GUTS parameter estimates. So, there is a need to optimize the experimental design for GUTS.
+    \item Machine learning already proved its usefulnees to deal with mixtures. But ML could also reveal relevant to extrapolate between species, between chemicals, in particular to build upon already existing datasets and synthesize data where experiments are still difficult, even impossible (e.g., using more animals).
+\end{enumerate}
+
+\section{Conclusion}
+
+\section*{Supporting information}
+
+\section*{Acknowledgments}
+
+
+\nolinenumbers
+
+\bibliography{reference}
+
+\end{document}
+
