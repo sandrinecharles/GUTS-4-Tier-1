@@ -1,6 +1,6 @@
 ---
-title: "$LC_x$ calculations from GUTS_RED models"
-author: "Prof. Sandrine CHARLES and Dr. Simon HANSUL"
+title: "Estimation of time-resolved $LC_x$ values"
+author: "Prof. Sandrine CHARLES, Dr. Simon HANSUL and M. Anthony FOW"
 date: "`r Sys.Date()`"
 output: pdf_document
 ---
@@ -9,13 +9,15 @@ output: pdf_document
 
 ```{r setup, include=FALSE}
 rm(list = ls())
-knitr::opts_chunk$set(echo = TRUE)
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, results="hide",
+                      message = FALSE, comment = "", fig.height = 4)
 library(tidyverse)
 library(readxl)
 library(morse)
 library(gridExtra)
 library(scales)
 library(patchwork)
+library(paletteer)
 ```
 
 
@@ -33,7 +35,8 @@ theme <- theme_update(
 
 source("utils.R")
 
-RUN_FITS <- FALSE # whether to run the fits or just read previously generated output
+RUN_FITS <- FALSE
+# whether to run the fits or just read previously generated output
 ```
 
 
@@ -48,22 +51,26 @@ files <- read_xlsx("datasets-table.xlsx") %>%
 
 Three-parameters log-logistic model.
 
-TBD: Is really three-parameter log-logistic response fitted? In the results we only have two parameters for ex3
-
 ```{r DRfit}
 if(RUN_FITS){
 lcxTT <- list()
 warnings.DR <- c()
 for(i in 1:nrow(files)){ # for every file
-  print(paste0("DATASETS/", files[i,1])) 
-  tmp <- read.table(paste0("DATASETS/", files[i,1]), header = TRUE) # read the data
-  df <- survData(tmp) # extract survival data?
-  fitDR <- survFitTT(df, lcx = c(10, 20, 50)) # infer LC10, LC20, LC50 from the data
+  print(paste0("DATASETS/", files[i,1]))
+  # read the data
+  tmp <- read.table(paste0("DATASETS/", files[i,1]), header = TRUE)
+  # extract survival data
+  df <- survData(tmp)
+  # infer LC10, LC20, LC50 from the data
+  fitDR <- survFitTT(df, lcx = c(10, 20, 50))
   fitDR$SPE <- files[i,2]
   fitDR$TOX <- files[i,3]
-  save(fitDR, file = paste0("fitDR/fitDR-", files[i,1], ".RDATA")) # save fit object to RDATA file in fitDR folder
+  # save fit object to RDATA file in fitDR folder
+  save(fitDR, file = paste0("fitDR/fitDR-", files[i,1], ".RDATA")) 
   lcxTT[[i]] <- fitDR$estim.LCx # save LCx estims to lcxTT-list
-  if(is_empty(fitDR$warnings$id)) warnings.DR[i] <- NA else warnings.DR[i] <- fitDR$warnings$id # save warnings, if there are any
+  # save warnings, if there are any
+  if(is_empty(fitDR$warnings$id)) warnings.DR[i] <- NA
+  else warnings.DR[i] <- fitDR$warnings$id
 }
 rm(tmp, df, fitDR) # clean up workspace
 }
@@ -72,12 +79,14 @@ rm(tmp, df, fitDR) # clean up workspace
 
 ```{r warnDR}
 if(RUN_FITS){
-warnings.DR.final <- as.data.frame(warnings.DR) %>% # convert warnings to dataframe
+# convert warnings to dataframe
+warnings.DR.final <- as.data.frame(warnings.DR) %>%
   mutate(file = files$filename) %>% # add column for filename
   mutate(SPE = files$SPE) %>% # add column for specific prediction error
   mutate(TOX = files$TOX) %>% # add column for anonymized substance, I think?
   relocate(file, SPE, TOX, warnings.DR) # re-order columns
-write.table(warnings.DR.final, file = "warningsDR.txt", quote = FALSE, row.names = FALSE, sep = "\t") # write warnings to file
+write.table(warnings.DR.final, file = "warningsDR.txt", quote = FALSE,
+            row.names = FALSE, sep = "\t") # write warnings to file
 }
 ```
 
@@ -91,9 +100,11 @@ if(RUN_FITS){
     mutate(percent = rep(c(10, 20, 50), 64)) %>% # add column for effect percentage
     mutate(tmp) %>% # add columns with file names, SPE and TOX
   pivot_wider(names_from = percent, values_from = c(median, Q2.5, Q97.5),
-              names_sep = "_") %>% # widen the data, to put all values for the same toxicant into one row
+              names_sep = "_") %>%
+    # widen the data, to put all values for the same toxicant into one row
   mutate(type = "DR") # add column to indicate how LCx was calculated
-  write.table(lcxTT.final, file = "lcxDR.txt", quote = FALSE, row.names = FALSE, sep = "\t") # write to file
+  write.table(lcxTT.final, file = "lcxDR.txt",
+              quote = FALSE, row.names = FALSE, sep = "\t") # write to file
 }
 rm(tmp)
 ```
@@ -126,10 +137,12 @@ if(RUN_FITS){
         lcxSD[[i]] <- rbind(LCx(fit.SD, X = 10)$df_LCx, # infer LCx values from SD model
                             LCx(fit.SD, X = 20)$df_LCx,
                             LCx(fit.SD, X = 50)$df_LCx)
-        if(is_empty(fit.SD$warnings$id)) warnings.GUTS.SD[[i]] <- NA else warnings.GUTS.SD[[i]] <- fit.SD$warnings$id
+        if(is_empty(fit.SD$warnings$id)) warnings.GUTS.SD[[i]] <- NA
+        else warnings.GUTS.SD[[i]] <- fit.SD$warnings$id
         fit.SD$SPE <- SPE
         fit.SD$TOX <- TOX
-        save(fit.SD, file = paste0("fitSD/fitSD-", files[i,1], ".RDATA")) # save SD fitting result to RDATA file
+        save(fit.SD, file = paste0("fitSD/fitSD-", files[i,1], ".RDATA"))
+        # save SD fitting result to RDATA file
 
         # fitting IT model 
 
@@ -137,10 +150,12 @@ if(RUN_FITS){
         lcxIT[[i]] <- rbind(LCx(fit.IT, X = 10)$df_LCx, # infer LCx values from IT model
                             LCx(fit.IT, X = 20)$df_LCx,
                             LCx(fit.IT, X = 50)$df_LCx)
-        if(is_empty(fit.IT$warnings$id)) warnings.GUTS.IT[[i]] <- NA else warnings.GUTS.IT[[i]] <- fit.IT$warnings$id
+        if(is_empty(fit.IT$warnings$id)) warnings.GUTS.IT[[i]] <- NA
+        else warnings.GUTS.IT[[i]] <- fit.IT$warnings$id
         fit.IT$SPE <- SPE
         fit.IT$TOX <- TOX
-        save(fit.IT, file = paste0("fitIT/fitIT-", files[i,1], ".RDATA")) # IT fitting result to RDATA file
+        save(fit.IT, file = paste0("fitIT/fitIT-", files[i,1], ".RDATA"))
+        # IT fitting result to RDATA file
     }
     rm(tmp, df, fit, fit.IT) # clean up workspace
 }
@@ -162,7 +177,8 @@ warnings.SD.final <- as.data.frame(t(warnings.SD.final)) %>%
   mutate(SPE = files$SPE) %>%
   mutate(TOX = files$TOX) %>%
   relocate(file, SPE, TOX, V1, V2)
-write.table(warnings.SD.final, file = "warningsSD.txt", quote = FALSE, row.names = FALSE, sep = "\t")
+write.table(warnings.SD.final, file = "warningsSD.txt", quote = FALSE,
+            row.names = FALSE, sep = "\t")
 }
 ```
 
@@ -182,7 +198,8 @@ warnings.IT.final <- as.data.frame(t(warnings.IT.final)) %>%
   mutate(SPE = files$SPE) %>%
   mutate(TOX = files$TOX) %>%
   relocate(file, SPE, TOX, V1, V2)
-write.table(warnings.IT.final, file = "warningsIT.txt", quote = FALSE, row.names = FALSE, sep = "\t")
+write.table(warnings.IT.final, file = "warningsIT.txt", quote = FALSE,
+            row.names = FALSE, sep = "\t")
 }
 ```
 
@@ -192,7 +209,8 @@ write.table(warnings.IT.final, file = "warningsIT.txt", quote = FALSE, row.names
 if(RUN_FITS){
 lcxSD.final <- do.call(rbind, lcxSD) %>%
   mutate(percent = rep(c(rep(10, 3), rep(20, 3), rep(50, 3)), 64)) %>%
-  # TODO: possibly this part can be removed altogether if the add_case_info function is applied later
+  # TODO: possibly this part can be removed altogether
+  # if the add_case_info function is applied later
   mutate(file = sort(rep(files$filename, 9))) %>%
   mutate(SPE = sort(rep(files$SPE, 9))) %>%
   mutate(TOX = sort(rep(files$TOX, 9))) %>%
@@ -202,7 +220,8 @@ lcxSD.final <- do.call(rbind, lcxSD) %>%
   pivot_wider(names_from = quantile, values_from = LCx) %>%
   pivot_wider(names_from = percent, values_from = c(median, Q2.5, Q97.5)) %>%
   mutate(type = "SD")
-write.table(lcxSD.final, file = "lcxSD.txt", quote = FALSE, row.names = FALSE, sep = "\t")
+write.table(lcxSD.final, file = "lcxSD.txt", quote = FALSE,
+            row.names = FALSE, sep = "\t")
 }
 ```
 
@@ -221,29 +240,33 @@ lcxIT.final <- do.call(rbind, lcxIT) %>%
   pivot_wider(names_from = quantile, values_from = LCx) %>%
   pivot_wider(names_from = percent, values_from = c(median, Q2.5, Q97.5)) %>%
   mutate(type = "IT")
-write.table(lcxIT.final, file = "lcxIT.txt", quote = FALSE, row.names = FALSE, sep = "\t")
+write.table(lcxIT.final, file = "lcxIT.txt", quote = FALSE,
+            row.names = FALSE, sep = "\t")
 }
 ```
 
 
-# $LC_50$ comparison
+# $LC_{50}$ comparison
 
-## Data joining and LC50 normalization
+## Data joining and $LC_{50}$ normalization
 
 Since the concentrations for different compounds are not on the same scale, they have to be scaled somehow. 
-To do so, we divide the estimates by the DRC-estimate , 
-which simultaneously gives us a value indicating the deviation between the GUTS-based and DRC-based estimates.
+To do so, we divide the estimates by the DR-estimate , 
+which simultaneously gives us a value indicating the deviation between the GUTS-based and DR-based estimates.
 
 ```{r read-lcx}
 # read all lcx estimates from the three models
 
-lcxDR <- read.table("lcxDR.txt", header = TRUE, fill = TRUE, stringsAsFactors = FALSE, sep = "\t")
+lcxDR <- read.table("lcxDR.txt", header = TRUE, fill = TRUE,
+                    stringsAsFactors = FALSE, sep = "\t")
 colnames(lcxDR)[1:3] <- c("file", "SPE", "TOX")
 lcxDR <- lcxDR  %>%
   rename_with(~ paste0("DR.", .), -c(file, SPE, TOX))
-lcxSD <- read.table("lcxSD.txt", header = TRUE, fill = TRUE, stringsAsFactors = FALSE, sep = "\t") %>%
+lcxSD <- read.table("lcxSD.txt", header = TRUE, fill = TRUE,
+                    stringsAsFactors = FALSE, sep = "\t") %>%
   rename_with(~ paste0("SD.", .), -c(file, SPE, TOX))
-lcxIT <- read.table("lcxIT.txt", header = TRUE, fill = TRUE, stringsAsFactors = FALSE, sep = "\t") %>%
+lcxIT <- read.table("lcxIT.txt", header = TRUE, fill = TRUE,
+                    stringsAsFactors = FALSE, sep = "\t") %>%
   rename_with(~ paste0("IT.", .), -c(file, SPE, TOX))
 
 lcxDR <- add_case_info(lcxDR, files)
@@ -257,7 +280,8 @@ lcxIT <- add_case_info(lcxIT, files)
 lcx <- lcxDR[,1:12] %>%
   bind_cols(lcxSD[,4:12]) %>%
   bind_cols(lcxIT[,4:12])
-write.table(lcx, file = "lcx_all.txt", quote = FALSE, row.names = FALSE, sep = "\t")
+write.table(lcx, file = "lcx_all.txt", quote = FALSE,
+            row.names = FALSE, sep = "\t")
 ```
 
 
@@ -304,24 +328,28 @@ lcx_norm <- lcx %>%
     IT.median_20.CV = (IT.Q97.5_20 - IT.Q2.5_20) / IT.median_20,
     IT.median_50.CV = (IT.Q97.5_50 - IT.Q2.5_50) / IT.median_50
     )
-write.table(lcx_norm, file = "lcx_norm.txt", quote = FALSE, row.names = FALSE, sep = "\t")
+write.table(lcx_norm, file = "lcx_norm.txt", quote = FALSE,
+            row.names = FALSE, sep = "\t")
 ```
 
 
-## LCx comparison plots
+## $LC_x$ comparison plots
 
-```{r norm-lcx-dists}
+```{r norm-lcx-dists, warning=FALSE, fig.height=8}
 
 nf <- nrow(files)
 pal <- c("#2d1fa3", "#0e4618", "#e4da7f")
+# pal <- c("#E69F00", "#009E73", "#CC79A7")
 
 fillalpha <- .5
 linecolor <- "black" # set to "NA" to remove lines
 xscale <- scale_x_continuous(trans = "log10", limits = c(0.5,50))
 
 dists_LC10 <- ggplot(lcx_norm) +
-  geom_histogram(aes(x = SD.median_10.norm, fill = "SD"), color = linecolor, alpha = fillalpha) +
-  geom_histogram(aes(x = IT.median_10.norm, fill = "IT"), color = linecolor, alpha = fillalpha) +
+  geom_histogram(aes(x = SD.median_10.norm, fill = "SD"),
+                 color = linecolor, alpha = fillalpha) +
+  geom_histogram(aes(x = IT.median_10.norm, fill = "IT"),
+                 color = linecolor, alpha = fillalpha) +
   geom_rug(aes(x = SD.median_10.norm), color = pal[2]) +
   geom_rug(aes(x = IT.median_10.norm), color = pal[3]) +
   geom_vline(xintercept = 1, linetype = 2) +
@@ -332,11 +360,11 @@ dists_LC10 <- ggplot(lcx_norm) +
   ) + labs(title = expression(LC[10]), x = NULL, y = "Count") + 
   xscale
 
-
 dists_LC20 <- ggplot(lcx_norm) +
-  # geom_histogram(aes(x = DR.median_20.norm, fill = "DR"), color = linecolor, alpha = fillalpha) +
-  geom_histogram(aes(x = SD.median_20.norm, y = ..density.., fill = "SD"), color = linecolor, alpha = fillalpha) +
-  geom_histogram(aes(x = IT.median_20.norm, y = ..density.., fill = "IT"), color = linecolor, alpha = fillalpha) +
+  geom_histogram(aes(x = SD.median_20.norm, y = ..density.., fill = "SD"),
+                 color = linecolor, alpha = fillalpha) +
+  geom_histogram(aes(x = IT.median_20.norm, y = ..density.., fill = "IT"),
+                 color = linecolor, alpha = fillalpha) +
   geom_rug(aes(x = SD.median_20.norm), color = pal[2]) +
   geom_rug(aes(x = IT.median_20.norm), color = pal[3]) +
   geom_vline(xintercept = 1, linetype = 2) +
@@ -348,18 +376,20 @@ dists_LC20 <- ggplot(lcx_norm) +
     xscale
 
 dists_LC50 <- ggplot(lcx_norm) +
-  # geom_histogram(aes(x = DR.median_50.norm, fill = "DR"), color = linecolor, alpha = fillalpha) +
-  geom_histogram(aes(x = SD.median_50.norm, fill = "SD", y = ..density..), color = linecolor, alpha = fillalpha) +
-  geom_histogram(aes(x = IT.median_50.norm, fill = "IT", y = ..density..), color = linecolor, alpha = fillalpha) +
+  geom_histogram(aes(x = SD.median_50.norm, fill = "SD", y = ..density..),
+                 color = linecolor, alpha = fillalpha) +
+  geom_histogram(aes(x = IT.median_50.norm, fill = "IT", y = ..density..),
+                 color = linecolor, alpha = fillalpha) +
   geom_rug(aes(x = SD.median_50.norm), color = pal[2]) +
   geom_rug(aes(x = IT.median_50.norm), color = pal[3]) +
   geom_vline(xintercept = 1, linetype = 2) +
   scale_fill_manual(
     name = NULL,
     breaks = c("DR", "SD", "IT"),
-    values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])
-  ) + labs(title = expression(LC[50]), x = expression(paste("Normalized ", LC[x])), y = "Count") + 
-    xscale
+    values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])) +
+  labs(title = expression(LC[50]),
+       x = expression(paste("Normalized ",LC[x])), y = "Count") +
+  xscale
 
 lcx_norm_dists <- dists_LC10 / dists_LC20 / dists_LC50 
 ggsave("Fig/lcx_norm_dists.png", plot = lcx_norm_dists, width = 6, dpi = 300)
@@ -367,14 +397,14 @@ lcx_norm_dists
 ```
 
 
-```{r scatterplots} 
+```{r scatterplots, fig.height=6} 
 
 nf <- nrow(files)
-pal <- c("#2d1fa3", "#0e4618", "#e4da7f")
+# pal <- c("#2d1fa3", "#0e4618", "#e4da7f")
 
-fillalpha <- .5
+# fillalpha <- .5
 linecolor <- "black" # set to "NA" to remove lines
-
+ptsize <- 2
 
 scatter_SD <- ggplot(lcx) +
   geom_point(aes(x = DR.median_10, y = SD.median_10, color = "LC10"), size = ptsize) +
@@ -415,11 +445,11 @@ scatter_LCx
 ## Comparing precision (coefficient of variations)
 
 
-```{r ci-comp}
+```{r ci-comp, warning=FALSE, fig.height=8}
 
 nf <- nrow(files)
 nbins <-  floor(nf/3)
-pal <- c("#2d1fa3", "#0e4618", "#e4da7f")
+# pal <- c("#2d1fa3", "#0e4618", "#e4da7f")
 
 fillalpha <- .5
 linecolor <- "black" # set to "NA" to remove lines
@@ -429,13 +459,16 @@ xscale <- scale_x_continuous(trans = "log10", limits = c(0.05,100))
 # options*rep
 
 dists_LC10 <- ggplot(lcx_norm) +
-  geom_histogram(aes(x = DR.median_10.CV, fill = "DR"), color = linecolor, alpha = fillalpha, bins = nbins) +
-  geom_histogram(aes(x = SD.median_10.CV, fill = "SD"), color = linecolor, alpha = fillalpha, bins = nbins) +
-  geom_histogram(aes(x = IT.median_10.CV, fill = "IT"), color = linecolor, alpha = fillalpha, bins = nbins) +
+  geom_histogram(aes(x = DR.median_10.CV, fill = "DR"),
+                 color = linecolor, alpha = fillalpha, bins = nbins) +
+  geom_histogram(aes(x = SD.median_10.CV, fill = "SD"),
+                 color = linecolor, alpha = fillalpha, bins = nbins) +
+  geom_histogram(aes(x = IT.median_10.CV, fill = "IT"),
+                 color = linecolor, alpha = fillalpha, bins = nbins) +
   geom_rug(aes(x = DR.median_10.CV), color = pal[1]) +
   geom_rug(aes(x = SD.median_10.CV), color = pal[2]) +
   geom_rug(aes(x = IT.median_10.CV), color = pal[3]) +
-  #geom_vline(xintercept = 0.5, linetype = 2) +
+  geom_vline(xintercept = 0.5, linetype = 2) +
   scale_fill_manual(
     name = NULL,
     breaks = c("DR", "SD", "IT"),
@@ -444,13 +477,16 @@ dists_LC10 <- ggplot(lcx_norm) +
   xscale
 
 dists_LC20 <- ggplot(lcx_norm) +
-  geom_histogram(aes(x = DR.median_20.CV, fill = "DR"), color = linecolor, alpha = fillalpha, bins = nbins) +
-  geom_histogram(aes(x = SD.median_20.CV, fill = "SD"), color = linecolor, alpha = fillalpha, bins = nbins) +
-  geom_histogram(aes(x = IT.median_20.CV, fill = "IT"), color = linecolor, alpha = fillalpha, bins = nbins) +
+  geom_histogram(aes(x = DR.median_20.CV, fill = "DR"),
+                 color = linecolor, alpha = fillalpha, bins = nbins) +
+  geom_histogram(aes(x = SD.median_20.CV, fill = "SD"),
+                 color = linecolor, alpha = fillalpha, bins = nbins) +
+  geom_histogram(aes(x = IT.median_20.CV, fill = "IT"),
+                 color = linecolor, alpha = fillalpha, bins = nbins) +
   geom_rug(aes(x = DR.median_20.CV), color = pal[1]) +
   geom_rug(aes(x = SD.median_20.CV), color = pal[2]) +
   geom_rug(aes(x = IT.median_20.CV), color = pal[3]) +
-  #geom_vline(xintercept = 0.5, linetype = 2) +
+  geom_vline(xintercept = 0.5, linetype = 2) +
   scale_fill_manual(
     name = NULL,
     breaks = c("DR", "SD", "IT"),
@@ -458,18 +494,22 @@ dists_LC20 <- ggplot(lcx_norm) +
   ) + labs(title = "LC20", x = NULL, y = "Count") + xscale
 
 dists_LC50 <- ggplot(lcx_norm) +
-  geom_histogram(aes(x = DR.median_50.CV, fill = "DR"), color = linecolor, alpha = fillalpha, bins = nbins) +
-  geom_histogram(aes(x = SD.median_50.CV, fill = "SD"), color = linecolor, alpha = fillalpha, bins = nbins) +
-  geom_histogram(aes(x = IT.median_50.CV, fill = "IT"), color = linecolor, alpha = fillalpha, bins = nbins) +
+  geom_histogram(aes(x = DR.median_50.CV, fill = "DR"),
+                 color = linecolor, alpha = fillalpha, bins = nbins) +
+  geom_histogram(aes(x = SD.median_50.CV, fill = "SD"), 
+                 color = linecolor, alpha = fillalpha, bins = nbins) +
+  geom_histogram(aes(x = IT.median_50.CV, fill = "IT"),
+                 color = linecolor, alpha = fillalpha, bins = nbins) +
   geom_rug(aes(x = DR.median_50.CV), color = pal[1]) +
   geom_rug(aes(x = SD.median_50.CV), color = pal[2]) +
   geom_rug(aes(x = IT.median_50.CV), color = pal[3]) +
-  #geom_vline(xintercept = 0.5, linetype = 2) +
+  geom_vline(xintercept = 0.5, linetype = 2) +
   scale_fill_manual(
     name = NULL,
     breaks = c("DR", "SD", "IT"),
     values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])
-  ) + labs(title = "LC50", x = "Coefficient of Variation (CV)", y = "Count") + xscale
+  ) + labs(title = "LC50", x = "Coefficient of Variation (CV)", y = "Count") +
+  xscale
 
 #grid.arrange(dists_LC10, dists_LC20, dists_LC50)
 
@@ -517,7 +557,7 @@ if("d" %in% fitDR$parameters) p0 <- fitDR$estim.par["d","median"] else p0 <- 1
 # TODO: correct the x-axis in plot(fitDR)
 # to get the same as in plot.LCx.new
 
-crcplot_DR <- plot(fitDR, adddata = TRUE, ribcol = "#050404")  + # log-scale to discuss
+crcplot_DR <- plot(fitDR, adddata = TRUE, ribcol = "#050404")  + # log-scale ?
 geom_hline(yintercept = 0.9*p0, linetype = 2, col = "grey70") +
 scale_x_continuous(labels = label_number(scale = 1, accuracy =  0.01)) +
 theme +
@@ -539,8 +579,8 @@ ggsave("Fig/ex1_concentration_response_2.png", units = "cm",
 # plot the observed and fitted time-series 
 
 # rounding concentrations for plotting
-fit$transformed.data$conc <- round(fit$transformed.data$conc, 4)
-tsplot <- plot(fit) + theme
+fit.SD$transformed.data$conc <- round(fit.SD$transformed.data$conc, 4)
+tsplot <- plot(fit.SD) + theme
 
 # ggsave("Fig/ex1_concentration_response_DR.png", plot = crcplot_DR)
 # ggsave("Fig/ex1_concentration_response.png", plot = crcplot)
@@ -597,14 +637,15 @@ if("d" %in% fitDR$parameters) p0 <- fitDR$estim.par["d","median"] else p0 <- 1
 # plot concentration-response
 
 # generate concentration-response plot using DR result
-crcplot_DR <- plot(fitDR, adddata = TRUE, ribcol = "grey70")  + # log-scale to discuss
+crcplot_DR <- plot(fitDR, adddata = TRUE, ribcol = "grey70")  + # log-scale?
     geom_hline(yintercept = 0.9*p0, linetype = 2, col = "grey70") +
     scale_x_continuous(labels = label_number(scale = 1, accuracy =  0.01)) +
     theme + 
     ggtitle("DR")
 
 # generate concentration-response plot using GUTS result
-crcplot <- plot.LCx.new(x = LCx(fit.IT, X = 10), raw.data = TRUE) + theme + ggtitle("IT")
+crcplot <- plot.LCx.new(x = LCx(fit.IT, X = 10), raw.data = TRUE) +
+  theme + ggtitle("IT")
 
 # combine both
 g <- grid.arrange(crcplot_DR, crcplot, nrow = 1)
@@ -631,7 +672,7 @@ tmp <- read.table(paste0("DATASETS/", ex2_file), header = TRUE) # read data
 if("d" %in% fitDR$parameters) p0 <- fitDR$estim.par["d","median"] else p0 <- 1
 
 df <- survData(tmp)
-fit.SD <- survFit(
+fit.SD_hb.fixed <- survFit(
     df, 
     model_type = "SD", limit.sampling = FALSE, 
     hb_valueFIXED = NA, hb_value = FALSE
@@ -643,20 +684,21 @@ fit.SD <- survFit(
 # plot concentration-response
 
 # generate concentration-response plot using DR result
-crcplot_DR <- plot(fitDR, adddata = TRUE, ribcol = "grey70")  + # log-scale to discuss
+crcplot_DR <- plot(fitDR, adddata = TRUE, ribcol = "grey70")  + # log-scale?
     geom_hline(yintercept = 0.9*p0, linetype = 2, col = "grey70") +
     scale_x_continuous(labels = label_number(scale = 1, accuracy =  0.01)) +
     theme + 
     ggtitle("DR")
 
 # generate concentration-response plot using GUTS result
-crcplot <- plot.LCx.new(x = LCx(fit.SD, X = 10), raw.data = TRUE) + theme + ggtitle("SD")
+crcplot <- plot.LCx.new(x = LCx(fit.SD_hb.fixed, X = 10), raw.data = TRUE) +
+  theme + ggtitle("SD")
 
 # combine both
 g <- grid.arrange(crcplot_DR, crcplot, nrow = 1)
 
 # plot time-series
-tsplot <- plot(fit.SD) + theme
+tsplot <- plot(fit.SD_hb.fixed) + theme
 
 ggsave(
     "Fig/ex2_fixed_hb_concentration_response.png", units = "cm",
@@ -679,7 +721,7 @@ if("d" %in% fitDR$parameters) p0 <- fitDR$estim.par["d","median"] else p0 <- 1
 
 
 df <- survData(tmp)
-fit.IT <- survFit(
+fit.IT_hb.fixed <- survFit(
     df, 
     model_type = "IT", limit.sampling = FALSE, 
     hb_valueFIXED = NA, hb_value = FALSE
@@ -692,20 +734,21 @@ fit.IT <- survFit(
 # plot concentration-response
 
 # generate concentration-response plot using DR result
-crcplot_DR <- plot(fitDR, adddata = TRUE, ribcol = "grey70")  + # log-scale to discuss
+crcplot_DR <- plot(fitDR, adddata = TRUE, ribcol = "grey70")  + # log-scale?
     geom_hline(yintercept = 0.9*p0, linetype = 2, col = "grey70") +
     scale_x_continuous(labels = label_number(scale = 1, accuracy =  0.01)) +
     theme + 
     ggtitle("DR")
 
 # generate concentration-response plot using GUTS result
-crcplot <- plot.LCx.new(x = LCx(fit.IT, X = 10), raw.data = TRUE) + theme + ggtitle("IT")
+crcplot <- plot.LCx.new(x = LCx(fit.IT_hb.fixed, X = 10), raw.data = TRUE) +
+  theme + ggtitle("IT")
 
 # combine both
 g <- grid.arrange(crcplot_DR, crcplot, nrow = 1)
 
 # plot time-series
-tsplot <- plot(fit.IT) + theme
+tsplot <- plot(fit.IT_hb.fixed) + theme
 
 # ggsave("Fig/ex3_concentration_response_DR.png", plot = crcplot_DR)
 # ggsave("Fig/ex3_concentration_response.png", plot = crcplot)
@@ -720,12 +763,12 @@ ggsave(
 ```
 
 ```{r}
-LC10_IT_fixed <- LCx(fit.IT_fixed, X = 10)
+LC10_IT_fixed <- LCx(fit.IT_hb.fixed, X = 10)
 p <- plot(LC10_IT_fixed)
 ggsave("Fig/ex3_concentration_response_hb_fixed.png", p)
 ```
 
-### Comparing LCx over time
+### Comparing $LC_x$ over time
 
 Below we compute LCx-values over all observed time-points for an example dataset. <br>
 To do so, we simply extract the unique time-points from the `fit`-object, 
@@ -738,7 +781,8 @@ which is defined in `utils.R`.
 ```{r, warning=FALSE}
 file <- "fitSD-Plantade-TOX05-SPE19.txt"
 load(paste0("fitSD/", file, ".RDATA"))
-LCx_t_obs <- compute.LCx.all_timepoints(fit.SD) # LCx over time for observed time points
+# LCx over time for observed time points
+LCx_t_obs <- compute.LCx.all_timepoints(fit.SD)
 ```
 
 
@@ -762,7 +806,6 @@ The same with more time-points, and the NEC + uncertainty added as horizontal li
 # computing LCx over time with more time points
 timepoints <- 5:1:80
 LCx_t <- compute.LCx.timepoints(fit.SD, timepoints)
-
 ```
 
 ```{r }
@@ -775,12 +818,14 @@ file <- "fitDR-Plantade-TOX05-SPE19.txt"
 load(paste0("fitDR/", file, ".RDATA"))
 ```
 
-```{r LCx_t_DR}
+```{r LCx_t_DR, results="hide", warning=FALSE}
 
-tmp <- read.table(paste0("DATASETS/", "Plantade-TOX05-SPE19.txt"), header = TRUE) # read the data
+tmp <- read.table(paste0("DATASETS/", "Plantade-TOX05-SPE19.txt"),
+                  header = TRUE) # read the data
 
 df <- survData(tmp) 
-timepoints <- filter(df, time > 0)$time %>% unique # extract unique time-points, omitting 0
+timepoints <- filter(df, time > 0)$time %>% unique
+# extract unique time-points, omitting 0
 
 # LCx over time for observed time-points, based on DR method
 LCx_t_obs_DR <- data.frame()
@@ -803,8 +848,6 @@ for (t in timepoints){
         )
     )
 }
-
-
 ```
 
 
@@ -819,21 +862,22 @@ plot_LCx_t <- ggplot(LCx_t) +
 
     # plotting LCx-SD over time: continuous curve + ribbon
     geom_line(aes(x = t, y = LC10_median, linetype = "GUTS-SD")) +
-    geom_ribbon(aes(x = t, ymin = LC10_q05, ymax = LC10_q95), alpha = .2, color = "lightgray") +
+    geom_ribbon(aes(x = t, ymin = LC10_q05, ymax = LC10_q95),
+                alpha = .2, color = "lightgray") +
     
     # plotting damage threshold + uncertainty as horizontal line + ribbon
     geom_segment(aes(
         x = 5, xend = 80, 
         y = fit.SD$estim.par[3,2], yend = fit.SD$estim.par[3,2], 
         linetype = "z (median)"), 
-        color = "purple"
+        color = "#0e4618"
         ) +
     geom_ribbon(aes(
         x = t, 
         ymin = fit.SD$estim.par[3,3], 
         ymax = fit.SD$estim.par[3,4], 
         linetype = "z (95% CI)"
-        ), alpha = .1, fill = "purple") +
+        ), alpha = .1, fill = "#0e4618") +
 
     # formatting
     scale_y_continuous(trans="log10") +
@@ -850,9 +894,6 @@ ggsave(
 
 
 ```
-
-
-
 
 
 ```{r, warning=FALSE}
