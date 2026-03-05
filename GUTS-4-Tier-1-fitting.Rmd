@@ -1,5 +1,5 @@
 ---
-title: "GUTS-4-Tier-1-add-ons"
+title: "GUTS-4-Tier-1-fittings"
 author: "Prof. Sandrine CHARLES"
 date: "`r Sys.Date()`"
 output: pdf_document
@@ -28,10 +28,9 @@ theme <- theme_update(
 )
 ```
 
-
 # Dose-response: parameter $d$
 
-```{r}
+```{r d-parameter}
 files <- read_xlsx("datasets-table.xlsx") %>%
   arrange(SPE, TOX)
 d <- c()
@@ -41,10 +40,39 @@ for(i in 1:nrow(files)){
          d[i] <- fitDR$estim.par["d", "median"],
          d[i] <- 1)
 }
-files <- files %>%
+rm(fitDR)
+files_d_fixed <- files %>%
   mutate(d = d)
-files_d_fixed <- files%>%
-  count(d)
+```
+
+# GUTS-RED-*: parameter $h_b$
+
+```{r hb-parameter}
+hb.SD <- matrix(NA, nrow = nrow(files), ncol = 3)
+hb.IT <- matrix(NA, nrow = nrow(files), ncol = 3)
+for(i in 1:nrow(files)){
+  load(paste0("fitSD/fitSD-",files$filename[i],".RDATA"))
+  hb.SD[i,] <- as.matrix(fit.SD$estim.par[2,2:4])
+  load(paste0("fitIT/fitIT-",files$filename[i],".RDATA"))
+  hb.IT[i,] <- as.matrix(fit.IT$estim.par[2,2:4])
+}
+rm(fit.SD, fit.IT)
+hb <- data.frame(
+  hb.SD_median = hb.SD[,1],
+  hb.SD_qinf95 = hb.SD[,2],
+  hb.SD_qsup95 = hb.SD[,3],
+  hb.IT_median = hb.IT[,1],
+  hb.IT_qinf95 = hb.IT[,2],
+  hb.IT_qsup95 = hb.IT[,3]
+)
+files_hb <- files %>%
+  mutate(hb)
+files_hb_CPF <- files_hb %>%
+  filter(toxicant == "Chlorpyrifos") %>%
+  mutate(hb.SD_0.005= ifelse(hb.SD_qinf95 > 0.005, "no",
+                           ifelse(hb.SD_qsup95 < 0.005, "no", "yes"))) %>%
+  mutate(hb.IT_0.005= ifelse(hb.IT_qinf95 > 0.005, "no",
+                           ifelse(hb.IT_qsup95 < 0.005, "no", "yes")))
 ```
 
 # GUTS fit for `r files[29,1]`
