@@ -77,7 +77,7 @@ table_variable2 <- read_xlsx("Rubach_RAWDATASETS/CPF-StandardToxData.xlsx", col_
   setNames(slice(., 1) %>% unlist()) %>% 
   slice(-1) %>% 
   mutate(across(everything(), as.numeric)) %>% 
-  # Creamos IDs antes del gather para no perder la noción de qué es una réplica
+  # Create IDs before gathering to keep track of the replicates
   mutate(
     replica_id = row_number(),
     regimen = paste0(Conc_0h, " -> ", Conc_48h, " -> ", Conc_96h)
@@ -95,28 +95,28 @@ table_variable2 <- read_xlsx("Rubach_RAWDATASETS/CPF-StandardToxData.xlsx", col_
     time == 0  ~ Conc_0h,
     time == 48 ~ Conc_48h,
     time == 96 ~ Conc_96h,
-    TRUE ~ NA_real_ # 24h y 72h quedan como NA
+    TRUE ~ NA_real_ # 24h and 72h are left as NA
   )) %>% 
   select(replica_id, regimen, conc, time, Nsurv) %>% 
   arrange(replica_id, time)
 
-# 2. GENERACIÓN DEL PLOT
+# 2. PLOT
 ggplot(table_variable2, aes(x = time, y = Nsurv, group = replica_id)) +
-  # Dibujamos las líneas de supervivencia (pasan por los NAs de 24h y 72h)
+  # Draw survival lines (they will pass through the NAs at 24h and 72h)
   geom_line(aes(color = regimen), size = 0.8, alpha = 0.7) +
-  # Dibujamos los puntos. El color dependerá de la concentración medida.
-  # Los puntos en 24h y 72h aparecerán en gris (NA)
+  # Draw points. The color depends on the measured concentration.
+  # Points at 24h and 72h will appear in white (NA)
   geom_point(aes(fill = as.factor(conc)), shape = 21, size = 3, color = "black") +
-  # Configuración de colores
-  scale_fill_viridis_d(name = "Conc. Medida (uG/L)", na.value = "white") + 
-  scale_color_brewer(palette = "Set1", name = "Régimen de Exposición") +
-  # Separamos por Régimen para ver claramente cuáles fueron constantes y cuáles variaron
+  # Color configuration
+  scale_fill_viridis_d(name = "Measured Conc. (ug/L)", na.value = "white") + 
+  scale_color_brewer(palette = "Set1", name = "Exposure Regimen") +
+  # Separate by exposure regimen to clearly see which were constant and which varied
   facet_wrap(~regimen, scales = "free_y") +
   labs(
-    title = "Seguimiento de Supervivencia: Cambios en Concentración",
-    subtitle = "Puntos blancos = Tiempos sin medición (24h, 72h) | Líneas = Trayectoria por réplica",
-    x = "Tiempo (Horas)",
-    y = "Individuos Vivos (Nsurv)"
+    title = "Survival Tracking: Changes in Concentration",
+    subtitle = "White points = Unmeasured times (24h, 72h) | Lines = Replicate trajectory",
+    x = "Time (Hours)",
+    y = "Living Individuals (Nsurv)"
   ) +
   theme_minimal() +
   theme(legend.position = "bottom", legend.box = "vertical")
