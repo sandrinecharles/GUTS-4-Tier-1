@@ -1,0 +1,140 @@
+---
+title: "Rubach_3.3.3_fitting_ANAX"
+author: "Anthony Fow"
+date: "`r Sys.Date()`"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(tidyverse)
+library(readxl)
+library(morse)
+library(gridExtra)
+library(scales)
+library(patchwork)
+```
+
+# 1. ANAX `.rds` calling
+```{r}
+# Standard way to load the file
+readRDS("Rubach_RAWDATASETS/mean_surv_Rubach_ANAX.rds") -> mean_surv_ANAX
+readRDS("Rubach_RAWDATASETS/twa_surv_Rubach_ANAX.rds") -> twa_surv_ANAX
+readRDS("Rubach_RAWDATASETS/exp_twa_surv_Rubach_ANAX.rds") -> exp_twa_surv_ANAX
+readRDS("Rubach_RAWDATASETS/time_var_res_surv_Rubach_ANAX.rds") -> time_var_res_surv_ANAX
+readRDS("Rubach_RAWDATASETS/time_var_last_surv_Rubach_ANAX.rds") -> time_var_last_surv_ANAX
+readRDS("Rubach_RAWDATASETS/time_var_next_surv_Rubach_ANAX.rds") -> time_var_next_surv_ANAX
+
+list_surv_df_DR <- list(
+  mean          = mean_surv_ANAX,
+  twa           = twa_surv_ANAX,
+  exp_twa       = exp_twa_surv_ANAX)
+
+list_surv_df_GUTS <- list(
+  mean          = mean_surv_ANAX,
+  twa           = twa_surv_ANAX,
+  exp_twa       = exp_twa_surv_ANAX,
+  time_var_res  = time_var_res_surv_ANAX,
+  time_var_last = time_var_last_surv_ANAX,
+  time_var_next = time_var_next_surv_ANAX)
+
+list_trial <- list(
+  mean = mean_surv_ANAX,
+  twa = twa_surv_ANAX)
+
+```
+
+# 2. Fitting DR - model
+```{r}
+# Directory generation
+if(!dir.exists("Rubach_anax_fit")) dir.create("Rubach_anax_fit")
+
+results_DR_list <- lapply(names(list_surv_df_DR), function(nm) {
+  cat("Processing:", nm, "...\n")
+  # Grab the data using the name
+  df_actual <- list_surv_df_DR[[nm]]
+  # Run the model estimating the LC10, 20 and 50 as in the paper
+  model_fit <- survFitTT(df_actual, lcx = c(10, 20, 50))
+  
+  # 1. Extraer y limpiar parámetros (median, 2.5%, 97.5%)
+  pars <- as.data.frame(model_fit$estim.par)
+  # Creamos una columna para saber QUÉ parámetro es (kd, hb, etc.)
+  pars$parameter <- rownames(pars) 
+  
+  # 2. Extraer y limpiar LCx
+  lcx  <- as.data.frame(model_fit$estim.LCx)
+  # Creamos una columna para saber qué LC es (LC10, LC20, etc.)
+  lcx$parameter <- rownames(lcx)
+  
+  # 3. UNIR con nombres de columna consistentes
+  # Usamos bind_rows de dplyr que es más flexible con nombres
+  estimates <- dplyr::bind_rows(pars, lcx) %>%
+    dplyr::mutate(exposure_summary = nm) %>%
+    # Reordenar para que 'exposure_summary' y 'parameter' estén al principio
+    dplyr::select(exposure_summary, parameter, everything())
+  
+  # Guardar individual
+  saveRDS(estimates, file = paste0("Rubach_anax_fit/fit_results_", nm, ".rds"))
+  
+  return(estimates)
+})
+
+results_dr_anax <- bind_rows(results_DR_list)
+rownames(results_dr_anax) <- NULL
+results_dr_anax %>% 
+  arrange(parameter)
+
+
+```
+
+# 3. Fitting GUTS
+## GUTS - SD
+```{r}
+
+# fitting SD model
+fit.SD <- survFit(mean_surv_ANAX, model_type = "SD", limit.sampling = FALSE) # fit SD model
+
+lcxSD <- rbind(
+  LCx(fit.SD, X = 10)$df_LCx, 
+  LCx(fit.SD, X = 20)$df_LCx,
+  LCx(fit.SD, X = 50)$df_LCx) %>% 
+  mutate(LCx_type = c("LC10", "LC10", "LC10",
+                      "LC20", "LC20", "LC20",
+                      "LC50", "LC50", "LC50")) %>% 
+  pivot_wider(
+    names_from = quantile, 
+    values_from = LCx) %>% 
+  mutate(parameters = LCx_type,
+         Q2.5 = `quantile 2.5%`,
+         Q97.5 = `quantile 97.5%`) %>% 
+  select(parameters, median, Q2.5, Q97.5)
+
+paramSD <- fit.SD$estim.par
+
+SD_param <- bind_rows(lcxSD, param)
+
+# fitting IT model
+fit.IT <- survFit(mean_surv_ANAX, model_type = "IT", limit.sampling = FALSE) # fit SD model
+
+lcxIT <- rbind(
+  LCx(fit.IT, X = 10)$df_LCx, 
+  LCx(fit.IT, X = 20)$df_LCx,
+  LCx(fit.IT, X = 50)$df_LCx) %>% 
+  mutate(LCx_type = c("LC10", "LC10", "LC10",
+                      "LC20", "LC20", "LC20",
+                      "LC50", "LC50", "LC50")) %>% 
+  pivot_wider(
+    names_from = quantile, 
+    values_from = LCx) %>% 
+  mutate(parameters = LCx_type,
+         Q2.5 = `quantile 2.5%`,
+         Q97.5 = `quantile 97.5%`) %>% 
+  select(parameters, median, Q2.5, Q97.5)
+
+paramIT <- fit.IT$estim.par
+
+IT_param <- bind_rows(lcxIT, param)
+
+
+```
+

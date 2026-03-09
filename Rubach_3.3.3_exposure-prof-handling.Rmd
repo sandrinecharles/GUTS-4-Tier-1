@@ -2,7 +2,9 @@
 title: "Rubach_3.3.3"
 author: "Anthony Fow"
 date: "`r Sys.Date()`"
-output: html_document
+output:
+  pdf_document: default
+  html_document: default
 ---
 
 ```{r setup, include=FALSE}
@@ -15,21 +17,25 @@ library(scales)
 library(patchwork)
 ```
 
-# Datasets calling
+# 1. Datasets calling
+
 ```{r}
 file <- read.table("DATASETS/Rubach-TOX01-SPE01.txt", header = TRUE)
 survDataCheck(file)
 str(file)
 rubach_surv <- survData(file)
 plot(rubach_surv)
-
-# Here one can notice how the original datasets used the `arithmetical mean` to set the experimental concentrations to be fitted. Therefore, I need to re-do the raw dataset extraction from the excel file `CPF-StandardToxData.xlsx`
 ```
 
-# Handling the `CPF-StandardToxData.xlsx`
+Here one can notice how the original datasets used the `arithmetical mean` to set the experimental concentrations to be fitted. Therefore, I need to re-do the raw dataset extraction from the excel file `CPF-StandardToxData.xlsx`
+
+# 2. Handling the `CPF-StandardToxData.xlsx`
+
+## 2.1. One sheet trial
+
+Since all have the same format, let's try changing only one sheet, then create the loop
+
 ```{r}
-# ONE SHEET TRIAL ----
-# Since all have the same format, let's try changing only one sheet, then create the loop
 read_xlsx("Rubach_RAWDATASETS/CPF-StandardToxData.xlsx", col_names = FALSE) %>% 
   slice(-(1:3)) %>% # Remove always the first 3 rows (spe, rep and time)
   setNames(slice(., 1) %>% unlist()) %>% # Take the first row as column name
@@ -65,34 +71,52 @@ read_xlsx("Rubach_RAWDATASETS/CPF-StandardToxData.xlsx", col_names = FALSE) %>%
   gather(key = "time", value = "Nsurv", starts_with(("Surv"))) %>%
   # I can clean the column time to have a number
   mutate(time = as.numeric(gsub("Surv", "", time))) -> df_base_long
+```
 
-# SUMMARISING THE EXPOSURE ----
-# Based on the long table I can create the three datasets from the same organism
+## 2.2. Summarising the exposure
 
-## Summarising exposure as a mean ----
+Based on the long table I can create the three dataframe for the same organism (one sheet approach). Then I need to generate the loop.
+
+### 2.2.1. Mean exposure approach
+
+#### Dataframes
+
+```{r}
+# Summarising exposure as a mean
 table_mean <- df_base_long %>%
   select(conc = Conc_mean, time, Nsurv) %>%
   mutate(
     conc = as.numeric(round(conc,3)), # rounded as in morse
     time = as.integer(time/24), # to have it in days
     Nsurv = as.integer(Nsurv)) %>%
-  # 1. First, sort by conc and time to make it predictable
+  # Sort by conc and time to make it predictable
   arrange(conc, time) %>%
-  # 2. Group by conc and time to identify the individual replicates (1, 2, etc.)
+  # Group by conc and time to identify the individual replicates (1, 2, etc.)
   group_by(conc, time) %>%
-  mutate(rep_instance = row_number()) %>% # this identify the problem of replicates stacked by conc
+  # This identify the problem of replicates stacked by conc
+  mutate(rep_instance = row_number()) %>% 
   ungroup() %>%
-  # 3. Sort again so Replicate 1 finishes all times before Replicate 2 starts
+  # Sort again so Replicate 1 finishes all times before Replicate 2 starts
   arrange(conc, rep_instance, time) %>%
-  # 4. Now we can safely assign letters in order and remove the "rep instance" previously created.
+  # Now we can safely assign letters in order and remove the "rep instance" 
+  # previously created.
   mutate(replicate = LETTERS[(row_number() - 1) %/% 5 + 1]) %>%
   select(-rep_instance) %>% 
   as.data.frame() # morse format
 
-### to confirm it is the exact same table
+# To confirm it is the exact same table as `Rubach-TOX01-SPE01.txt`
+# it helped to round conc, standardise time points and fix the df class
 all.equal(table_mean, file, tolerance = 0.001) 
-#### it helped to round conc, standardise time points and fix the df class
 
+```
+
+## 2.2.2. TWA exposure approach
+
+CPF is an OP insecticide of short half-life, therefore make a TWA summary is an approach to handle with the degradation of the substance from 0h to 96h. However, in the OECD 211 and 253, it is suggested a different approach for the "TWA mean concentration". It is recommended when the experiment consider "spikes". Therefore, both approaches (1) a classic TWA and (2) an adapted exponential TWA were performed.
+
+### Dataframes
+
+```{r}
 ## Summarising exposure as a TWA ----
 table_twa <- df_base_long %>%
   select(conc = Conc_twa, time, Nsurv) %>%
@@ -100,11 +124,12 @@ table_twa <- df_base_long %>%
     conc = as.numeric(round(conc,3)), # rounded as in morse
     time = as.integer(time/24), # to have it in days
     Nsurv = as.integer(Nsurv)) %>%
-  # 1. First, sort by conc and time to make it predictable
+  # Sort by conc and time to make it predictable
   arrange(conc, time) %>%
-  # 2. Group by conc and time to identify the individual replicates (1, 2, etc.)
+  # Group by conc and time to identify the individual replicates (1, 2, etc.)
   group_by(conc, time) %>%
-  mutate(rep_instance = row_number()) %>% # this identify the problem of replicates stacked by conc
+  # This identify the problem of replicates stacked by conc
+  mutate(rep_instance = row_number()) %>% 
   ungroup() %>%
   # 3. Sort again so Replicate 1 finishes all times before Replicate 2 starts
   arrange(conc, rep_instance, time) %>%
@@ -132,7 +157,14 @@ table_exp_twa <- df_base_long %>%
   mutate(replicate = LETTERS[(row_number() - 1) %/% 5 + 1]) %>%
   select(-rep_instance) %>% 
   as.data.frame() # morse format
-  
+```
+
+## 2.2.3. Time-variable exposure approach
+
+### Issue: Observation at 24h and 72h, but concentrations?
+
+```{r}
+
 ## Time-var exposure ----
 table_variable <- df_base_long %>%
   mutate(conc = case_when(
@@ -143,9 +175,6 @@ table_variable <- df_base_long %>%
     time == 96 ~ Conc_96h)) %>%
   select(conc, time, Nsurv) %>%
   arrange(conc, time)
-
-### The concentration between the 24h (0h and 48h), as well as between 72h (48h and 96h) is not
-### always constant, therefore is needed to identify when it is constant so that the survival observation ### can be used.Therefore an exploratory plot is performed
 
 ### 1. DATASET HANDLING ----
 table_variable2 <- read_xlsx("Rubach_RAWDATASETS/CPF-StandardToxData.xlsx", 
@@ -195,10 +224,13 @@ ggplot(table_variable2, aes(x = time, y = Nsurv, group = replica_id)) +
   ) +
   theme_minimal() +
   theme(legend.position = "bottom", legend.box = "vertical")
+```
 
+The concentration between the 24h (0h and 48h), as well as between 72h (48h and 96h) is not always constant, therefore is needed to identify when it is constant so that the survival observation can be used.Therefore an exploratory plot is performed.
 
-### Time-var exposure summarising approaches ----
+### Dataframes
 
+```{r}
 ### 1. RESTRICTIVE APPROACH
 table_variable_RES <- df_base_long %>%
   mutate(conc = case_when(
@@ -221,7 +253,7 @@ table_variable_RES <- df_base_long %>%
   # 3. Sort again so Replicate 1 finishes all times before Replicate 2 starts
   arrange(Nom_conc, rep_instance, time) %>%
   # 4. Now we can safely assign letters in order and remove the "rep instance" previously created.
-  mutate(replicate = LETTERS[(row_number() - 1) %/% 5 + 1]) %>%
+  mutate(replicate = LETTERS[(row_number() - 1) %/% 5 + 1]) %>% # 5 reps
   select(-c(rep_instance,Nom_conc)) %>% 
   filter(time %in% c(0,2,4)) %>% # REMOVE OBSERVATION AT 24H AND 72H
   as.data.frame() # morse format
@@ -235,8 +267,20 @@ table_variable_LAST <- df_base_long %>%
     time == 48 ~ Conc_48h,
     time == 72 ~ Conc_48h, # LAST MEASURED CONC.
     time == 96 ~ Conc_96h)) %>%
-  select(conc, time, Nsurv) %>%
-  arrange(conc, time)
+    select(Nom_conc, conc, time, Nsurv) %>%
+  mutate(
+    conc = as.numeric(round(conc,3)), 
+    time = as.integer(time/24), 
+    Nsurv = as.integer(Nsurv)) %>%
+  arrange(Nom_conc, time) %>%
+  group_by(Nom_conc, time) %>%
+  mutate(rep_instance = row_number()) %>% 
+  ungroup() %>%
+  arrange(Nom_conc, rep_instance, time) %>%
+  mutate(replicate = LETTERS[(row_number() - 1) %/% 5 + 1]) %>% # 5 reps
+  select(-c(rep_instance,Nom_conc)) %>% 
+  filter(time %in% c(0,2,4)) %>% 
+  as.data.frame()
 
 ### 3. NEXT CONCENTRATION 
 table_variable_NEXT <- df_base_long %>%
@@ -246,21 +290,31 @@ table_variable_NEXT <- df_base_long %>%
     time == 48 ~ Conc_48h,
     time == 72 ~ Conc_96h, # NEXT MEASURED CONC.
     time == 96 ~ Conc_96h)) %>%
-  select(conc, time, Nsurv) %>%
-  arrange(conc, time)
-
+  select(Nom_conc, conc, time, Nsurv) %>%
+  mutate(
+    conc = as.numeric(round(conc,3)), 
+    time = as.integer(time/24), 
+    Nsurv = as.integer(Nsurv)) %>%
+  arrange(Nom_conc, time) %>%
+  group_by(Nom_conc, time) %>%
+  mutate(rep_instance = row_number()) %>% 
+  ungroup() %>%
+  arrange(Nom_conc, rep_instance, time) %>%
+  mutate(replicate = LETTERS[(row_number() - 1) %/% 5 + 1]) %>% # 5 reps
+  select(-c(rep_instance,Nom_conc)) %>% 
+  filter(time %in% c(0,2,4)) %>% 
+  as.data.frame()
 ```
 
+# Checking (and ploting) the format for each type of exposure
 
-# Ploting the exposure for each type of exposure
+Be aware that I still haven't solve the situation of the close concentrations with/without same survival behavior.Ò
+
 ```{r}
-
 # TABLE MEAN
 survDataCheck(table_mean)
 mean_surv <- survData(table_mean)
 plot(mean_surv)
-plot(rubach_surv)
-
 
 # TABLE TWA
 survDataCheck(table_twa)
@@ -276,8 +330,27 @@ plot(exp_twa_surv)
 survDataCheck(table_variable_RES)
 time_var_res_surv <- survData(table_variable_RES)
 plot(time_var_res_surv)
-morse::survFit(time_var_res_surv,
-               model_type = "SD")
+
+# TABLE VAR LAST CONCENTRATION
+survDataCheck(table_variable_LAST)
+time_var_last_surv <- survData(table_variable_LAST)
+plot(time_var_last_surv)
+
+# TABLE VAR NEXT CONCENTRATION
+survDataCheck(table_variable_NEXT)
+time_var_next_surv <- survData(table_variable_NEXT)
+plot(time_var_next_surv)
 ```
 
+# Saving the exposure dataframes as RDS files
 
+Not necessary to run. The `.rds`\` files are saved in \`GUTS-4-Tier-1/Rubach_RAWDATASETS/`
+
+```{r}
+#saveRDS(mean_surv, "Rubach_RAWDATASETS/Exp_profiles/mean_surv_Rubach_ANAX.rds")
+#saveRDS(twa_surv, "Rubach_RAWDATASETS/Exp_profiles/twa_surv_Rubach_ANAX.rds")
+#saveRDS(exp_twa_surv, "Rubach_RAWDATASETS/Exp_profiles/exp_twa_surv_Rubach_ANAX.rds")
+#saveRDS(time_var_res_surv, "Rubach_RAWDATASETS/Exp_profiles/time_var_res_surv_Rubach_ANAX.rds") 
+#saveRDS(time_var_last_surv, "Rubach_RAWDATASETS/Exp_profiles/time_var_last_surv_Rubach_ANAX.rds") 
+#saveRDS(time_var_next_surv, "Rubach_RAWDATASETS/Exp_profiles/time_var_next_surv_Rubach_ANAX.rds")
+```
