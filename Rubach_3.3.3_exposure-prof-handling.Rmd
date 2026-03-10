@@ -17,6 +17,8 @@ library(scales)
 library(patchwork)
 ```
 
+# Attempt with only one dataset
+
 # 1. Datasets calling
 
 ```{r}
@@ -100,7 +102,7 @@ table_mean <- df_base_long %>%
   arrange(conc, rep_instance, time) %>%
   # Now we can safely assign letters in order and remove the "rep instance" 
   # previously created.
-  mutate(replicate = LETTERS[(row_number() - 1) %/% 5 + 1]) %>%
+  mutate(replicate = LETTERS[(row_number() - 1) %/% 5 + 1]) %>% # 5 BCS OF THE 5 TIME POINTS
   select(-rep_instance) %>% 
   as.data.frame() # morse format
 
@@ -244,7 +246,7 @@ table_variable_RES <- df_base_long %>%
     conc = as.numeric(round(conc,3)), # rounded as in morse
     time = as.integer(time/24), # to have it in days
     Nsurv = as.integer(Nsurv)) %>%
-    # 1. First, sort by conc and time to make it predictable
+  # 1. First, sort by conc and time to make it predictable
   arrange(Nom_conc, time) %>%
   # 2. Group by conc and time to identify the individual replicates (1, 2, etc.)
   group_by(Nom_conc, time) %>%
@@ -306,7 +308,7 @@ table_variable_NEXT <- df_base_long %>%
   as.data.frame()
 ```
 
-# Checking (and ploting) the format for each type of exposure
+# 3. Checking (and ploting) the format for each type of exposure
 
 Be aware that I still haven't solve the situation of the close concentrations with/without same survival behavior.Ò
 
@@ -342,9 +344,9 @@ time_var_next_surv <- survData(table_variable_NEXT)
 plot(time_var_next_surv)
 ```
 
-# Saving the exposure dataframes as RDS files
+# 4. Saving the exposure dataframes as RDS files
 
-Not necessary to run. The `.rds`\` files are saved in \`GUTS-4-Tier-1/Rubach_RAWDATASETS/`
+Not necessary to run. The `.rds`\` files are saved in \`GUTS-4-Tier-1/Rubach_RAWDATASETS/\`
 
 ```{r}
 #saveRDS(mean_surv, "Rubach_RAWDATASETS/Exp_profiles/mean_surv_Rubach_ANAX.rds")
@@ -353,4 +355,577 @@ Not necessary to run. The `.rds`\` files are saved in \`GUTS-4-Tier-1/Rubach_RAW
 #saveRDS(time_var_res_surv, "Rubach_RAWDATASETS/Exp_profiles/time_var_res_surv_Rubach_ANAX.rds") 
 #saveRDS(time_var_last_surv, "Rubach_RAWDATASETS/Exp_profiles/time_var_last_surv_Rubach_ANAX.rds") 
 #saveRDS(time_var_next_surv, "Rubach_RAWDATASETS/Exp_profiles/time_var_next_surv_Rubach_ANAX.rds")
+```
+
+# 5. Loop to generate the 6 profiles for every dataset into \`CPF-StandardToxData.xlsx\`\`
+
+## 5.1. Libraries
+
+```{r}
+library(tidyverse)
+library(readxl)
+```
+
+## 5.2. Loop
+
+```{r}
+
+# 1. Define the path to the Excel file
+excel_file <- "Rubach_RAWDATASETS/CPF-StandardToxData.xlsx"
+
+# 2. Extract all the sheet names (these become the species/dataset names)
+sheet_names <- excel_sheets(excel_file)
+
+# Output directory exists
+if(!dir.exists("Rubach_RAWDATASETS/Exp_profiles")) dir.create("Rubach_RAWDATASETS/Exp_profiles")
+
+# 3. The Master Loop with tryCatch Error Handling
+lapply(sheet_names, function(current_specie) {
+  
+  cat("==========================================\n")
+  cat("Extracting profiles for:", current_specie, "\n")
+  cat("==========================================\n")
+  
+  # The tryCatch block begins here
+  tryCatch({
+    
+    # Read the specific sheet
+    raw_table <- read_xlsx(excel_file, sheet = current_specie,
+                           col_names = FALSE) %>% 
+      slice(-(1:3)) %>% 
+      setNames(slice(., 1) %>% unlist()) %>% 
+      slice(-1) %>% 
+      mutate(across(everything(), as.numeric))
+    
+    # Generate the 6 Profiles
+    
+    ## From raw to long
+    raw_table %>% 
+      mutate( 
+        Surv0 = Start,
+        Surv24 = Start - `24h_dead`,
+        Surv48 = Start - `48h_dead`,
+        Surv72 = Start - `72_dead`,
+        Surv96 = Start - `96h_dead`) %>%
+      select(1:4, Surv0, Surv24, Surv48, Surv72, Surv96) %>% 
+      rowwise() %>% 
+      mutate(
+        # MEAN
+        Conc_mean = mean(c(Conc_0h, Conc_48h, Conc_96h), na.rm = TRUE),
+        # SIMPLE TWA
+        area1 = (((Conc_0h + Conc_48h)/2)*(48-0)),
+        area2 = (((Conc_48h + Conc_96h)/2)*(96-48)),
+        Conc_twa = (area1 + area2)/96,
+        # EXPONENTIAL TWA
+        area_ln1 = if_else(Conc_0h == Conc_48h, 
+                           Conc_0h * 48, 
+                           ((Conc_0h - Conc_48h) / (log(Conc_0h) - log(Conc_48h))) * 48),
+        area_ln2 = if_else(Conc_48h == Conc_96h, 
+                           Conc_48h * 48, 
+                           ((Conc_48h - Conc_96h) / (log(Conc_48h) - log(Conc_96h))) * 48),
+        Conc_exp_twa = (area_ln1 + area_ln2) / 96) %>% 
+      select(-c(area1, area2, area_ln1, area_ln2)) %>% 
+      select(Nom_conc, Conc_0h, Conc_48h, Conc_96h, Conc_mean, Conc_twa, Conc_exp_twa,
+             Surv0, Surv24, Surv48, Surv72, Surv96) %>% 
+      ungroup() %>%  
+      gather(key = "time", value = "Nsurv", starts_with(("Surv"))) %>%
+      mutate(time = as.numeric(gsub("Surv", "", time))) -> df_base_long
+    
+    ## Splitting profiles and creating objects with `survData`
+    
+    ### Mean
+    df_base_long %>%
+      select(conc = Conc_mean, time, Nsurv) %>%
+      mutate(
+        conc = as.numeric(round(conc,3)), 
+        time = as.integer(time/24), 
+        Nsurv = as.integer(Nsurv)) %>%
+      arrange(conc, time) %>%
+      group_by(conc, time) %>%
+      mutate(rep_instance = row_number()) %>% 
+      ungroup() %>%
+      arrange(conc, rep_instance, time) %>%
+      mutate(replicate = LETTERS[(row_number() - 1) %/% 5 + 1]) %>%
+      select(-rep_instance) %>% 
+      as.data.frame() %>% 
+      morse::survData() -> mean_surv
+    
+    ## TWA
+    df_base_long %>%
+      select(conc = Conc_twa, time, Nsurv) %>%
+      mutate(
+        conc = as.numeric(round(conc,3)), 
+        time = as.integer(time/24), 
+        Nsurv = as.integer(Nsurv)) %>%
+      arrange(conc, time) %>%
+      group_by(conc, time) %>%
+      mutate(rep_instance = row_number()) %>% 
+      ungroup() %>%
+      arrange(conc, rep_instance, time) %>%
+      mutate(replicate = LETTERS[(row_number() - 1) %/% 5 + 1]) %>%
+      select(-rep_instance) %>% 
+      as.data.frame() %>% 
+      morse::survData() -> twa_surv
+    
+    ## Exp-TWA 
+    df_base_long %>%
+      select(conc = Conc_exp_twa, time, Nsurv) %>%
+      mutate(
+        conc = as.numeric(round(conc,3)), 
+        time = as.integer(time/24), 
+        Nsurv = as.integer(Nsurv)) %>%
+      arrange(conc, time) %>%
+      group_by(conc, time) %>%
+      mutate(rep_instance = row_number()) %>% 
+      ungroup() %>%
+      arrange(conc, rep_instance, time) %>%
+      mutate(replicate = LETTERS[(row_number() - 1) %/% 5 + 1]) %>%
+      select(-rep_instance) %>% 
+      as.data.frame() %>% 
+      morse::survData() -> exp_twa_surv
+    
+    ### Time-var: RESTRICTIVE APPROACH
+    df_base_long %>%
+      mutate(conc = case_when(
+        time == 0 ~ Conc_0h,
+        time == 24 ~ Conc_0h,  
+        time == 48 ~ Conc_48h,
+        time == 72 ~ Conc_48h, 
+        time == 96 ~ Conc_96h)) %>%
+      select(Nom_conc, conc, time, Nsurv) %>%
+      mutate(
+        conc = as.numeric(round(conc,3)), 
+        time = as.integer(time/24), 
+        Nsurv = as.integer(Nsurv)) %>%
+      arrange(Nom_conc, time) %>%
+      group_by(Nom_conc, time) %>%
+      mutate(rep_instance = row_number()) %>% 
+      ungroup() %>%
+      arrange(Nom_conc, rep_instance, time) %>%
+      mutate(replicate = LETTERS[(row_number() - 1) %/% 5 + 1]) %>% 
+      select(-c(rep_instance,Nom_conc)) %>% 
+      filter(time %in% c(0,2,4)) %>% 
+      as.data.frame() %>% 
+      morse::survData() -> time_var_res_surv
+    
+    ### Time-var: LAST MEASURED APPROACH
+    df_base_long %>%
+      mutate(conc = case_when(
+        time == 0 ~ Conc_0h,
+        time == 24 ~ Conc_0h, 
+        time == 48 ~ Conc_48h,
+        time == 72 ~ Conc_48h, 
+        time == 96 ~ Conc_96h)) %>%
+      select(Nom_conc, conc, time, Nsurv) %>%
+      mutate(
+        conc = as.numeric(round(conc,3)), 
+        time = as.integer(time/24), 
+        Nsurv = as.integer(Nsurv)) %>%
+      arrange(Nom_conc, time) %>%
+      group_by(Nom_conc, time) %>%
+      mutate(rep_instance = row_number()) %>% 
+      ungroup() %>%
+      arrange(Nom_conc, rep_instance, time) %>%
+      mutate(replicate = LETTERS[(row_number() - 1) %/% 5 + 1]) %>% 
+      select(-c(rep_instance,Nom_conc)) %>% 
+      filter(time %in% c(0,2,4)) %>% 
+      as.data.frame() %>% 
+      morse::survData() -> time_var_last_surv
+    
+    ### Time-var: NEXT MEASURED APPROACH
+    df_base_long %>%
+      mutate(conc = case_when(
+        time == 0 ~ Conc_0h,
+        time == 24 ~ Conc_48h, 
+        time == 48 ~ Conc_48h,
+        time == 72 ~ Conc_96h, 
+        time == 96 ~ Conc_96h)) %>%
+      select(Nom_conc, conc, time, Nsurv) %>%
+      mutate(
+        conc = as.numeric(round(conc,3)), 
+        time = as.integer(time/24), 
+        Nsurv = as.integer(Nsurv)) %>%
+      arrange(Nom_conc, time) %>%
+      group_by(Nom_conc, time) %>%
+      mutate(rep_instance = row_number()) %>% 
+      ungroup() %>%
+      arrange(Nom_conc, rep_instance, time) %>%
+      mutate(replicate = LETTERS[(row_number() - 1) %/% 5 + 1]) %>% 
+      select(-c(rep_instance,Nom_conc)) %>% 
+      filter(time %in% c(0,2,4)) %>% 
+      as.data.frame() %>% 
+      morse::survData() -> time_var_next_surv
+    
+    # Save the profiles dynamically 
+    cat("Saving .rds files for", current_specie, "...\n")
+    
+    saveRDS(mean_surv, 
+            paste0("Rubach_RAWDATASETS/Exp_profiles/mean_surv_Rubach_", 
+                   current_specie, ".rds"))
+    saveRDS(twa_surv, 
+            paste0("Rubach_RAWDATASETS/Exp_profiles/twa_surv_Rubach_", 
+                   current_specie, ".rds"))
+    saveRDS(exp_twa_surv, 
+            paste0("Rubach_RAWDATASETS/Exp_profiles/exp_twa_surv_Rubach_", 
+                   current_specie, ".rds"))
+    saveRDS(time_var_res_surv, 
+            paste0("Rubach_RAWDATASETS/Exp_profiles/time_var_res_surv_Rubach_", 
+                   current_specie, ".rds"))
+    saveRDS(time_var_last_surv, 
+            paste0("Rubach_RAWDATASETS/Exp_profiles/time_var_last_surv_Rubach_", 
+                   current_specie, ".rds"))
+    saveRDS(time_var_next_surv, 
+            paste0("Rubach_RAWDATASETS/Exp_profiles/time_var_next_surv_Rubach_", 
+                   current_specie, ".rds"))
+    
+  }, error = function(e) {
+    # If anything inside the tryCatch fails, it immediately jumps down here
+    cat("\n[!] ERROR processing", current_specie, ":\n")
+    cat(e$message, "\n")
+    cat("Skipping to the next species...\n\n")
+  })
+  # The tryCatch block ends here
+  
+})
+
+cat("All sheets processed (Check logs for any skipped datasets)\n")
+
+```
+
+### 5.2.1. Checking the missing datasets
+
+```{r}
+# Get the list of all species (tabs) from the Excel file
+sheet_names
+
+# Get the list of species that successfully generated a profile
+successful_files <- list.files("Rubach_RAWDATASETS/Exp_profiles",
+                               pattern = "^mean_surv_Rubach_.*\\.rds$")
+successful_species <- gsub("mean_surv_Rubach_|\\.rds", "", successful_files)
+
+# 3. Find the difference (Which ones are in the Excel file, but not in the folder)
+failed_species <- setdiff(sheet_names, successful_species)
+
+cat("Datasets that failed to generate profiles:\n")
+print(failed_species)
+```
+
+### 5.2.3. Isolating the failed datasets
+
+```{r}
+## Isolating the failed datasets
+
+# There is a problem with the line for the assignation of letters for each
+# replicate, it happens that Daphnia, Neocaridinia and Sialis are a bit longer
+# datasets, since the assignation of letters works based on the alphabet,
+# at some point it runs out of letter. Here there is a specific proposal to fix it...
+
+# Isolate one of the problematic datasets
+current_specie <- "Daphnia"
+
+# Read the raw table just like the loop does AND lock in replica_id
+raw_table <- read_xlsx("Rubach_RAWDATASETS/CPF-StandardToxData.xlsx", 
+                       sheet = current_specie, col_names = FALSE) %>% 
+  slice(-(1:3)) %>% 
+  setNames(slice(., 1) %>% unlist()) %>% 
+  slice(-1) %>% 
+  mutate(across(everything(), as.numeric)) %>%
+  mutate(replica_id = row_number()) # <--- THE FIX
+
+# Create the infinite letter generator (A to Z, then AA to ZZ = 702 labels)
+extended_letters <- c(LETTERS, as.vector(t(outer(LETTERS, LETTERS, paste0))))
+
+# Format it into the 4 columns Morse expects 
+df_diagnostic <- raw_table %>% 
+  mutate( 
+    Surv0 = Start,
+    Surv24 = Start - `24h_dead`,
+    Surv48 = Start - `48h_dead`,
+    Surv72 = Start - `72_dead`,
+    Surv96 = Start - `96h_dead`) %>%
+  rowwise() %>% 
+  mutate(Conc_mean = mean(c(Conc_0h, Conc_48h, Conc_96h), na.rm = TRUE)) %>% 
+  # IMPORTANT: Keep replica_id here before gathering
+  select(Conc_mean, Surv0, Surv24, Surv48, Surv72, Surv96, replica_id) %>% 
+  ungroup() %>%  
+  gather(key = "time", value = "Nsurv", starts_with(("Surv"))) %>%
+  mutate(time = as.numeric(gsub("Surv", "", time))) %>%
+  select(conc = Conc_mean, time, Nsurv, replica_id) %>%
+  mutate(
+    conc = as.numeric(round(conc,3)), 
+    time = as.integer(time/24), 
+    Nsurv = as.integer(Nsurv),
+    # THE FIX: assignment based on the original row ID
+    # Not "replicate = LETTERS[(row_number() - 1) %/% 5 + 1])" anymore.
+    replicate = extended_letters[replica_id]) %>%
+  select(conc, time, Nsurv, replicate) %>% 
+  arrange(conc, replicate, time) %>%
+  as.data.frame()
+
+# Final checking with `morse`
+cat("Checking Daphnia data for errors...\n")
+morse::survDataCheck(df_diagnostic)
+```
+
+# 5.3. Loop fixed to work with all the `Rubach_3.3.3` raw datasets
+
+```{r}
+# 1. Define the path to the Excel file
+excel_file <- "Rubach_RAWDATASETS/CPF-StandardToxData.xlsx"
+
+# 2. Extract all the sheet names
+sheet_names <- excel_sheets(excel_file)
+
+# Output directory exists
+if(!dir.exists("Rubach_RAWDATASETS/Exp_profiles")) dir.create("Rubach_RAWDATASETS/Exp_profiles")
+
+# Create the infinite letter generator (A to Z, then AA to ZZ)
+extended_letters <- c(LETTERS, as.vector(t(outer(LETTERS, LETTERS, paste0))))
+
+# 3. The Master Loop with tryCatch Error Handling
+lapply(sheet_names, function(current_specie) {
+  
+  cat("==========================================\n")
+  cat("Extracting profiles for:", current_specie, "\n")
+  cat("==========================================\n")
+  
+  tryCatch({
+    
+    # Read the specific sheet AND lock in replica_id
+    raw_table <- read_xlsx(excel_file, sheet = current_specie,
+                           col_names = FALSE) %>% 
+      slice(-(1:3)) %>% 
+      setNames(slice(., 1) %>% unlist()) %>% 
+      slice(-1) %>% 
+      mutate(across(everything(), as.numeric)) %>% 
+      mutate(replica_id = row_number()) 
+    
+    ## From raw to long
+    raw_table %>% 
+      mutate( 
+        Surv0 = Start,
+        Surv24 = Start - `24h_dead`,
+        Surv48 = Start - `48h_dead`,
+        Surv72 = Start - `72_dead`,
+        Surv96 = Start - `96h_dead`) %>%
+      select(1:4, Surv0, Surv24, Surv48, Surv72, Surv96, replica_id) %>% 
+      rowwise() %>% 
+      mutate(
+        # MEAN
+        Conc_mean = mean(c(Conc_0h, Conc_48h, Conc_96h), na.rm = TRUE),
+        # SIMPLE TWA
+        area1 = (((Conc_0h + Conc_48h)/2)*(48-0)),
+        area2 = (((Conc_48h + Conc_96h)/2)*(96-48)),
+        Conc_twa = (area1 + area2)/96,
+        # EXPONENTIAL TWA
+        area_ln1 = if_else(Conc_0h == Conc_48h, 
+                           Conc_0h * 48, 
+                           ((Conc_0h - Conc_48h) / (log(Conc_0h) - log(Conc_48h))) * 48),
+        area_ln2 = if_else(Conc_48h == Conc_96h, 
+                           Conc_48h * 48, 
+                           ((Conc_48h - Conc_96h) / (log(Conc_48h) - log(Conc_96h))) * 48),
+        Conc_exp_twa = (area_ln1 + area_ln2) / 96) %>% 
+      select(-c(area1, area2, area_ln1, area_ln2)) %>% 
+      select(Nom_conc, Conc_0h, Conc_48h, Conc_96h, Conc_mean, Conc_twa, Conc_exp_twa,
+             Surv0, Surv24, Surv48, Surv72, Surv96, replica_id) %>% 
+      ungroup() %>%  
+      gather(key = "time", value = "Nsurv", starts_with(("Surv"))) %>%
+      mutate(time = as.numeric(gsub("Surv", "", time))) -> df_base_long
+    
+    ## Splitting profiles and creating objects with `survData`
+    
+    ### Mean
+    df_base_long %>%
+      select(conc = Conc_mean, time, Nsurv, replica_id) %>%
+      mutate(
+        conc = as.numeric(round(conc,3)), 
+        time = as.integer(time/24), 
+        Nsurv = as.integer(Nsurv),
+        replicate = extended_letters[replica_id]
+      ) %>%
+      select(conc, time, Nsurv, replicate) %>% 
+      arrange(replicate, time) %>% # <--- FIX: Strict forward time sort
+      as.data.frame() %>% 
+      morse::survData() -> mean_surv
+    
+    ## TWA
+    df_base_long %>%
+      select(conc = Conc_twa, time, Nsurv, replica_id) %>%
+      mutate(
+        conc = as.numeric(round(conc,3)), 
+        time = as.integer(time/24), 
+        Nsurv = as.integer(Nsurv),
+        replicate = extended_letters[replica_id]
+      ) %>%
+      select(conc, time, Nsurv, replicate) %>% 
+      arrange(replicate, time) %>% # <--- FIX
+      as.data.frame() %>% 
+      morse::survData() -> twa_surv
+    
+    ## Exp-TWA 
+    df_base_long %>%
+      select(conc = Conc_exp_twa, time, Nsurv, replica_id) %>%
+      mutate(
+        conc = as.numeric(round(conc,3)), 
+        time = as.integer(time/24), 
+        Nsurv = as.integer(Nsurv),
+        replicate = extended_letters[replica_id]
+      ) %>%
+      select(conc, time, Nsurv, replicate) %>% 
+      arrange(replicate, time) %>% # <--- FIX
+      as.data.frame() %>% 
+      morse::survData() -> exp_twa_surv
+    
+    ### Time-var: RESTRICTIVE APPROACH
+    df_base_long %>%
+      mutate(conc = case_when(
+        time == 0 ~ Conc_0h,
+        time == 24 ~ Conc_0h,  
+        time == 48 ~ Conc_48h,
+        time == 72 ~ Conc_48h, 
+        time == 96 ~ Conc_96h)) %>%
+      select(conc, time, Nsurv, replica_id) %>%
+      mutate(
+        conc = as.numeric(round(conc,3)), 
+        time = as.integer(time/24), 
+        Nsurv = as.integer(Nsurv),
+        replicate = extended_letters[replica_id]
+      ) %>%
+      filter(time %in% c(0,2,4)) %>% 
+      select(conc, time, Nsurv, replicate) %>% 
+      arrange(replicate, time) %>% # <--- FIX
+      as.data.frame() %>% 
+      morse::survData() -> time_var_res_surv
+    
+    ### Time-var: LAST MEASURED APPROACH
+    df_base_long %>%
+      mutate(conc = case_when(
+        time == 0 ~ Conc_0h,
+        time == 24 ~ Conc_0h, 
+        time == 48 ~ Conc_48h,
+        time == 72 ~ Conc_48h, 
+        time == 96 ~ Conc_96h)) %>%
+      select(conc, time, Nsurv, replica_id) %>%
+      mutate(
+        conc = as.numeric(round(conc,3)), 
+        time = as.integer(time/24), 
+        Nsurv = as.integer(Nsurv),
+        replicate = extended_letters[replica_id]
+      ) %>%
+      filter(time %in% c(0,2,4)) %>% 
+      select(conc, time, Nsurv, replicate) %>% 
+      arrange(replicate, time) %>% # <--- FIX
+      as.data.frame() %>% 
+      morse::survData() -> time_var_last_surv
+    
+    ### Time-var: NEXT MEASURED APPROACH
+    df_base_long %>%
+      mutate(conc = case_when(
+        time == 0 ~ Conc_0h,
+        time == 24 ~ Conc_48h, 
+        time == 48 ~ Conc_48h,
+        time == 72 ~ Conc_96h, 
+        time == 96 ~ Conc_96h)) %>%
+      select(conc, time, Nsurv, replica_id) %>%
+      mutate(
+        conc = as.numeric(round(conc,3)), 
+        time = as.integer(time/24), 
+        Nsurv = as.integer(Nsurv),
+        replicate = extended_letters[replica_id]
+      ) %>%
+      filter(time %in% c(0,2,4)) %>% 
+      select(conc, time, Nsurv, replicate) %>% 
+      arrange(replicate, time) %>% # <--- FIX
+      as.data.frame() %>% 
+      morse::survData() -> time_var_next_surv
+    
+    # Save the profiles dynamically 
+    cat("Saving .rds files for", current_specie, "...\n")
+    
+    saveRDS(mean_surv, 
+            paste0("Rubach_RAWDATASETS/Exp_profiles/mean_surv_Rubach_", 
+                   current_specie, ".rds"))
+    saveRDS(twa_surv, 
+            paste0("Rubach_RAWDATASETS/Exp_profiles/twa_surv_Rubach_", 
+                   current_specie, ".rds"))
+    saveRDS(exp_twa_surv, 
+            paste0("Rubach_RAWDATASETS/Exp_profiles/exp_twa_surv_Rubach_", 
+                   current_specie, ".rds"))
+    saveRDS(time_var_res_surv, 
+            paste0("Rubach_RAWDATASETS/Exp_profiles/time_var_res_surv_Rubach_", 
+                   current_specie, ".rds"))
+    saveRDS(time_var_last_surv, 
+            paste0("Rubach_RAWDATASETS/Exp_profiles/time_var_last_surv_Rubach_", 
+                   current_specie, ".rds"))
+    saveRDS(time_var_next_surv, 
+            paste0("Rubach_RAWDATASETS/Exp_profiles/time_var_next_surv_Rubach_", 
+                   current_specie, ".rds"))
+    
+  }, error = function(e) {
+    cat("\n[!] ERROR processing", current_specie, ":\n")
+    cat(e$message, "\n")
+    cat("Skipping to the next species...\n\n")
+  })
+  
+})
+
+cat("All sheets processed (Check logs for any skipped datasets)\n")
+```
+
+## 5.3.1. Checking the missing datasets (again)
+
+```{r}
+# Get the list of all species (tabs) from the Excel file
+sheet_names
+
+# Get the list of species that successfully generated a 'mean' profile
+successful_files <- list.files("Rubach_RAWDATASETS/Exp_profiles", 
+                               pattern = "^mean_surv_Rubach_.*\\.rds$")
+successful_species <- gsub("mean_surv_Rubach_|\\.rds", "", successful_files)
+
+# Find the difference (Which ones are in the Excel file, but not in the folder)
+failed_species <- setdiff(sheet_names, successful_species)
+
+cat("Datasets that failed to generate profiles:\n")
+print(failed_species)
+```
+
+## 5.3.2. To compare the manually profile generation to the loop
+
+```{r}
+# Case with Anax
+# Original manual files
+manual_mean <- readRDS("Rubach_RAWDATASETS/Exp_profiles/mean_surv_Rubach_ANAX_manual.rds")
+manual_twa  <- readRDS("Rubach_RAWDATASETS/Exp_profiles/twa_surv_Rubach_ANAX_manual.rds")
+manual_exp_twa <- readRDS("Rubach_RAWDATASETS/Exp_profiles/exp_twa_surv_Rubach_ANAX_manual.rds")
+manual_time_var_res  <- readRDS("Rubach_RAWDATASETS/Exp_profiles/time_var_res_surv_Rubach_ANAX_manual.rds")
+manual_time_var_next <- readRDS("Rubach_RAWDATASETS/Exp_profiles/time_var_next_surv_Rubach_ANAX_manual.rds")
+manual_time_var_last  <- readRDS("Rubach_RAWDATASETS/Exp_profiles/time_var_last_surv_Rubach_ANAX_manual.rds")
+
+# Load the newly generated loop files (with the '2')
+loop_mean <- readRDS("Rubach_RAWDATASETS/Exp_profiles/mean_surv_Rubach_Anax.rds")
+loop_twa  <- readRDS("Rubach_RAWDATASETS/Exp_profiles/twa_surv_Rubach_Anax.rds")
+loop_exp_twa <- readRDS("Rubach_RAWDATASETS/Exp_profiles/exp_twa_surv_Rubach_Anax.rds")
+loop_time_var_res <- readRDS("Rubach_RAWDATASETS/Exp_profiles/time_var_res_surv_Rubach_Anax.rds")
+loop_time_var_next <- readRDS("Rubach_RAWDATASETS/Exp_profiles/time_var_next_surv_Rubach_Anax.rds")
+loop_time_var_last  <- readRDS("Rubach_RAWDATASETS/Exp_profiles/time_var_last_surv_Rubach_Anax.rds")
+
+# To compare them
+print("Comparing Mean Profiles:")
+print(all.equal(manual_mean, loop_mean))
+
+print("Comparing TWA Profiles:")
+print(all.equal(manual_twa, loop_twa))
+
+print("Comparing Exp-TWA Profiles:")
+print(all.equal(manual_exp_twa, loop_exp_twa))
+
+print("Comparing Time-var restrictive Profiles:")
+print(all.equal(manual_time_var_res, loop_time_var_res))
+
+print("Comparing Time-var NEXT Profiles:")
+print(all.equal(manual_time_var_next, loop_time_var_next))
+
+print("Comparing Time-var LAST Profiles:")
+print(all.equal(manual_time_var_last, loop_time_var_last))
 ```
