@@ -16,7 +16,7 @@ library(scales)
 library(patchwork)
 ```
 
-```{r utils}
+```{r utils, eval=FALSE}
 theme_set(theme_classic())
 theme <- theme_update(
     panel.border = element_blank(), 
@@ -24,7 +24,8 @@ theme <- theme_update(
     text = element_text(size=15), 
     axis.ticks = element_line(linewidth=1), 
     axis.ticks.length = unit(.2, "cm"),
-    strip.text.y = element_text(angle = 360)
+    strip.text.y = element_text(angle = 360),
+    legend.position = "none"
 )
 ```
 
@@ -68,7 +69,7 @@ hb <- data.frame(
 files_hb <- files %>%
   mutate(hb)
 files_hb_CPF <- files_hb %>%
-  filter(toxicant == "Chlorpyrifos") %>%
+  filter(str_detect(filename, "^Rubach")) %>%
   mutate(hb.SD_0.005= ifelse(hb.SD_qinf95 > 0.005, "no",
                            ifelse(hb.SD_qsup95 < 0.005, "no", "yes"))) %>%
   mutate(hb.IT_0.005= ifelse(hb.IT_qinf95 > 0.005, "no",
@@ -77,16 +78,19 @@ files_hb_CPF <- files_hb %>%
 
 # GUTS fit for `r files[29,1]`
 
-```{r}
+```{r fit}
 df <- read.table("DATASETS/Plantade-TOX05-SPE19.txt", header = TRUE)
 dfsurv <- survData(df)
 fitSD <- survFit(dfsurv, model_type = "SD")
-title <- expression(paste(italic("SPE19"), " exposed to ", italic("TOX05")))
-p <- plot(fitSD, addlegend = FALSE) + ggtitle(title) + theme
+title.fit <- expression(paste(italic("SPE19"), " exposed to ", italic("TOX05"), " - Fitting results"))
+p.fit <- plot(fitSD) + ggtitle(title.fit)
+title.LC50 <- expression(paste("Dose-response curve - Calculation of ", LC[50], " at time 21"))
+p.LC50 <- plot(LCx(fitSD, X = 50, interval = "confidence")) + ggtitle(title.LC50)
+p <- grid.arrange(p.fit, p.LC50, ncol = 2)
 ggsave(
     paste0("Fig/", files[29,1], "-fitSD.png"), 
     plot = p, 
-    width = 8, height=4,
+    width = 12, height = 5,
     dpi = 300
     )
 ```
