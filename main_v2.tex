@@ -149,7 +149,7 @@ This paper aims to highlight the added-value of the GUTS modeling framework in T
 
 \subsection{Description of datasets}
 
-Include here a table summary of the 64dvatasets used in the paper.
+Include here a table summary of the 64 datasets used in the paper.
 
 \subsection{Dose-response modeling}
 
@@ -157,7 +157,7 @@ Few details about dose-response modelling, the choice of the 3-parameters log-lo
 
 \subsection{GUTS modeling}
 
-tails about GUTS modelling, versions SD and IT, and the use of the “morse” R-pacakge to perform the fitting process under a Bayesian framework.
+Details about GUTS modelling, versions SD and IT, and the use of the “morse” R-pacakge to perform the fitting process under a Bayesian framework.
 
 A paragraph to explain that the morse package alos to account for time-variable exposure profiles as well.
 
@@ -212,9 +212,11 @@ See Figure \ref{fig:LCxt}, right panel
     \label{fig:LCxt}
 \end{figure}
 
-\subsection{Predictions of \texorpdfstring{$LC_{(x,t)}$}{TEXT} estimates accounting for time-variable exposure profile}
+\subsubsection{Predictions of \texorpdfstring{$LC_{(x,t)}$}{TEXT} estimates accounting for time-variable exposure profile}
 
-The following Table will be changed after redoing the analyses unsing the morse package for homogenity of the paper.
+\textcolor{red}{Revisite Rubach et al. (2011) data for 13 species exposed to chlorpyrifos (CPF), i.e., same data as in Brock et al. (2020) but without fixing the background mortality and in considering either the TWA for the exposure (and then DR can be done), or the measured exposure that varies slightly over time (then only GUTS is useable).}
+
+The following Table will be changed after redoing the analyses using the morse package for the homogeneity of the paper. \textcolor{red}{This Table will go into the supp. mat. to finally be used to illustrate a discussion point.}
 
 \begin{table}[H]
     \centering
@@ -273,18 +275,19 @@ Pros of the GUTS modeling framework:
 Cons of the GUTS modeling framework:
 \begin{itemize}
     \item No rule to choose between SD or IT
-    \item Clear differences in DR/GUTS-RED-SD/GUTS-RED-IT for some datasets, but not always in the same direction: both under-/over-estimation are noticed. Give examples in supplementary materials.
+    \item Clear differences in DR/GUTS-RED-SD/GUTS-RED-IT for some datasets, but not always in the same direction: both under-/over-estimation are noticed. Give examples in supplementary materials. \textcolor{red}{This point refers to examples 1, 2 and 3 that are analyzed into github within the .Rmd file.}
 \end{itemize}
 
 GUTS as a unified modeling framework to perfom Tier-1 and higher Tiers
 
 \begin{enumerate}
+    \item \textcolor{red}{Account for pulsed exposure, together with an exponential decay during the pulse: Dalhoff et al. 2020 (put Table 1 in supplementary material ?).}
     \item Calculation of TRT, mention bufferGUTS
     \item Dealing with mixtures (cite Bart, but also the recent work from Baudrot)
     \item Include environmental factors such as temperature (cite Mangold et al.) 
 \end{enumerate}
 
-Move towards an integrative use of the GUTS modelling framework to make adavance the current ERA.
+Move towards an integrative use of the GUTS modelling framework to make advance the current ERA.
 
 \begin{enumerate}
     \item Characterizing the toxicity accounting not only for a critical effect concntrations (such as the $LC_{50}$), but also for the intensity of the effect (namely, parameter “b” of a dose-response model, or parameter $b_w$ in the GUTS-RED-SD model).
