@@ -317,6 +317,7 @@ Be aware that I still haven't solve the situation of the close concentrations wi
 survDataCheck(table_mean)
 mean_surv <- survData(table_mean)
 plot(mean_surv)
+plot(rubach_surv)
 
 # TABLE TWA
 survDataCheck(table_twa)

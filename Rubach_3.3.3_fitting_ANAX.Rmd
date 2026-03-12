@@ -12,6 +12,7 @@ library(morse)
 ```
 
 # 1. ANAX `.rds` calling
+
 ```{r}
 # Standard way to load the file
 readRDS("Rubach_RAWDATASETS/Exp_profiles/mean_surv_Rubach_ANAX.rds") -> mean_surv_ANAX
@@ -41,6 +42,7 @@ list_trial <- list(
 ```
 
 # 2. Fitting DR - model
+
 ```{r}
 # Directory generation
 if(!dir.exists("Rubach_anax_fit")) dir.create("Rubach_anax_fit")
@@ -97,7 +99,9 @@ results_dr_anax %>%
 ```
 
 # 3. Fitting GUTS
+
 ## GUTS - SD & IT
+
 ```{r}
 # Unleash Mac cores for parallel processing
 options(mc.cores = parallel::detectCores() - 1)
@@ -185,5 +189,14 @@ all_GUTS_anax_results <- bind_rows(results_GUTS_list) %>%
 saveRDS(all_GUTS_anax_results, "Rubach_anax_fit/all_GUTS_parameters_ANAX.rds")
 
 cat("All ANAX models successfully fitted and saved!\n")
+
+```
+
+```{r}
+# NOT COMMITTED YEY
+
+#file.choose()
+readRDS("/Users/anthnoy/Documents/GUTS-4-Tier-1/Rubach_anax_fit/all_GUTS_parameters_ANAX.rds")
+readRDS("/Users/anthnoy/Documents/GUTS-4-Tier-1/Rubach_anax_fit/all_DR_parameters_ANAX.rds")
 
 ```
