@@ -5,6 +5,8 @@ date: "`r Sys.Date()`"
 output:
   pdf_document: default
   html_document: default
+editor_options: 
+  chunk_output_type: inline
 ---
 
 ```{r setup, include=FALSE}
@@ -15,6 +17,8 @@ library(morse)
 library(gridExtra)
 library(scales)
 library(patchwork)
+library(fs)
+
 ```
 
 # Attempt with only one dataset
@@ -358,7 +362,7 @@ Not necessary to run. The `.rds`\` files are saved in \`GUTS-4-Tier-1/Rubach_RAW
 #saveRDS(time_var_next_surv, "Rubach_RAWDATASETS/Exp_profiles/time_var_next_surv_Rubach_ANAX.rds")
 ```
 
-# 5. Loop to generate the 6 profiles for every dataset into \`CPF-StandardToxData.xlsx\`\`
+# 5. Loop to generate the 4 profiles for every dataset into `CPF-StandardToxData.xlsx`\`
 
 ## 5.1. Libraries
 
@@ -411,20 +415,25 @@ lapply(sheet_names, function(current_specie) {
       select(1:4, Surv0, Surv24, Surv48, Surv72, Surv96) %>% 
       rowwise() %>% 
       mutate(
-        # MEAN
+        # ARITHMETIC MEAN
         Conc_mean = mean(c(Conc_0h, Conc_48h, Conc_96h), na.rm = TRUE),
-        # SIMPLE TWA
+        
+        # SIMPLE TWA MEAN: By areas
         area1 = (((Conc_0h + Conc_48h)/2)*(48-0)),
         area2 = (((Conc_48h + Conc_96h)/2)*(96-48)),
         Conc_twa = (area1 + area2)/96,
-        # EXPONENTIAL TWA
-        area_ln1 = if_else(Conc_0h == Conc_48h, 
-                           Conc_0h * 48, 
-                           ((Conc_0h - Conc_48h) / (log(Conc_0h) - log(Conc_48h))) * 48),
-        area_ln2 = if_else(Conc_48h == Conc_96h, 
-                           Conc_48h * 48, 
-                           ((Conc_48h - Conc_96h) / (log(Conc_48h) - log(Conc_96h))) * 48),
+        
+        # EXPONENTIAL (LL) TWA MEAN: Proposed in OECD 253 (2024), OECD 211 (2024), OECD 243 (2016) - Sandrine's
+        ## We use a small epsilon (1e-5) to handle 0 values in log calculations
+        c0 = ifelse(Conc_0h <= 0, 0.00001, Conc_0h),
+        c48 = ifelse(Conc_48h <= 0, 0.00001, Conc_48h),
+        c96 = ifelse(Conc_96h <= 0, 0.00001, Conc_96h),
+        area_ln1 = if_else(c0 == c48, c0 * 48, 
+                       ((c0 - c48) / (log(c0) - log(c48))) * 48),
+        area_ln2 = if_else(c48 == c96, c48 * 48, 
+                       ((c48 - c96) / (log(c48) - log(c96))) * 48),
         Conc_exp_twa = (area_ln1 + area_ln2) / 96) %>% 
+      
       select(-c(area1, area2, area_ln1, area_ln2)) %>% 
       select(Nom_conc, Conc_0h, Conc_48h, Conc_96h, Conc_mean, Conc_twa, Conc_exp_twa,
              Surv0, Surv24, Surv48, Surv72, Surv96) %>% 
@@ -485,13 +494,13 @@ lapply(sheet_names, function(current_specie) {
       as.data.frame() %>% 
       morse::survData() -> exp_twa_surv
     
-    ### Time-var: RESTRICTIVE APPROACH
+    ### Time-var: Filling by NAs for 24h and 72h.
     df_base_long %>%
       mutate(conc = case_when(
         time == 0 ~ Conc_0h,
-        time == 24 ~ Conc_0h,  
+        time == 24 ~ NA,  
         time == 48 ~ Conc_48h,
-        time == 72 ~ Conc_48h, 
+        time == 72 ~ NA, 
         time == 96 ~ Conc_96h)) %>%
       select(Nom_conc, conc, time, Nsurv) %>%
       mutate(
@@ -505,57 +514,8 @@ lapply(sheet_names, function(current_specie) {
       arrange(Nom_conc, rep_instance, time) %>%
       mutate(replicate = LETTERS[(row_number() - 1) %/% 5 + 1]) %>% 
       select(-c(rep_instance,Nom_conc)) %>% 
-      filter(time %in% c(0,2,4)) %>% 
       as.data.frame() %>% 
-      morse::survData() -> time_var_res_surv
-    
-    ### Time-var: LAST MEASURED APPROACH
-    df_base_long %>%
-      mutate(conc = case_when(
-        time == 0 ~ Conc_0h,
-        time == 24 ~ Conc_0h, 
-        time == 48 ~ Conc_48h,
-        time == 72 ~ Conc_48h, 
-        time == 96 ~ Conc_96h)) %>%
-      select(Nom_conc, conc, time, Nsurv) %>%
-      mutate(
-        conc = as.numeric(round(conc,3)), 
-        time = as.integer(time/24), 
-        Nsurv = as.integer(Nsurv)) %>%
-      arrange(Nom_conc, time) %>%
-      group_by(Nom_conc, time) %>%
-      mutate(rep_instance = row_number()) %>% 
-      ungroup() %>%
-      arrange(Nom_conc, rep_instance, time) %>%
-      mutate(replicate = LETTERS[(row_number() - 1) %/% 5 + 1]) %>% 
-      select(-c(rep_instance,Nom_conc)) %>% 
-      filter(time %in% c(0,2,4)) %>% 
-      as.data.frame() %>% 
-      morse::survData() -> time_var_last_surv
-    
-    ### Time-var: NEXT MEASURED APPROACH
-    df_base_long %>%
-      mutate(conc = case_when(
-        time == 0 ~ Conc_0h,
-        time == 24 ~ Conc_48h, 
-        time == 48 ~ Conc_48h,
-        time == 72 ~ Conc_96h, 
-        time == 96 ~ Conc_96h)) %>%
-      select(Nom_conc, conc, time, Nsurv) %>%
-      mutate(
-        conc = as.numeric(round(conc,3)), 
-        time = as.integer(time/24), 
-        Nsurv = as.integer(Nsurv)) %>%
-      arrange(Nom_conc, time) %>%
-      group_by(Nom_conc, time) %>%
-      mutate(rep_instance = row_number()) %>% 
-      ungroup() %>%
-      arrange(Nom_conc, rep_instance, time) %>%
-      mutate(replicate = LETTERS[(row_number() - 1) %/% 5 + 1]) %>% 
-      select(-c(rep_instance,Nom_conc)) %>% 
-      filter(time %in% c(0,2,4)) %>% 
-      as.data.frame() %>% 
-      morse::survData() -> time_var_next_surv
+      morse::survData() -> time_var_surv
     
     # Save the profiles dynamically 
     cat("Saving .rds files for", current_specie, "...\n")
@@ -570,14 +530,7 @@ lapply(sheet_names, function(current_specie) {
             paste0("Rubach_RAWDATASETS/Exp_profiles/exp_twa_surv_Rubach_", 
                    current_specie, ".rds"))
     saveRDS(time_var_res_surv, 
-            paste0("Rubach_RAWDATASETS/Exp_profiles/time_var_res_surv_Rubach_", 
-                   current_specie, ".rds"))
-    saveRDS(time_var_last_surv, 
-            paste0("Rubach_RAWDATASETS/Exp_profiles/time_var_last_surv_Rubach_", 
-                   current_specie, ".rds"))
-    saveRDS(time_var_next_surv, 
-            paste0("Rubach_RAWDATASETS/Exp_profiles/time_var_next_surv_Rubach_", 
-                   current_specie, ".rds"))
+            paste0("Rubach_RAWDATASETS/Exp_profiles/time_var_surv_Rubach_"))
     
   }, error = function(e) {
     # If anything inside the tryCatch fails, it immediately jumps down here
@@ -669,7 +622,6 @@ morse::survDataCheck(df_diagnostic)
 ```
 
 # 5.3. Loop fixed to work with all the `Rubach_3.3.3` raw datasets
-
 ```{r}
 # 1. Define the path to the Excel file
 excel_file <- "Rubach_RAWDATASETS/CPF-StandardToxData.xlsx"
@@ -677,14 +629,38 @@ excel_file <- "Rubach_RAWDATASETS/CPF-StandardToxData.xlsx"
 # 2. Extract all the sheet names
 sheet_names <- excel_sheets(excel_file)
 
+# 2.1. Excluding Sialis and Asellus
+sheet_names <- sheet_names[!(sheet_names %in% c("Sialis", "Asellus"))]
+#current_specie <- "Plea" # To test the loop
+
 # Output directory exists
-if(!dir.exists("Rubach_RAWDATASETS/Exp_profiles")) dir.create("Rubach_RAWDATASETS/Exp_profiles")
+if(!dir.exists("Rubach_RAWDATASETS/4_Exp_profiles")) dir.create("Rubach_RAWDATASETS/4_Exp_profiles")
 
 # Create the infinite letter generator (A to Z, then AA to ZZ)
 extended_letters <- c(LETTERS, as.vector(t(outer(LETTERS, LETTERS, paste0))))
 
+# Codification Look-up Table
+species_codes <- c(
+  "Anax"                 = "SPE01",
+  "Chaoborus"            = "SPE03",
+  "Cloeon"               = "SPE04",
+  "Gammarus"             = "SPE05",
+  "Neocaridinia"         = "SPE06",
+  "Notonecta"            = "SPE07",
+  "Paraponyx"            = "SPE08", # it is `Parapoynx`; the sheet on the `CPF...xlsx`is wrong
+  "Plea"                 = "SPE09",
+  "Procambarus_adults"   = "SPE10",
+  "Procambarus_neonates" = "SPE11",
+  "Ranatra"              = "SPE12",
+  "Daphnia"              = "SPE19")
+
 # 3. The Master Loop with tryCatch Error Handling
 lapply(sheet_names, function(current_specie) {
+  
+  # Identify the code for the current species
+  # If not found in our list, it keeps the original name
+  current_code <- ifelse(current_specie %in% names(species_codes), 
+                         species_codes[current_specie], current_specie)
   
   cat("==========================================\n")
   cat("Extracting profiles for:", current_specie, "\n")
@@ -712,20 +688,26 @@ lapply(sheet_names, function(current_specie) {
       select(1:4, Surv0, Surv24, Surv48, Surv72, Surv96, replica_id) %>% 
       rowwise() %>% 
       mutate(
-        # MEAN
+        
+        # ARITHMETIC MEAN
         Conc_mean = mean(c(Conc_0h, Conc_48h, Conc_96h), na.rm = TRUE),
-        # SIMPLE TWA
+        
+        # SIMPLE TWA MEAN: By areas
         area1 = (((Conc_0h + Conc_48h)/2)*(48-0)),
         area2 = (((Conc_48h + Conc_96h)/2)*(96-48)),
         Conc_twa = (area1 + area2)/96,
-        # EXPONENTIAL TWA
-        area_ln1 = if_else(Conc_0h == Conc_48h, 
-                           Conc_0h * 48, 
-                           ((Conc_0h - Conc_48h) / (log(Conc_0h) - log(Conc_48h))) * 48),
-        area_ln2 = if_else(Conc_48h == Conc_96h, 
-                           Conc_48h * 48, 
-                           ((Conc_48h - Conc_96h) / (log(Conc_48h) - log(Conc_96h))) * 48),
+        
+        # EXPONENTIAL (LL) TWA MEAN: Proposed in OECD 253 (2024), OECD 211 (2024), OECD 243 (2016) - Sandrine's
+        ## We use a small epsilon (1e-5) to handle 0 values in log calculations
+        c0 = ifelse(Conc_0h <= 0, 0.00001, Conc_0h),
+        c48 = ifelse(Conc_48h <= 0, 0.00001, Conc_48h),
+        c96 = ifelse(Conc_96h <= 0, 0.00001, Conc_96h),
+        area_ln1 = if_else(c0 == c48, c0 * 48, 
+                       ((c0 - c48) / (log(c0) - log(c48))) * 48),
+        area_ln2 = if_else(c48 == c96, c48 * 48, 
+                       ((c48 - c96) / (log(c48) - log(c96))) * 48),
         Conc_exp_twa = (area_ln1 + area_ln2) / 96) %>% 
+        
       select(-c(area1, area2, area_ln1, area_ln2)) %>% 
       select(Nom_conc, Conc_0h, Conc_48h, Conc_96h, Conc_mean, Conc_twa, Conc_exp_twa,
              Surv0, Surv24, Surv48, Surv72, Surv96, replica_id) %>% 
@@ -777,93 +759,43 @@ lapply(sheet_names, function(current_specie) {
       as.data.frame() %>% 
       morse::survData() -> exp_twa_surv
     
-    ### Time-var: RESTRICTIVE APPROACH
+    ### Time-var: Filling by NAs for 24h and 72h.
     df_base_long %>%
       mutate(conc = case_when(
         time == 0 ~ Conc_0h,
-        time == 24 ~ Conc_0h,  
+        time == 24 ~ NA,  
         time == 48 ~ Conc_48h,
-        time == 72 ~ Conc_48h, 
+        time == 72 ~ NA, 
         time == 96 ~ Conc_96h)) %>%
-      select(conc, time, Nsurv, replica_id) %>%
+      select(Nom_conc, conc, time, Nsurv, replica_id) %>%
       mutate(
         conc = as.numeric(round(conc,3)), 
         time = as.integer(time/24), 
         Nsurv = as.integer(Nsurv),
-        replicate = extended_letters[replica_id]
-      ) %>%
-      filter(time %in% c(0,2,4)) %>% 
+        replicate = extended_letters[replica_id]) %>%
       select(conc, time, Nsurv, replicate) %>% 
       arrange(replicate, time) %>% # <--- FIX
       as.data.frame() %>% 
-      morse::survData() -> time_var_res_surv
-    
-    ### Time-var: LAST MEASURED APPROACH
-    df_base_long %>%
-      mutate(conc = case_when(
-        time == 0 ~ Conc_0h,
-        time == 24 ~ Conc_0h, 
-        time == 48 ~ Conc_48h,
-        time == 72 ~ Conc_48h, 
-        time == 96 ~ Conc_96h)) %>%
-      select(conc, time, Nsurv, replica_id) %>%
-      mutate(
-        conc = as.numeric(round(conc,3)), 
-        time = as.integer(time/24), 
-        Nsurv = as.integer(Nsurv),
-        replicate = extended_letters[replica_id]
-      ) %>%
-      filter(time %in% c(0,2,4)) %>% 
-      select(conc, time, Nsurv, replicate) %>% 
-      arrange(replicate, time) %>% # <--- FIX
-      as.data.frame() %>% 
-      morse::survData() -> time_var_last_surv
-    
-    ### Time-var: NEXT MEASURED APPROACH
-    df_base_long %>%
-      mutate(conc = case_when(
-        time == 0 ~ Conc_0h,
-        time == 24 ~ Conc_48h, 
-        time == 48 ~ Conc_48h,
-        time == 72 ~ Conc_96h, 
-        time == 96 ~ Conc_96h)) %>%
-      select(conc, time, Nsurv, replica_id) %>%
-      mutate(
-        conc = as.numeric(round(conc,3)), 
-        time = as.integer(time/24), 
-        Nsurv = as.integer(Nsurv),
-        replicate = extended_letters[replica_id]
-      ) %>%
-      filter(time %in% c(0,2,4)) %>% 
-      select(conc, time, Nsurv, replicate) %>% 
-      arrange(replicate, time) %>% # <--- FIX
-      as.data.frame() %>% 
-      morse::survData() -> time_var_next_surv
-    
+      morse::survData() -> time_var_surv
+
     # Save the profiles dynamically 
-    cat("Saving .rds files for", current_specie, "...\n")
+    cat("Saving .rds files for", current_code, "...\n")
     
     saveRDS(mean_surv, 
-            paste0("Rubach_RAWDATASETS/Exp_profiles/mean_surv_Rubach_", 
-                   current_specie, ".rds"))
+            paste0("Rubach_RAWDATASETS/4_Exp_profiles/mean_surv_Rubach_", 
+                   current_code, ".rds"))
     saveRDS(twa_surv, 
-            paste0("Rubach_RAWDATASETS/Exp_profiles/twa_surv_Rubach_", 
-                   current_specie, ".rds"))
+            paste0("Rubach_RAWDATASETS/4_Exp_profiles/twa_surv_Rubach_", 
+                   current_code, ".rds"))
     saveRDS(exp_twa_surv, 
-            paste0("Rubach_RAWDATASETS/Exp_profiles/exp_twa_surv_Rubach_", 
-                   current_specie, ".rds"))
-    saveRDS(time_var_res_surv, 
-            paste0("Rubach_RAWDATASETS/Exp_profiles/time_var_res_surv_Rubach_", 
-                   current_specie, ".rds"))
-    saveRDS(time_var_last_surv, 
-            paste0("Rubach_RAWDATASETS/Exp_profiles/time_var_last_surv_Rubach_", 
-                   current_specie, ".rds"))
-    saveRDS(time_var_next_surv, 
-            paste0("Rubach_RAWDATASETS/Exp_profiles/time_var_next_surv_Rubach_", 
-                   current_specie, ".rds"))
+            paste0("Rubach_RAWDATASETS/4_Exp_profiles/exp_twa_surv_Rubach_", 
+                   current_code, ".rds"))
+    saveRDS(time_var_surv, 
+            paste0("Rubach_RAWDATASETS/4_Exp_profiles/time_var_surv_Rubach_", 
+                   current_code, ".rds"))
     
   }, error = function(e) {
-    cat("\n[!] ERROR processing", current_specie, ":\n")
+    cat("\n[!] ERROR processing", current_code, ":\n")
     cat(e$message, "\n")
     cat("Skipping to the next species...\n\n")
   })
@@ -872,61 +804,306 @@ lapply(sheet_names, function(current_specie) {
 
 cat("All sheets processed (Check logs for any skipped datasets)\n")
 ```
-
 ## 5.3.1. Checking the missing datasets (again)
-
 ```{r}
 # Get the list of all species (tabs) from the Excel file
 sheet_names
+species_codes # Now with codes
 
 # Get the list of species that successfully generated a 'mean' profile
-successful_files <- list.files("Rubach_RAWDATASETS/Exp_profiles", 
+successful_files <- list.files("Rubach_RAWDATASETS/4_Exp_profiles", 
                                pattern = "^mean_surv_Rubach_.*\\.rds$")
 successful_species <- gsub("mean_surv_Rubach_|\\.rds", "", successful_files)
 
 # Find the difference (Which ones are in the Excel file, but not in the folder)
-failed_species <- setdiff(sheet_names, successful_species)
+failed_species <- setdiff(species_codes, successful_species)
 
 cat("Datasets that failed to generate profiles:\n")
 print(failed_species)
 ```
-
-## 5.3.2. To compare the manually profile generation to the loop
-
+## 5.3.2. Exploration of the exposure profiles
+### Individual exploration
 ```{r}
-# Case with Anax
-# Original manual files
-manual_mean <- readRDS("Rubach_RAWDATASETS/Exp_profiles/mean_surv_Rubach_ANAX_manual.rds")
-manual_twa  <- readRDS("Rubach_RAWDATASETS/Exp_profiles/twa_surv_Rubach_ANAX_manual.rds")
-manual_exp_twa <- readRDS("Rubach_RAWDATASETS/Exp_profiles/exp_twa_surv_Rubach_ANAX_manual.rds")
-manual_time_var_res  <- readRDS("Rubach_RAWDATASETS/Exp_profiles/time_var_res_surv_Rubach_ANAX_manual.rds")
-manual_time_var_next <- readRDS("Rubach_RAWDATASETS/Exp_profiles/time_var_next_surv_Rubach_ANAX_manual.rds")
-manual_time_var_last  <- readRDS("Rubach_RAWDATASETS/Exp_profiles/time_var_last_surv_Rubach_ANAX_manual.rds")
 
-# Load the newly generated loop files (with the '2')
-loop_mean <- readRDS("Rubach_RAWDATASETS/Exp_profiles/mean_surv_Rubach_Anax.rds")
-loop_twa  <- readRDS("Rubach_RAWDATASETS/Exp_profiles/twa_surv_Rubach_Anax.rds")
-loop_exp_twa <- readRDS("Rubach_RAWDATASETS/Exp_profiles/exp_twa_surv_Rubach_Anax.rds")
-loop_time_var_res <- readRDS("Rubach_RAWDATASETS/Exp_profiles/time_var_res_surv_Rubach_Anax.rds")
-loop_time_var_next <- readRDS("Rubach_RAWDATASETS/Exp_profiles/time_var_next_surv_Rubach_Anax.rds")
-loop_time_var_last  <- readRDS("Rubach_RAWDATASETS/Exp_profiles/time_var_last_surv_Rubach_Anax.rds")
+library(dplyr)
+library(ggplot2)
 
-# To compare them
-print("Comparing Mean Profiles:")
-print(all.equal(manual_mean, loop_mean))
 
-print("Comparing TWA Profiles:")
-print(all.equal(manual_twa, loop_twa))
+readRDS("Rubach_RAWDATASETS/4_Exp_profiles/mean_surv_Rubach_SPE01.rds") -> mean
+readRDS("Rubach_RAWDATASETS/4_Exp_profiles/twa_surv_Rubach_SPE01.rds") -> twa
+readRDS("Rubach_RAWDATASETS/4_Exp_profiles/exp_twa_surv_Rubach_SPE01.rds") -> exp_twa
+readRDS("Rubach_RAWDATASETS/4_Exp_profiles/time_var_surv_Rubach_SPE01.rds") -> time_var
 
-print("Comparing Exp-TWA Profiles:")
-print(all.equal(manual_exp_twa, loop_exp_twa))
 
-print("Comparing Time-var restrictive Profiles:")
-print(all.equal(manual_time_var_res, loop_time_var_res))
+# 1. Correctly identify the initial (not nominal) concentration
+initial_values <- time_var %>%
+  group_by(replicate) %>%
+  filter(time == min(time)) %>%
+  select(replicate, initial_conc = conc) %>%
+  ungroup()
 
-print("Comparing Time-var NEXT Profiles:")
-print(all.equal(manual_time_var_next, loop_time_var_next))
+# 2. Combine and add the +/- 20% boundaries
+plot_data <- bind_rows(
+  mean %>% mutate(Summary_avg = "Arithmetic Mean"),
+  twa %>% mutate(Summary_avg = "Simple TWA (Linear)"),
+  exp_twa %>% mutate(Summary_avg = "Exponential TWA (LL)"),
+  time_var %>% mutate(Summary_avg = "Measured (time_var)")) %>%
+  left_join(initial_values, by = "replicate") %>%
+  mutate(
+    upper_20 = initial_conc * 1.20,
+    lower_20 = initial_conc * 0.80)
 
-print("Comparing Time-var LAST Profiles:")
-print(all.equal(manual_time_var_last, loop_time_var_last))
+# 3. Final Plot with OECD thresholds
+ggplot(plot_data, aes(x = time, y = conc, color = Summary_avg)) +
+  # Stability Zone
+  geom_ribbon(aes(ymin = lower_20, ymax = upper_20), 
+              fill = "gray90", color = NA, alpha = 0.3) +
+  # Measured tendency
+  geom_line(data = filter(plot_data, Summary_avg == "Measured (time_var)"), 
+            linetype = "dashed", alpha = 0.6) +
+  geom_point(data = filter(plot_data, Summary_avg == "Measured (time_var)")) +
+  # Models
+  geom_line(data = filter(plot_data, Summary_avg != "Measured (time_var)"), 
+            size = 1) +
+  facet_wrap(.~replicate, scales = "free") +
+  theme_minimal() +
+  labs(title = "Exposure Validation: Measured vs. Summaries",
+       subtitle = "Shaded area: ±20% Stability Window based on the initial value (OECD 211/243)",
+       color = "Method")
 ```
+
+### General plot
+```{r}
+# 1. Setting the characteristics
+base_path <- "Rubach_RAWDATASETS/4_Exp_profiles/"
+# Colors for consistency across all plots
+model_colors <- c("Arithmetic Mean" = "firebrick", 
+                  "Simple TWA" = "darkorange", 
+                  "Exponential TWA" = "dodgerblue4")
+
+# 2. Data handling
+## Load Measured Concentrations (time_var) 
+time_var_files <- dir_ls(base_path, regexp = "time_var_.*\\.rds$")
+
+all_time_var <- time_var_files %>%
+  map_dfr(~ {
+    data <- readRDS(.x)
+    species_id <- str_extract(basename(.x), "SPE\\d+") 
+    data %>% mutate(species = species_id)
+    })
+
+## Establish Initial Concentration Baseline of every experiment (SPE)
+initial_values <- all_time_var %>%
+  group_by(species, replicate) %>%
+  filter(time == min(time)) %>%
+  select(species, replicate, initial_conc = conc) %>%
+  ungroup()
+
+## Load all the other summaries
+load_model_set <- function(pattern, label) {
+  # Adding ^ ensures it only matches files STARTING with that pattern
+  files <- dir_ls(base_path, regexp = paste0("/", pattern, "_.*\\.rds$"))
+  
+  map_dfr(files, ~ {
+    data <- readRDS(.x)
+    species_id <- str_extract(basename(.x), "SPE\\d+")
+    data %>% mutate(species = species_id, Method = label)
+  })
+}
+
+all_summaries <- bind_rows(
+  load_model_set("mean_surv", "Arithmetic Mean"),
+  load_model_set("twa_surv", "Simple TWA"),
+  load_model_set("exp_twa_surv", "Exponential TWA"))
+
+# 3. Normalization of measured data
+## Normalize Measured Data 
+master_plot_data <- all_time_var %>%
+  left_join(initial_values, by = c("species", "replicate")) %>%
+  mutate(recovery_pct = (conc / initial_conc) * 100) %>%
+  filter(initial_conc > 0, !is.na(recovery_pct)) %>% # Remove control, and NAs at 24h and 72h
+  group_by(species, replicate) %>%
+  # Here i'm considering "not stable" as soon as one of the time points drop below the 80% of recovery
+  # which actually label the whole experiment as "unstable". Could also be seen time point by time point?
+  #mutate(is_stable = recovery_pct >= 80) %>% # time point by time point
+  mutate(is_stable = all(recovery_pct[time == max(time)] >= 80)) %>% 
+  ungroup()
+
+## Normalize Summaries
+all_summaries_norm <- all_summaries %>%
+  left_join(initial_values, by = c("species", "replicate")) %>%
+  # Filter out both NAs AND any cases where initial_conc is 0 (prevents Inf but we loose data)
+  filter(!is.na(initial_conc), initial_conc > 0) %>% 
+  mutate(recovery_pct = (conc / initial_conc) * 100) %>%
+  # Double check to remove any accidental Inf that might have slipped through
+  filter(is.finite(recovery_pct))
+
+# 3. Global perspective plots
+## Pre-calculate Global Tendencies
+global_summarised_trends <- all_summaries_norm %>%
+  group_by(Method) %>% # Group only by Method to get the project-wide average
+  summarise(avg_recovery = mean(recovery_pct, na.rm = TRUE), .groups = "drop") %>%
+  # Now, manually "stretch" these values across the 0-4h timeline
+  crossing(time = c(0, 2, 4)) # Matches the actual measured time points
+
+global_measured_trend <- master_plot_data %>%
+  group_by(time) %>%
+  summarise(avg_recovery = mean(recovery_pct, na.rm = TRUE), .groups = "drop")
+
+# Plot: Summary Performance vs. Project Reality 
+ggplot() +
+  annotate("rect", xmin = -Inf, xmax = Inf, ymin = 80, ymax = 120, fill = "seagreen", alpha = 0.1) +
+  geom_hline(yintercept = 100, linetype = "dashed", color = "gray50") +
+  
+  # Layer 1: Raw spaghetti (The real behavior)
+  geom_line(data = master_plot_data, 
+            aes(x = time, y = recovery_pct, group = interaction(species, replicate)), 
+            color = "gray90", alpha = 0.4) +
+
+  # Layer 2: The Models (Now stretched across the x-axis)
+  geom_line(data = global_summarised_trends, 
+            aes(x = time, y = avg_recovery, color = Method), size = 1.3) +
+  
+  # Layer 3: The Truth Line (The average of the spaghetti)
+  geom_line(data = global_measured_trend, 
+            aes(x = time, y = avg_recovery), 
+            color = "black", linetype = "dotted", size = 1.1) +
+  
+  scale_color_manual(values = model_colors) +
+  coord_cartesian(ylim = c(0, 130)) +
+  theme_minimal() +
+  labs(title = "Project-Wide Exposure Summaries Evaluation",
+       subtitle = "Summaries represent the 'assumed' constant exposure over time",
+       y = "% Recovery", x = "Time (h)")
+
+# Color Stability
+ggplot() +
+  annotate("rect", xmin = -Inf, xmax = Inf, ymin = 80, ymax = 120, fill = "seagreen", alpha = 0.1) +
+  geom_hline(yintercept = 100, linetype = "dashed", color = "gray50") +
+  
+  # Layer 1: Color by Stability
+  geom_line(data = master_plot_data, 
+            aes(x = time, y = recovery_pct, 
+                group = interaction(species, replicate), 
+                color = is_stable), # Map color to stability flag
+            alpha = 0.4) +
+  
+  # Layer 2 & 3: Summaries and Truth
+  geom_line(data = global_summarised_trends, aes(x = time, y = avg_recovery, color = Method), size = 1.3) +
+  geom_line(data = global_measured_trend, aes(x = time, y = avg_recovery), color = "black", 
+            linetype = "dotted", size = 1.1) +
+  
+  # UPDATED SCALE: Define colors for both Stability and Methods
+  scale_color_manual(values = c(
+    "TRUE" = "dodgerblue3",   # Stable lines
+    "FALSE" = "gray90",       # Unstable lines
+    "Arithmetic Mean" = "firebrick", 
+    "Simple TWA" = "darkorange", 
+    "Exponential TWA" = "navy")) +
+  
+  coord_cartesian(ylim = c(0, 130)) +
+  theme_minimal() +
+  labs(title = "Project-Wide Exposure Evaluation: Stable vs. Unstable",
+       subtitle = "Blue lines = Stable replicates | Gray = Unstable (Based on 80% OECD) | Dotted = Project Average",
+       caption = "Control replicates (0 µg/L) and associated `Inf` 
+       recovery values were excluded to maintain mathematical integrity.",
+       y = "% Recovery", x = "Time (h)", color = "Status / Method")
+```
+
+### SPE-faceted plot
+```{r}
+# Species-Specific "Summaries" Trends
+# Instead of one global average, we get one average per species/method
+species_summarised_trends <- all_summaries_norm %>%
+  group_by(species, Method) %>% 
+  summarise(avg_recovery = mean(recovery_pct, na.rm = TRUE), .groups = "drop") %>%
+  # Stretch these per species across the timeline
+  crossing(time = c(0, 2, 4)) 
+
+# Species-Specific Measured Tendency
+species_measured_trend <- master_plot_data %>%
+  group_by(species, time) %>%
+  summarise(avg_recovery = mean(recovery_pct, na.rm = TRUE), .groups = "drop")
+
+# Faceted plot
+ggplot() +
+  # 1. OECD Background (80%)
+  annotate("rect", xmin = -Inf, xmax = Inf, ymin = 80, ymax = 120, fill = "seagreen", alpha = 0.1) +
+  geom_hline(yintercept = 100, linetype = "dashed", color = "gray50") +
+  
+  # 2. Raw Spaghetti (Colored by Stability)
+  # Note: mapping group to 'replicate' is enough inside a facet
+  geom_line(data = master_plot_data, 
+            aes(x = time, y = recovery_pct, group = replicate, color = is_stable), 
+            alpha = 0.5) +
+  
+  # 3. Species-Specific Models (The horizontal summary lines)
+  geom_line(data = species_summarised_trends, 
+            aes(x = time, y = avg_recovery, color = Method), 
+            size = 1.1) +
+  
+  # 4. Species-Specific Truth Line (The dotted decay line)
+  geom_line(data = species_measured_trend, 
+            aes(x = time, y = avg_recovery), 
+            color = "black", linetype = "dotted", size = 1) +
+  
+  # 5. Scales and Faceting
+  facet_wrap(~species, scales = "free_y") + # free_y helps see decay in low-dose species
+  scale_color_manual(values = c(
+    "TRUE" = "dodgerblue3",   # Stable
+    "FALSE" = "gray80",       # Unstable
+    "Arithmetic Mean" = "firebrick", 
+    "Simple TWA" = "darkorange", 
+    "Exponential TWA" = "navy")) +
+  
+  # 6. Formatting
+  theme_bw() +
+  theme(legend.position = "bottom") +
+  labs(title = "Species-Specific Exposure Evaluation",
+       subtitle = "Models and Dotted Average are calculated independently for each species",
+       caption = "Note: Stability based on OECD 211/243 (80% threshold). 
+               Control replicates (0 µg/L) and associated `Inf` recovery values 
+               were excluded to maintain mathematical integrity.",
+       y = "% Recovery", x = "Time (h)", color = "Status / Method")
+```
+### Loop for individual plots in batch
+```{r}
+# Path to use the `.rds`
+base_path <- "Rubach_RAWDATASETS/4_Exp_profiles/"
+species_list <- c("SPE01","SPE03","SPE04","SPE05",
+                  "SPE06","SPE07","SPE08","SPE09",
+                  "SPE10","SPE11","SPE12","SPE19")
+
+for (spec in species_list) {
+  
+  # Dynamic file loading
+  m <- readRDS(paste0("Rubach_RAWDATASETS/4_Exp_profiles/mean_surv_Rubach_", spec, ".rds"))
+  t <- readRDS(paste0("Rubach_RAWDATASETS/4_Exp_profiles/twa_surv_Rubach_", spec, ".rds"))
+  e <- readRDS(paste0("Rubach_RAWDATASETS/4_Exp_profiles/exp_twa_surv_Rubach_", spec, ".rds"))
+  v <- readRDS(paste0("Rubach_RAWDATASETS/4_Exp_profiles/time_var_surv_Rubach_", spec, ".rds"))
+  
+  # Reuse your logic (assuming the same column names)
+  init <- v %>% group_by(replicate) %>% filter(time == min(time)) %>% 
+          select(replicate, initial_conc = conc) %>% ungroup()
+  
+  p_data <- bind_rows(
+    m %>% mutate(Type = "Mean"), t %>% mutate(Type = "TWA"),
+    e %>% mutate(Type = "Exp_TWA"), v %>% mutate(Type = "Measured")) %>% 
+    left_join(init, by = "replicate") %>%
+    mutate(upper = initial_conc * 1.2, lower = initial_conc * 0.8)
+  
+  # Generate Plot
+  p <- ggplot(p_data, aes(x = time, y = conc, color = Type)) +
+    geom_ribbon(aes(ymin = lower, ymax = upper), fill = "gray50", alpha = 0.3, color = NA) +
+    geom_line(data = filter(p_data, Type == "Measured"), linetype = "dashed") +
+    geom_point(data = filter(p_data, Type == "Measured")) +
+    geom_line(data = filter(p_data, Type != "Measured"), size = 1) +
+    facet_wrap(~replicate, scales = "free") +
+    theme_bw() +
+    labs(title = paste("Species:", spec), subtitle = "OECD Stability Window (+/- 20% of Initial)")
+  
+  # Save the plot
+  ggsave(paste0("Rubach_RAWDATASETS/Figs_4_Exp_profiles/Plot_", spec, ".png"), p, width = 10, height = 7)
+}
+```
+
