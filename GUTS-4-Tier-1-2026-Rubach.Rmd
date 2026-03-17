@@ -35,7 +35,7 @@ theme <- theme_update(
 
 source("utils.R")
 
-RUN_FITS <- TRUE
+RUN_FITS <- FALSE
 # whether to run the fits or just read previously generated output
 ```
 
@@ -488,6 +488,8 @@ if(RUN_FITS){
 #            row.names = FALSE, sep = "\t")
 #}
 ```
+
+# MODIFIED UP TO HERE --- AJFE
 
 
 # $LC_{50}$ comparison
