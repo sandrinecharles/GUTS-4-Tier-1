@@ -292,7 +292,9 @@ if(RUN_FITS){
         # Extract LC10, 20, 50
         results_SD[[paste0(spec, prof)]] <- rbind(
           LCx(fit.SD, X = 10)$df_LCx, LCx(fit.SD, X = 20)$df_LCx, LCx(fit.SD, X = 50)$df_LCx) %>%
-          mutate(species = spec, profile = prof, percent = c(10, 20, 50))
+          mutate(species = spec, 
+                 profile = prof, 
+                 percent = rep(c(10, 20, 50), each = 3))
         
         # Extract Warnings
         warns <- if(is_empty(fit.SD$warnings$id)) NA else paste(fit.SD$warnings$id, collapse = "; ")
@@ -305,7 +307,9 @@ if(RUN_FITS){
         load(path_IT) # Loads 'fit.IT'
         results_IT[[paste0(spec, prof)]] <- rbind(
           LCx(fit.IT, X = 10)$df_LCx, LCx(fit.IT, X = 20)$df_LCx, LCx(fit.IT, X = 50)$df_LCx
-        ) %>% mutate(species = spec, profile = prof, percent = c(10, 20, 50))
+        ) %>% mutate(species = spec, 
+                     profile = prof, 
+                     percent = rep(c(10, 20, 50), each = 3))
         
         warns <- if(is_empty(fit.IT$warnings$id)) NA else paste(fit.IT$warnings$id, collapse = "; ")
         warnings_IT[[paste0(spec, prof)]] <- data.frame(species = spec, profile = prof, warning_id = warns)

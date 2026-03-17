@@ -1,0 +1,49 @@
+species	profile	warning_id
+SPE01	mean	hb_outRange; alpha_outRange
+SPE01	twa	hb_outRange; alpha_outRange
+SPE01	exp_twa	hb_outRange; alpha_outRange
+SPE01	time_var	hb_outRange; alpha_outRange
+SPE03	mean	hb_outRange; alpha_outRange
+SPE03	twa	hb_outRange; alpha_outRange
+SPE03	exp_twa	hb_outRange; alpha_outRange
+SPE03	time_var	hb_outRange; alpha_outRange
+SPE04	mean	hb_outRange; alpha_outRange
+SPE04	twa	hb_outRange; alpha_outRange
+SPE04	exp_twa	hb_outRange; alpha_outRange
+SPE04	time_var	hb_outRange; alpha_outRange
+SPE05	mean	NA
+SPE05	twa	NA
+SPE05	exp_twa	NA
+SPE05	time_var	NA
+SPE06	mean	hb_outRange
+SPE06	twa	hb_outRange
+SPE06	exp_twa	hb_outRange
+SPE06	time_var	hb_outRange
+SPE07	mean	hb_outRange; alpha_outRange
+SPE07	twa	hb_outRange; alpha_outRange
+SPE07	exp_twa	hb_outRange; alpha_outRange
+SPE07	time_var	hb_outRange; alpha_outRange
+SPE08	mean	NA
+SPE08	twa	NA
+SPE08	exp_twa	NA
+SPE08	time_var	NA
+SPE09	mean	alpha_outRange
+SPE09	twa	alpha_outRange
+SPE09	exp_twa	alpha_outRange
+SPE09	time_var	alpha_outRange
+SPE10	mean	hb_outRange; alpha_outRange
+SPE10	twa	hb_outRange; alpha_outRange
+SPE10	exp_twa	hb_outRange; alpha_outRange
+SPE10	time_var	hb_outRange; alpha_outRange
+SPE11	mean	alpha_outRange
+SPE11	twa	alpha_outRange
+SPE11	exp_twa	alpha_outRange
+SPE11	time_var	alpha_outRange
+SPE12	mean	alpha_outRange
+SPE12	twa	alpha_outRange
+SPE12	exp_twa	alpha_outRange
+SPE12	time_var	alpha_outRange
+SPE19	mean	NA
+SPE19	twa	NA
+SPE19	exp_twa	NA
+SPE19	time_var	NA

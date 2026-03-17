@@ -84,9 +84,7 @@ read_xlsx("Rubach_RAWDATASETS/CPF-StandardToxData.xlsx", col_names = FALSE) %>%
 Based on the long table I can create the three dataframe for the same organism (one sheet approach). Then I need to generate the loop.
 
 ### 2.2.1. Mean exposure approach
-
 #### Dataframes
-
 ```{r}
 # Summarising exposure as a mean
 table_mean <- df_base_long %>%
