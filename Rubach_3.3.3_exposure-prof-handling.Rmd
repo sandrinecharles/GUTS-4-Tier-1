@@ -6,7 +6,7 @@ output:
   pdf_document: default
   html_document: default
 editor_options: 
-  chunk_output_type: inline
+  chunk_output_type: console
 ---
 
 ```{r setup, include=FALSE}
@@ -822,13 +822,8 @@ cat("Datasets that failed to generate profiles:\n")
 print(failed_species)
 ```
 ## 5.3.2. Exploration of the exposure profiles
-### Individual exploration
+### Individual exploration - TRIAL
 ```{r}
-
-library(dplyr)
-library(ggplot2)
-
-
 readRDS("Rubach_RAWDATASETS/4_Exp_profiles/mean_surv_Rubach_SPE01.rds") -> mean
 readRDS("Rubach_RAWDATASETS/4_Exp_profiles/twa_surv_Rubach_SPE01.rds") -> twa
 readRDS("Rubach_RAWDATASETS/4_Exp_profiles/exp_twa_surv_Rubach_SPE01.rds") -> exp_twa
@@ -950,7 +945,7 @@ global_measured_trend <- master_plot_data %>%
   group_by(time) %>%
   summarise(avg_recovery = mean(recovery_pct, na.rm = TRUE), .groups = "drop")
 
-# Plot: Summary Performance vs. Project Reality 
+### Plot: Summary Performance vs. Project Reality 
 ggplot() +
   annotate("rect", xmin = -Inf, xmax = Inf, ymin = 80, ymax = 120, fill = "seagreen", alpha = 0.1) +
   geom_hline(yintercept = 100, linetype = "dashed", color = "gray50") +
@@ -976,7 +971,7 @@ ggplot() +
        subtitle = "Summaries represent the 'assumed' constant exposure over time",
        y = "% Recovery", x = "Time (h)")
 
-# Color Stability
+### Color Stability
 ggplot() +
   annotate("rect", xmin = -Inf, xmax = Inf, ymin = 80, ymax = 120, fill = "seagreen", alpha = 0.1) +
   geom_hline(yintercept = 100, linetype = "dashed", color = "gray50") +

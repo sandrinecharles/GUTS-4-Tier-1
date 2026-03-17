@@ -35,214 +35,454 @@ theme <- theme_update(
 
 source("utils.R")
 
-RUN_FITS <- FALSE
+RUN_FITS <- TRUE
 # whether to run the fits or just read previously generated output
 ```
 
 
 # Data sets
-
+For Rubach datasets I do not need this excel file --- AJFE
 ```{r}
-files <- read_xlsx("datasets-table.xlsx") %>%
-  arrange(SPE, TOX)
+#files <- read_xlsx("datasets-table.xlsx") %>%
+#  arrange(SPE, TOX)
 ```
 
 # Dose-response fitting
 
 Three-parameters log-logistic model.
-
 ```{r DRfit}
+# Updated DR Fitting Logic
+profile_types <- c("mean", "twa", "exp_twa") # --- AJFE
+species_list <- c("SPE01","SPE03","SPE04","SPE05",
+                  "SPE06","SPE07","SPE08","SPE09",
+                  "SPE10","SPE11","SPE12","SPE19") # --- AJFE
+
 if(RUN_FITS){
-lcxTT <- list()
-warnings.DR <- c()
-for(i in 1:nrow(files)){ # for every file
-  print(paste0("DATASETS/", files[i,1]))
-  # read the data
-  tmp <- read.table(paste0("DATASETS/", files[i,1]), header = TRUE)
-  # extract survival data
-  df <- survData(tmp)
-  # infer LC10, LC20, LC50 from the data
-  fitDR <- survFitTT(df, lcx = c(10, 20, 50))
-  fitDR$SPE <- files[i,2]
-  fitDR$TOX <- files[i,3]
-  # save fit object to RDATA file in fitDR folder
-  save(fitDR, file = paste0("fitDR/fitDR-", files[i,1], ".RDATA")) 
-  lcxTT[[i]] <- fitDR$estim.LCx # save LCx estims to lcxTT-list
-  # save warnings, if there are any
-  if(is_empty(fitDR$warnings$id)) warnings.DR[i] <- NA
-  else warnings.DR[i] <- fitDR$warnings$id
+  # Initialize a dataframe to track fitting metadata and warnings
+  dr_fit_metadata <- data.frame()
+  
+  for(spec in species_list){ 
+    for(prof in profile_types){
+      
+      file_path <- paste0("Rubach_RAWDATASETS/4_Exp_profiles/", prof, "_surv_Rubach_", spec, ".rds")
+      if(!file.exists(file_path)) next
+      
+      # Load data and prepare survData
+      tmp_data <- readRDS(file_path)
+      df_surv <- survData(tmp_data)
+      
+      # Run fit
+      fitDR <- survFitTT(df_surv, lcx = c(10, 20, 50))
+      fitDR$SPE <- spec
+      fitDR$profile <- prof
+      fitDR$TOX <- "TOX01" # Standardizing toxicant label for future join scripts
+      
+      # --- CAPTURE WARNINGS ---
+      # Check if the fitDR object contains warnings (standard for morse objects)
+      current_warning <- if(is_empty(fitDR$warnings$id)) NA else paste(fitDR$warnings$id, collapse = "; ")
+      
+      # Record metadata for this specific fit
+      dr_fit_metadata <- bind_rows(dr_fit_metadata, data.frame(
+        species = spec,
+        profile = prof,
+        file_name = paste0("fitDR-", spec, "-", prof, ".RDATA"),
+        warning = current_warning
+      ))
+      
+      # Save the individual fit object
+      save(fitDR, file = paste0("Rubach_ALL_fits/fitDR/fitDR-", spec, "-", prof, ".RDATA"))
+      
+      # Clean up current iteration objects
+      rm(tmp_data, df_surv, fitDR)
+    }
+  }
 }
-rm(tmp, df, fitDR) # clean up workspace
+
+## TRIAL
+if(RUN_FITS){
+  # 1. Initialize empty lists for both data and warnings
+  lcx_data_list <- list()
+  warnings_list <- list()
+  
+  for(spec in species_list){
+    for(prof in profile_types){
+      
+      file_path <- paste0("Rubach_ALL_fits/fitDR/fitDR-", spec, "-", prof, ".RDATA")
+      
+      if(file.exists(file_path)){
+        load(file_path) # Loads the 'fitDR' object
+        
+        # --- A. Harvest Toxicological Data ---
+        # Extract medians and CIs for 10, 20, 50% effect levels
+        tmp_res <- as.data.frame(fitDR$estim.LCx) %>%
+          mutate(
+            species = spec,
+            profile = prof,
+            percent = c(10, 20, 50)
+          )
+        lcx_data_list[[paste0(spec, "_", prof)]] <- tmp_res
+        
+        # --- B. Harvest Technical Warnings ---
+        # Capture only the warning IDs to keep the log clean
+        warn_id <- if(is_empty(fitDR$warnings$id)) NA else paste(fitDR$warnings$id, collapse = "; ")
+        
+        warnings_list[[paste0(spec, "_", prof)]] <- data.frame(
+          species = spec,
+          profile = prof,
+          warning_id = warn_id
+        )
+        
+        rm(fitDR) # Clean environment for next iteration
+      }
+    }
+  }
+  
+  # 2. Process and Save FILE 1: The LCx Table
+  # This maintains the format expected by the original plotting scripts
+  lcxTT.final <- do.call(rbind, lcx_data_list) %>%
+    pivot_wider(
+      names_from = percent, 
+      values_from = c(median, Q2.5, Q97.5),
+      names_sep = "_") %>%
+    mutate(type = "DR", TOX = "TOX01")
+  
+  write.table(lcxTT.final, file = "Rubach_ALL_fits/lcxDR_Rubach_results.txt",
+              quote = FALSE, row.names = FALSE, sep = "\t")
+  
+  # 3. Process and Save FILE 2: The Warnings Log
+  # A dedicated file for technical troubleshooting
+  warnings.DR.final <- do.call(rbind, warnings_list)
+  
+  write.table(warnings.DR.final, file = "Rubach_ALL_fits/warningsDR_Rubach_log.txt",
+              quote = FALSE, row.names = FALSE, sep = "\t")
+  
+  message("Success: 'lcxDR_Rubach_results.txt' and 'warningsDR_Rubach_log.txt' generated.")
 }
+
+
+
+#if(RUN_FITS){
+#lcxTT <- list()
+#warnings.DR <- c()
+#for(i in 1:nrow(files)){ # for every file
+#  print(paste0("DATASETS/", files[i,1]))
+#  # read the data
+#  tmp <- read.table(paste0("DATASETS/", files[i,1]), header = TRUE)
+#  # extract survival data
+#  df <- survData(tmp)
+#  # infer LC10, LC20, LC50 from the data
+#  fitDR <- survFitTT(df, lcx = c(10, 20, 50))
+#  fitDR$SPE <- files[i,2]
+#  fitDR$TOX <- files[i,3]
+#  # save fit object to RDATA file in fitDR folder
+#  save(fitDR, file = paste0("fitDR/fitDR-", files[i,1], ".RDATA")) 
+#  lcxTT[[i]] <- fitDR$estim.LCx # save LCx estims to lcxTT-list
+#  # save warnings, if there are any
+#  if(is_empty(fitDR$warnings$id)) warnings.DR[i] <- NA
+#  else warnings.DR[i] <- fitDR$warnings$id
+#}
+#rm(tmp, df, fitDR) # clean up workspace
+#}
 ```
 
 
 ```{r warnDR}
-if(RUN_FITS){
+
+# Included as `.txt` in the previous chunk
+
+#if(RUN_FITS){
 # convert warnings to dataframe
-warnings.DR.final <- as.data.frame(warnings.DR) %>%
-  mutate(file = files$filename) %>% # add column for filename
-  mutate(SPE = files$SPE) %>% # add column for specific prediction error
-  mutate(TOX = files$TOX) %>% # add column for anonymized substance, I think?
-  relocate(file, SPE, TOX, warnings.DR) # re-order columns
-write.table(warnings.DR.final, file = "warningsDR.txt", quote = FALSE,
-            row.names = FALSE, sep = "\t") # write warnings to file
-}
+#warnings.DR.final <- as.data.frame(warnings.DR) %>%
+#  mutate(file = files$filename) %>% # add column for filename
+#  mutate(SPE = files$SPE) %>% # add column for specific prediction error
+#  mutate(TOX = files$TOX) %>% # add column for anonymized substance, I think?
+#  relocate(file, SPE, TOX, warnings.DR) # re-order columns
+#write.table(warnings.DR.final, file = "warningsDR.txt", quote = FALSE,
+#            row.names = FALSE, sep = "\t") # write warnings to file
+# }
 ```
 
 
 ```{r lcxTT}
-if(RUN_FITS){
-  tmp <- data.frame(files$filename, files$SPE, files$TOX) %>%
-  mutate(count = rep(3, 64)) %>%
-  uncount(count)
-  lcxTT.final <- do.call(rbind, lcxTT) %>% # combine list of lcx values by row
-    mutate(percent = rep(c(10, 20, 50), 64)) %>% # add column for effect percentage
-    mutate(tmp) %>% # add columns with file names, SPE and TOX
-  pivot_wider(names_from = percent, values_from = c(median, Q2.5, Q97.5),
-              names_sep = "_") %>%
-    # widen the data, to put all values for the same toxicant into one row
-  mutate(type = "DR") # add column to indicate how LCx was calculated
-  write.table(lcxTT.final, file = "lcxDR.txt",
-              quote = FALSE, row.names = FALSE, sep = "\t") # write to file
-}
-rm(tmp)
+# Included as `.txt` in the previous chunk
+
+#if(RUN_FITS){
+#  tmp <- data.frame(files$filename, files$SPE, files$TOX) %>%
+#  mutate(count = rep(3, 64)) %>%
+#  uncount(count)
+#  lcxTT.final <- do.call(rbind, lcxTT) %>% # combine list of lcx values by row
+#    mutate(percent = rep(c(10, 20, 50), 64)) %>% # add column for effect percentage
+#    mutate(tmp) %>% # add columns with file names, SPE and TOX
+#  pivot_wider(names_from = percent, values_from = c(median, Q2.5, Q97.5),
+#              names_sep = "_") %>%
+#    # widen the data, to put all values for the same toxicant into one row
+#  mutate(type = "DR") # add column to indicate how LCx was calculated
+#  write.table(lcxTT.final, file = "lcxDR.txt",
+#              quote = FALSE, row.names = FALSE, sep = "\t") # write to file
+#}
+#rm(tmp)
 ```
 
 
 # GUTS fitting
-
 Both GUTS-RED-SD and GUTS-RED-IT models.
-
 ```{r GUTSfit}
+# Define species and all 4 profiles (including time_var) --- AJFE
+species_list <- c("SPE01","SPE03","SPE04","SPE05","SPE06","SPE07",
+                  "SPE08","SPE09","SPE10","SPE11","SPE12","SPE19")
+all_profiles_GUTS <- c("mean", "twa", "exp_twa", "time_var")
+
+# CORE DETECTION (MAC)
+# Detect total logical cores and subtract 2 to keep the OS smooth
+total_cores <- parallel::detectCores(logical = TRUE)
+cores_to_use <- max(1, total_cores - 2) 
+
+message(paste("System detected", total_cores, "cores. Allocating", cores_to_use, "for modeling."))
 if(RUN_FITS){
+  # Create directories 
+  dir.create("Rubach_ALL_fits/fitSD", recursive = TRUE, showWarnings = FALSE)
+  dir.create("Rubach_ALL_fits/fitIT", recursive = TRUE, showWarnings = FALSE)
 
-    lcxSD <- list() # list of LCx values inferred from SD model
-    warnings.GUTS.SD <- list()
-    lcxIT <- list() # list of LCx values inferred from IT model
-    warnings.GUTS.IT <- list()
+  for(spec in species_list){
+    for(prof in all_profiles_GUTS){
+      
+      file_path <- paste0("Rubach_RAWDATASETS/4_Exp_profiles/", prof, "_surv_Rubach_", spec, ".rds")
+      if(!file.exists(file_path)) next
+      
+      # Load data
+      tmp_data <- readRDS(file_path)
+      df_surv <- survData(tmp_data)
 
-    for(i in 1:nrow(files)){ # for every file
+      # Fitting GUTS-RED-SD 
+      fit.SD <- survFit(df_surv, model_type = "SD", limit.sampling = FALSE)
+      fit.SD$SPE <- spec
+      fit.SD$profile <- prof
+      save(fit.SD, file = paste0("Rubach_ALL_fits/fitSD/fitSD-", spec, "-", prof, ".RDATA"))
 
-        print(paste0("DATASETS/",files[i,1]))
-        tmp <- read.table(paste0("DATASETS/",files[i,1]), header = TRUE) # read data
-        SPE <- files[i,2] # species indicator
-        TOX <- files[i,3] # toxicant indicator
+      # Fitting GUTS-RED-IT 
+      fit.IT <- survFit(df_surv, model_type = "IT", limit.sampling = FALSE)
+      fit.IT$SPE <- spec
+      fit.IT$profile <- prof
+      save(fit.IT, file = paste0("Rubach_ALL_fits/fitIT/fitIT-", spec, "-", prof, ".RDATA"))
+      
+      # Clean up memory
+      rm(tmp_data, df_surv, fit.SD, fit.IT)
+    }
+  }
+}
 
-        df <- survData(tmp) # extract survival data, I suppose?
+
+# Inclusion of warnings and lcxs compilation
+
+if(RUN_FITS){
+  # Initialize lists for harvesting
+  results_SD <- list(); warnings_SD <- list()
+  results_IT <- list(); warnings_IT <- list()
+
+  for(spec in species_list){
+    for(prof in all_profiles_GUTS){
+      
+      # Paths to the saved fits
+      path_SD <- paste0("Rubach_ALL_fits/fitSD/fitSD-", spec, "-", prof, ".RDATA")
+      path_IT <- paste0("Rubach_ALL_fits/fitIT/fitIT-", spec, "-", prof, ".RDATA")
+
+      # PROCESS SD
+      if(file.exists(path_SD)){
+        load(path_SD) # Loads 'fit.SD'
+        # Extract LC10, 20, 50
+        results_SD[[paste0(spec, prof)]] <- rbind(
+          LCx(fit.SD, X = 10)$df_LCx, LCx(fit.SD, X = 20)$df_LCx, LCx(fit.SD, X = 50)$df_LCx) %>%
+          mutate(species = spec, profile = prof, percent = c(10, 20, 50))
+        
+        # Extract Warnings
+        warns <- if(is_empty(fit.SD$warnings$id)) NA else paste(fit.SD$warnings$id, collapse = "; ")
+        warnings_SD[[paste0(spec, prof)]] <- data.frame(species = spec, profile = prof, warning_id = warns)
+        rm(fit.SD)
+      }
+
+      # PROCESS IT
+      if(file.exists(path_IT)){
+        load(path_IT) # Loads 'fit.IT'
+        results_IT[[paste0(spec, prof)]] <- rbind(
+          LCx(fit.IT, X = 10)$df_LCx, LCx(fit.IT, X = 20)$df_LCx, LCx(fit.IT, X = 50)$df_LCx
+        ) %>% mutate(species = spec, profile = prof, percent = c(10, 20, 50))
+        
+        warns <- if(is_empty(fit.IT$warnings$id)) NA else paste(fit.IT$warnings$id, collapse = "; ")
+        warnings_IT[[paste0(spec, prof)]] <- data.frame(species = spec, profile = prof, warning_id = warns)
+        rm(fit.IT)
+      }
+    }
+  }
+
+  # FORMAT AND SAVE SD TABLES 
+  lcxSD.final <- do.call(rbind, results_SD) %>%
+    mutate(quantile = fct_recode(quantile, Q2.5 = "quantile 2.5%", Q97.5 = "quantile 97.5%")) %>%
+    pivot_wider(names_from = quantile, values_from = LCx) %>%
+    pivot_wider(names_from = percent, values_from = c(median, Q2.5, Q97.5), names_sep = "_") %>%
+    mutate(type = "SD", TOX = "TOX01")
+  
+  write.table(lcxSD.final, 
+              file = "Rubach_ALL_fits/lcxSD_Rubach_results.txt", 
+              quote = FALSE, row.names = FALSE, sep = "\t")
+  write.table(do.call(rbind, warnings_SD), 
+              file = "Rubach_ALL_fits/warningsSD_Rubach_log.txt", 
+              quote = FALSE, row.names = FALSE, sep = "\t")
+
+  # FORMAT AND SAVE IT TABLES
+  lcxIT.final <- do.call(rbind, results_IT) %>%
+    mutate(quantile = fct_recode(quantile, Q2.5 = "quantile 2.5%", Q97.5 = "quantile 97.5%")) %>%
+    pivot_wider(names_from = quantile, values_from = LCx) %>%
+    pivot_wider(names_from = percent, values_from = c(median, Q2.5, Q97.5), names_sep = "_") %>%
+    mutate(type = "IT", TOX = "TOX01")
+
+  write.table(lcxIT.final, 
+              file = "Rubach_ALL_fits/lcxIT_Rubach_results.txt", 
+              quote = FALSE, row.names = FALSE, sep = "\t")
+  write.table(do.call(rbind, warnings_IT), 
+              file = "Rubach_ALL_fits/warningsIT_Rubach_log.txt", 
+              quote = FALSE, row.names = FALSE, sep = "\t")
+}
+
+
+#if(RUN_FITS){
+
+#    lcxSD <- list() # list of LCx values inferred from SD model
+#    warnings.GUTS.SD <- list()
+#    lcxIT <- list() # list of LCx values inferred from IT model
+#    warnings.GUTS.IT <- list()
+
+#    for(i in 1:nrow(files)){ # for every file
+
+#       print(paste0("DATASETS/",files[i,1]))
+#        tmp <- read.table(paste0("DATASETS/",files[i,1]), header = TRUE) # read data
+#        SPE <- files[i,2] # species indicator
+#        TOX <- files[i,3] # toxicant indicator
+
+#        df <- survData(tmp) # extract survival data, I suppose?
 
         # fitting SD model
 
-        fit.SD <- survFit(df, model_type = "SD", limit.sampling = FALSE) # fit SD model
-        lcxSD[[i]] <- rbind(LCx(fit.SD, X = 10)$df_LCx, # infer LCx values from SD model
-                            LCx(fit.SD, X = 20)$df_LCx,
-                            LCx(fit.SD, X = 50)$df_LCx)
-        if(is_empty(fit.SD$warnings$id)) warnings.GUTS.SD[[i]] <- NA
-        else warnings.GUTS.SD[[i]] <- fit.SD$warnings$id
-        fit.SD$SPE <- SPE
-        fit.SD$TOX <- TOX
-        save(fit.SD, file = paste0("fitSD/fitSD-", files[i,1], ".RDATA"))
+#        fit.SD <- survFit(df, model_type = "SD", limit.sampling = FALSE) # fit SD model
+#        lcxSD[[i]] <- rbind(LCx(fit.SD, X = 10)$df_LCx, # infer LCx values from SD model
+#                            LCx(fit.SD, X = 20)$df_LCx,
+#                            LCx(fit.SD, X = 50)$df_LCx)
+#        if(is_empty(fit.SD$warnings$id)) warnings.GUTS.SD[[i]] <- NA
+#        else warnings.GUTS.SD[[i]] <- fit.SD$warnings$id
+#        fit.SD$SPE <- SPE
+#        fit.SD$TOX <- TOX
+#        save(fit.SD, file = paste0("fitSD/fitSD-", files[i,1], ".RDATA"))
         # save SD fitting result to RDATA file
 
         # fitting IT model 
 
-        fit.IT <- survFit(df, model_type = "IT", limit.sampling = FALSE) # fit IT model
-        lcxIT[[i]] <- rbind(LCx(fit.IT, X = 10)$df_LCx, # infer LCx values from IT model
-                            LCx(fit.IT, X = 20)$df_LCx,
-                            LCx(fit.IT, X = 50)$df_LCx)
-        if(is_empty(fit.IT$warnings$id)) warnings.GUTS.IT[[i]] <- NA
-        else warnings.GUTS.IT[[i]] <- fit.IT$warnings$id
-        fit.IT$SPE <- SPE
-        fit.IT$TOX <- TOX
-        save(fit.IT, file = paste0("fitIT/fitIT-", files[i,1], ".RDATA"))
+#        fit.IT <- survFit(df, model_type = "IT", limit.sampling = FALSE) # fit IT model
+#        lcxIT[[i]] <- rbind(LCx(fit.IT, X = 10)$df_LCx, # infer LCx values from IT model
+#                            LCx(fit.IT, X = 20)$df_LCx,
+#                            LCx(fit.IT, X = 50)$df_LCx)
+#        if(is_empty(fit.IT$warnings$id)) warnings.GUTS.IT[[i]] <- NA
+#        else warnings.GUTS.IT[[i]] <- fit.IT$warnings$id
+#        fit.IT$SPE <- SPE
+#        fit.IT$TOX <- TOX
+#        save(fit.IT, file = paste0("fitIT/fitIT-", files[i,1], ".RDATA"))
         # IT fitting result to RDATA file
-    }
-    rm(tmp, df, fit, fit.IT) # clean up workspace
-}
+#    }
+#    rm(tmp, df, fit, fit.IT) # clean up workspace
+#}
 ```
 
 
 ```{r warmGUTS-SD} 
+
+# Included as `.txt` in the previous chunk
+
 # collect warnings for SD model
-if(RUN_FITS){
-warnings.SD.final <- data.frame(lapply(warnings.GUTS.SD,
-                                       function(x) {
-                                         x <- unlist(x)
-                                         length(x) <- max(lengths(warnings.GUTS.SD))
-                                         return(x)
-                                       }))
-colnames(warnings.SD.final) <- NULL
-warnings.SD.final <- as.data.frame(t(warnings.SD.final)) %>%
-  mutate(file = files$filename) %>%
-  mutate(SPE = files$SPE) %>%
-  mutate(TOX = files$TOX) %>%
-  relocate(file, SPE, TOX, V1, V2)
-write.table(warnings.SD.final, file = "warningsSD.txt", quote = FALSE,
-            row.names = FALSE, sep = "\t")
-}
+#if(RUN_FITS){
+#warnings.SD.final <- data.frame(lapply(warnings.GUTS.SD,
+#                                       function(x) {
+#                                         x <- unlist(x)
+#                                         length(x) <- max(lengths(warnings.GUTS.SD))
+#                                         return(x)
+#                                       }))
+#colnames(warnings.SD.final) <- NULL
+#warnings.SD.final <- as.data.frame(t(warnings.SD.final)) %>%
+#  mutate(file = files$filename) %>%
+#  mutate(SPE = files$SPE) %>%
+#  mutate(TOX = files$TOX) %>%
+#  relocate(file, SPE, TOX, V1, V2)
+#write.table(warnings.SD.final, file = "warningsSD.txt", quote = FALSE,
+#            row.names = FALSE, sep = "\t")
+#}
 ```
 
 
 ```{r warmGUTS-IT}
+# Included as `.txt` in the previous chunk
+
 # collect warnings for IT model
-if(RUN_FITS){
-warnings.IT.final <- data.frame(lapply(warnings.GUTS.IT,
-                                       function(x) {
-                                         x <- unlist(x)
-                                         length(x) <- max(lengths(warnings.GUTS.IT))
-                                         return(x)
-                                       }))
-colnames(warnings.IT.final) <- NULL
-warnings.IT.final <- as.data.frame(t(warnings.IT.final)) %>%
-  mutate(file = files$filename) %>%
-  mutate(SPE = files$SPE) %>%
-  mutate(TOX = files$TOX) %>%
-  relocate(file, SPE, TOX, V1, V2)
-write.table(warnings.IT.final, file = "warningsIT.txt", quote = FALSE,
-            row.names = FALSE, sep = "\t")
-}
+#if(RUN_FITS){
+#warnings.IT.final <- data.frame(lapply(warnings.GUTS.IT,
+#                                       function(x) {
+#                                         x <- unlist(x)
+#                                         length(x) <- max(lengths(warnings.GUTS.IT))
+#                                         return(x)
+#                                       }))
+#colnames(warnings.IT.final) <- NULL
+#warnings.IT.final <- as.data.frame(t(warnings.IT.final)) %>%
+#  mutate(file = files$filename) %>%
+#  mutate(SPE = files$SPE) %>%
+#  mutate(TOX = files$TOX) %>%
+#  relocate(file, SPE, TOX, V1, V2)
+#write.table(warnings.IT.final, file = "warningsIT.txt", quote = FALSE,
+#            row.names = FALSE, sep = "\t")
+#}
 ```
 
 
 ```{r lcxSD}
 # organize LCx-SD values into data frame and save to text file 
-if(RUN_FITS){
-lcxSD.final <- do.call(rbind, lcxSD) %>%
-  mutate(percent = rep(c(rep(10, 3), rep(20, 3), rep(50, 3)), 64)) %>%
-  # TODO: possibly this part can be removed altogether
-  # if the add_case_info function is applied later
-  mutate(file = sort(rep(files$filename, 9))) %>%
-  mutate(SPE = sort(rep(files$SPE, 9))) %>%
-  mutate(TOX = sort(rep(files$TOX, 9))) %>%
-  mutate(quantile = fct_recode(quantile,
-                               Q2.5 = "quantile 2.5%",
-                               Q97.5 = "quantile 97.5%")) %>%
-  pivot_wider(names_from = quantile, values_from = LCx) %>%
-  pivot_wider(names_from = percent, values_from = c(median, Q2.5, Q97.5)) %>%
-  mutate(type = "SD")
-write.table(lcxSD.final, file = "lcxSD.txt", quote = FALSE,
-            row.names = FALSE, sep = "\t")
-}
+
+# Included as `.txt` in the previous chunk
+
+#if(RUN_FITS){
+#lcxSD.final <- do.call(rbind, lcxSD) %>%
+#  mutate(percent = rep(c(rep(10, 3), rep(20, 3), rep(50, 3)), 64)) %>%
+#  # TODO: possibly this part can be removed altogether
+#  # if the add_case_info function is applied later
+#  mutate(file = sort(rep(files$filename, 9))) %>%
+#  mutate(SPE = sort(rep(files$SPE, 9))) %>%
+#  mutate(TOX = sort(rep(files$TOX, 9))) %>%
+#  mutate(quantile = fct_recode(quantile,
+#                               Q2.5 = "quantile 2.5%",
+#                               Q97.5 = "quantile 97.5%")) %>%
+#  pivot_wider(names_from = quantile, values_from = LCx) %>%
+#  pivot_wider(names_from = percent, values_from = c(median, Q2.5, Q97.5)) %>%
+#  mutate(type = "SD")
+#write.table(lcxSD.final, file = "lcxSD.txt", quote = FALSE,
+#            row.names = FALSE, sep = "\t")
+#}
 ```
 
 
 ```{r lcxIT}
+
+# Included as `.txt` in the previous chunk
+
 # organize LCx-IT values into data frame and save to ttext file
-if(RUN_FITS){
-lcxIT.final <- do.call(rbind, lcxIT) %>%
-  mutate(percent = rep(c(rep(10, 3), rep(20, 3), rep(50, 3)), 64)) %>%
-  mutate(file = sort(rep(files$filename, 9))) %>%
-  mutate(SPE = sort(rep(files$SPE, 9))) %>%
-  mutate(TOX = sort(rep(files$TOX, 9))) %>%
-  mutate(quantile = fct_recode(quantile,
-                               Q2.5 = "quantile 2.5%",
-                               Q97.5 = "quantile 97.5%")) %>%
-  pivot_wider(names_from = quantile, values_from = LCx) %>%
-  pivot_wider(names_from = percent, values_from = c(median, Q2.5, Q97.5)) %>%
-  mutate(type = "IT")
-write.table(lcxIT.final, file = "lcxIT.txt", quote = FALSE,
-            row.names = FALSE, sep = "\t")
-}
+#if(RUN_FITS){
+#lcxIT.final <- do.call(rbind, lcxIT) %>%
+#  mutate(percent = rep(c(rep(10, 3), rep(20, 3), rep(50, 3)), 64)) %>%
+#  mutate(file = sort(rep(files$filename, 9))) %>%
+#  mutate(SPE = sort(rep(files$SPE, 9))) %>%
+#  mutate(TOX = sort(rep(files$TOX, 9))) %>%
+#  mutate(quantile = fct_recode(quantile,
+#                               Q2.5 = "quantile 2.5%",
+#                               Q97.5 = "quantile 97.5%")) %>%
+#  pivot_wider(names_from = quantile, values_from = LCx) %>%
+#  pivot_wider(names_from = percent, values_from = c(median, Q2.5, Q97.5)) %>%
+#  mutate(type = "IT")
+#write.table(lcxIT.final, file = "lcxIT.txt", quote = FALSE,
+#            row.names = FALSE, sep = "\t")
+#}
 ```
 
 
