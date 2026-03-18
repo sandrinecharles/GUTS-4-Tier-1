@@ -79,7 +79,7 @@ files_hb_CPF <- files_hb %>%
 # GUTS fit for `r files[29,1]`
 
 ```{r fit}
-df <- read.table("DATASETS/Plantade-TOX05-SPE19.txt", header = TRUE)
+df <- read.table("DATASETS/Forfait-TOX05-SPE19.txt", header = TRUE)
 dfsurv <- survData(df)
 fitSD <- survFit(dfsurv, model_type = "SD")
 title.fit <- expression(paste(italic("SPE19"), " exposed to ", italic("TOX05"), " - Fitting results"))
@@ -93,6 +93,17 @@ ggsave(
     width = 12, height = 5,
     dpi = 300
     )
+```
+
+```{r ppc}
+ppcSD <- ppc(fitSD)
+ppcSD.percent <- ppcSD@data %>%
+  group_by(col) %>%
+  count(n())
+```
+
+```{r}
+fitSD$estim.par
 ```
 
 
