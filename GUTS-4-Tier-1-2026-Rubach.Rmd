@@ -489,6 +489,43 @@ if(RUN_FITS){
 #}
 ```
 
+```{r}
+library(tidyverse)
+
+# 1. Define paths based on your screenshot
+fit_dir <- "Rubach_ALL_fits"
+
+# 2. Read the parameter tables
+# Assuming these text files are tab-delimited or CSV. Adjust read_delim if needed.
+lcx_SD <- read_delim(file.path(fit_dir, "lcxSD_Rubach_results.txt"), delim = "\t", show_col_types = FALSE)
+lcx_IT <- read_delim(file.path(fit_dir, "lcxIT_Rubach_results.txt"), delim = "\t", show_col_types = FALSE)
+
+# 3. Combine and clean the data
+all_params <- bind_rows(
+  mutate(lcx_SD, model = "GUTS-SD"),
+  mutate(lcx_IT, model = "GUTS-IT")
+)
+
+# 4. Filter for the comparison Sandrine requested
+# We want to compare the Arithmetic Mean, Exp-TWA, and Time-Variable profiles
+param_comparison <- all_params %>%
+  # Use grepl to find the profile types based on how they were named in the previous script
+  mutate(profile_type = case_when(
+    grepl("mean", profile, ignore.case = TRUE) ~ "Arithmetic Mean",
+    grepl("exp_twa", profile, ignore.case = TRUE) ~ "Exp-TWA",
+    grepl("time_var", profile, ignore.case = TRUE) ~ "Time-Variable",
+    TRUE ~ "Other"
+  )) %>%
+  filter(profile_type != "Other") %>%
+  # Select the crucial columns for the meeting
+  select(species_or_dataset = profile, model, profile_type, parameter, median, Q2.5, Q97.5) %>%
+  arrange(species_or_dataset, model, parameter, profile_type)
+
+# View the table
+head(param_comparison, 15)
+```
+
+
 # MODIFIED UP TO HERE --- AJFE
 
 

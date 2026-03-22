@@ -1041,7 +1041,7 @@ ggplot() +
             color = "black", linetype = "dotted", size = 1) +
   
   # 5. Scales and Faceting
-  facet_wrap(~species, scales = "free_y") + # free_y helps see decay in low-dose species
+  facet_wrap(~species, scales = "fixed") + # free_y helps see decay in low-dose species, however fixed keep the                                             # shaded zone equal for all the SPE
   scale_color_manual(values = c(
     "TRUE" = "dodgerblue3",   # Stable
     "FALSE" = "gray80",       # Unstable
