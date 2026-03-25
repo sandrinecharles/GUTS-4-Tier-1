@@ -1003,9 +1003,59 @@ ggplot() +
        y = "% Recovery", x = "Time (h)", color = "Status / Method")
 ```
 
-### SPE-faceted plot
+### SPE-faceted plot - UPD FIGURE FOR THE MANUSCRIPT 23.03.2026
 ```{r}
-# Species-Specific "Summaries" Trends
+# 1. Setting the characteristics
+base_path <- "Rubach_RAWDATASETS/4_Exp_profiles/"
+# Colors for consistency across all plots
+model_colors <- c("Arithmetic Mean" = "firebrick", 
+                  "Simple TWA" = "darkorange", 
+                  "Exponential TWA" = "dodgerblue4")
+
+# 2. Data handling
+## Load Measured Concentrations (time_var) 
+time_var_files <- dir_ls(base_path, regexp = "time_var_.*\\.rds$")
+
+all_time_var <- time_var_files %>%
+  map_dfr(~ {
+    data <- readRDS(.x)
+    species_id <- str_extract(basename(.x), "SPE\\d+") 
+    data %>% mutate(species = species_id)
+    })
+
+## Establish Initial Concentration Baseline of every experiment (SPE)
+initial_values <- all_time_var %>%
+  group_by(species, replicate) %>%
+  filter(time == min(time)) %>%
+  select(species, replicate, initial_conc = conc) %>%
+  ungroup()
+
+## Load all the other summaries
+load_model_set <- function(pattern, label) {
+  # Adding ^ ensures it only matches files STARTING with that pattern
+  files <- dir_ls(base_path, regexp = paste0("/", pattern, "_.*\\.rds$"))
+  
+  map_dfr(files, ~ {
+    data <- readRDS(.x)
+    species_id <- str_extract(basename(.x), "SPE\\d+")
+    data %>% mutate(species = species_id, Method = label)
+  })
+}
+
+all_summaries <- bind_rows(
+  load_model_set("mean_surv", "Arithmetic Mean"),
+  load_model_set("twa_surv", "Simple TWA"),
+  load_model_set("exp_twa_surv", "Exponential TWA"))
+
+## Normalize Summaries
+all_summaries_norm <- all_summaries %>%
+  left_join(initial_values, by = c("species", "replicate")) %>%
+  # Filter out both NAs AND any cases where initial_conc is 0 (prevents Inf but we loose data)
+  filter(!is.na(initial_conc), initial_conc > 0) %>% 
+  mutate(recovery_pct = (conc / initial_conc) * 100) %>%
+  # Double check to remove any accidental Inf that might have slipped through
+  filter(is.finite(recovery_pct))
+
 # Instead of one global average, we get one average per species/method
 species_summarised_trends <- all_summaries_norm %>%
   group_by(species, Method) %>% 
@@ -1013,52 +1063,77 @@ species_summarised_trends <- all_summaries_norm %>%
   # Stretch these per species across the timeline
   crossing(time = c(0, 2, 4)) 
 
+
+# 3. Normalization of measured data
+## Normalize Measured Data 
+master_plot_data <- all_time_var %>%
+  left_join(initial_values, by = c("species", "replicate")) %>%
+  mutate(recovery_pct = (conc / initial_conc) * 100) %>%
+  filter(initial_conc > 0, !is.na(recovery_pct)) %>% # Remove control, and NAs at 24h and 72h
+  group_by(species, replicate) %>%
+  # Here i'm considering "not stable" as soon as one of the time points drop below the 80% of recovery
+  # which actually label the whole experiment as "unstable". Could also be seen time point by time point?
+  #mutate(is_stable = recovery_pct >= 80) %>% # time point by time point
+  mutate(is_stable = all(recovery_pct[time == max(time)] >= 80)) %>% 
+  mutate(stability_label = ifelse(is_stable, "Stable Replicate", "Unstable Replicate")) %>% 
+  ungroup()
+
+
 # Species-Specific Measured Tendency
 species_measured_trend <- master_plot_data %>%
   group_by(species, time) %>%
   summarise(avg_recovery = mean(recovery_pct, na.rm = TRUE), .groups = "drop")
 
-# Faceted plot
+# 4. Faceted plot
 ggplot() +
-  # 1. OECD Background (80%)
-  annotate("rect", xmin = -Inf, xmax = Inf, ymin = 80, ymax = 120, fill = "seagreen", alpha = 0.1) +
-  geom_hline(yintercept = 100, linetype = "dashed", color = "gray50") +
+  # OECD Background (80% to 120%)
+  annotate("rect", xmin = -Inf, xmax = Inf, ymin = 80, ymax = 120, fill = "seagreen", alpha = 0.25) +
+  geom_hline(yintercept = 100, linetype = "dashed", color = "gray50", size = 0.8) +
   
-  # 2. Raw Spaghetti (Colored by Stability)
-  # Note: mapping group to 'replicate' is enough inside a facet
+  # Raw Spaghetti (Using the new label)
   geom_line(data = master_plot_data, 
-            aes(x = time, y = recovery_pct, group = replicate, color = is_stable), 
+            aes(x = time, y = recovery_pct, group = replicate, color = stability_label), 
             alpha = 0.5) +
   
-  # 3. Species-Specific Models (The horizontal summary lines)
+  # Species-Specific Models
   geom_line(data = species_summarised_trends, 
             aes(x = time, y = avg_recovery, color = Method), 
             size = 1.1) +
   
-  # 4. Species-Specific Truth Line (The dotted decay line)
+  # Species-Specific Truth Line
   geom_line(data = species_measured_trend, 
             aes(x = time, y = avg_recovery), 
             color = "black", linetype = "dotted", size = 1) +
   
-  # 5. Scales and Faceting
-  facet_wrap(~species, scales = "fixed") + # free_y helps see decay in low-dose species, however fixed keep the                                             # shaded zone equal for all the SPE
-  scale_color_manual(values = c(
-    "TRUE" = "dodgerblue3",   # Stable
-    "FALSE" = "gray80",       # Unstable
-    "Arithmetic Mean" = "firebrick", 
-    "Simple TWA" = "darkorange", 
-    "Exponential TWA" = "navy")) +
+  facet_wrap(~species) + 
+  coord_cartesian(ylim = c(0, 150)) + 
   
-  # 6. Formatting
+  # Clean Scale Mapping
+  scale_color_manual(
+    name = "Summary Approaches &\n Replicate Status", # Main title
+    values = c(
+      "Arithmetic Mean" = "firebrick", 
+      "Simple TWA" = "darkorange", 
+      "Exponential TWA" = "navy",
+      "Stable Replicate" = "dodgerblue3",   
+      "Unstable Replicate" = "gray80"),
+    # This 'breaks' argument forces the exact order they appear in the legend
+    breaks = c("Arithmetic Mean", "Simple TWA", "Exponential TWA", 
+               "Stable Replicate", "Unstable Replicate")) +
+  
   theme_bw() +
   theme(legend.position = "bottom") +
+  # Force the legend into two rows
+  guides(color = guide_legend(nrow = 2, byrow = TRUE)) +
+  
   labs(title = "Species-Specific Exposure Evaluation",
-       subtitle = "Models and Dotted Average are calculated independently for each species",
+       subtitle = "Visual zoom applied (0-150%) to highlight the OECD acceptable variance band (80-120%)",
        caption = "Note: Stability based on OECD 211/243 (80% threshold). 
                Control replicates (0 µg/L) and associated `Inf` recovery values 
                were excluded to maintain mathematical integrity.",
-       y = "% Recovery", x = "Time (h)", color = "Status / Method")
+       y = "% Recovery", x = "Time (days)")
 ```
+
 ### Loop for individual plots in batch
 ```{r}
 # Path to use the `.rds`

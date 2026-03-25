@@ -3,6 +3,8 @@ title: "Estimation of time-resolved $LC_x$ values"
 author: "Prof. Sandrine CHARLES, Dr. Simon HANSUL and M. Anthony FOW"
 date: "`r Sys.Date()`"
 output: pdf_document
+editor_options: 
+  chunk_output_type: console
 ---
 
 # Settings
@@ -48,7 +50,6 @@ For Rubach datasets I do not need this excel file --- AJFE
 ```
 
 # Dose-response fitting
-
 Three-parameters log-logistic model.
 ```{r DRfit}
 # Updated DR Fitting Logic
@@ -184,7 +185,6 @@ if(RUN_FITS){
 #rm(tmp, df, fitDR) # clean up workspace
 #}
 ```
-
 
 ```{r warnDR}
 
@@ -489,44 +489,635 @@ if(RUN_FITS){
 #}
 ```
 
+## Plots - Summary approach vs Time-Var exposure 
+
 ```{r}
 library(tidyverse)
+library(ggplot2)
+library(morse)
+library(scales)
+```
 
-# 1. Define paths based on your screenshot
-fit_dir <- "Rubach_ALL_fits"
+### Data handling
+```{r}
+# General extraction as a function
+process_all_rdata <- function(file_path) {
+  
+  tmp_env <- new.env()
+  load(file_path, envir = tmp_env)
+  
+  obj_name <- ls(tmp_env)[1]
+  fit_obj <- tmp_env[[obj_name]]
+  
+  base_name <- tools::file_path_sans_ext(basename(file_path))
+  parts <- str_split(base_name, "-")[[1]]
+  
+  model_raw <- parts[1]
+  species_name <- parts[2] 
+  method_raw <- paste(parts[3:length(parts)], collapse = "_") 
+  
+  model_type <- case_when(
+    model_raw == "fitDR" ~ "DR",
+    model_raw == "fitSD" ~ "GUTS-SD",
+    model_raw == "fitIT" ~ "GUTS-IT",
+    TRUE ~ "Unknown")
+  
+  exposure_method <- case_when(
+    method_raw == "mean" ~ "Arithmetic Mean",
+    method_raw == "exp_twa" ~ "Exp-TWA",
+    method_raw == "time_var" ~ "Time-Variable",
+    TRUE ~ "Other")
+  
+  # FIX 1: The "1 to 4" Parameter Name Bug (SOLVED)
+  params <- as.data.frame(fit_obj$estim.par)
+  
+  # Check if the morse package hid the names in a column (GUTS behavior)
+  if ("parameters" %in% colnames(params)) {
+    params$parameter <- params$parameters
+  } else {
+    # Otherwise, it must be stored as row names (DR behavior)
+    params$parameter <- rownames(params)
+  }
+  
+  params <- params %>% 
+    select(parameter, median, Q2.5, Q97.5) %>%
+    mutate(status = "Valid") # Mechanistic parameters are generally always valid
 
-# 2. Read the parameter tables
-# Assuming these text files are tab-delimited or CSV. Adjust read_delim if needed.
-lcx_SD <- read_delim(file.path(fit_dir, "lcxSD_Rubach_results.txt"), delim = "\t", show_col_types = FALSE)
-lcx_IT <- read_delim(file.path(fit_dir, "lcxIT_Rubach_results.txt"), delim = "\t", show_col_types = FALSE)
+  # FIX 2: Safe LCx Extraction & NA Tagging
+  lc_res <- NULL
+  if (model_type == "DR") {
+    if (!is.null(fit_obj$estim.LCx)) {
+      lc_df <- as.data.frame(fit_obj$estim.LCx)
+      
+      # Just in case DR also lost its row names
+      if(all(rownames(lc_df) %in% c("1", "2", "3"))) {
+        lc_df$parameter <- c("LC10", "LC20", "LC50")[1:nrow(lc_df)]
+      } else {
+        lc_df$parameter <- rownames(lc_df)
+      }
+        
+      lc_res <- lc_df %>% 
+        filter(parameter %in% c("LC10", "LC20", "LC50")) %>%
+        select(parameter, median, Q2.5, Q97.5) %>%
+        # NOW CHECKING ALL THREE COLUMNS
+        mutate(status = ifelse(is.na(median) | is.na(Q2.5) | is.na(Q97.5), 
+                               "Unbounded CI (NA)", "Valid"))
+    }
+  } else {
+    
+    get_guts_lcx <- function(fit, x_val) {
+      tryCatch({
+        df <- LCx(fit, X = x_val)$df_LCx
+        med_val <- df$LCx[df$quantile == "median"]
+        q2.5_val <- df$LCx[df$quantile == "quantile 2.5%"]
+        q97.5_val <- df$LCx[df$quantile == "quantile 97.5%"]
+        
+        data.frame(
+          parameter = paste0("LC", x_val),
+          median = med_val,
+          Q2.5 = q2.5_val,
+          Q97.5 = q97.5_val,
+          # NOW CHECKING ALL THREE COLUMNS
+          status = ifelse(is.na(med_val) | is.na(q2.5_val) | is.na(q97.5_val), 
+                          "Unbounded CI (NA)", "Valid")
+        )
+      }, error = function(e) {
+        data.frame(
+          parameter = paste0("LC", x_val),
+          median = NA_real_, Q2.5 = NA_real_, Q97.5 = NA_real_,
+          status = "Failed to Compute"
+        )
+      })
+    }
+    
+    lc_res <- bind_rows(
+      get_guts_lcx(fit_obj, 10),
+      get_guts_lcx(fit_obj, 20),
+      get_guts_lcx(fit_obj, 50)
+    )
+  }
+  
+  # Combine and tag
+  all_params <- bind_rows(params, lc_res) %>%
+    mutate(
+      species = species_name,
+      model = model_type,
+      exposure_method = exposure_method)
+  
+  return(all_params)
+}
 
-# 3. Combine and clean the data
-all_params <- bind_rows(
-  mutate(lcx_SD, model = "GUTS-SD"),
-  mutate(lcx_IT, model = "GUTS-IT")
-)
+# RUN EXTRACTION & BUILD DATASETS
+all_files <- list.files("Rubach_ALL_fits", pattern = "\\.RDATA$", recursive = TRUE, full.names = TRUE)
 
-# 4. Filter for the comparison Sandrine requested
-# We want to compare the Arithmetic Mean, Exp-TWA, and Time-Variable profiles
-param_comparison <- all_params %>%
-  # Use grepl to find the profile types based on how they were named in the previous script
-  mutate(profile_type = case_when(
-    grepl("mean", profile, ignore.case = TRUE) ~ "Arithmetic Mean",
-    grepl("exp_twa", profile, ignore.case = TRUE) ~ "Exp-TWA",
-    grepl("time_var", profile, ignore.case = TRUE) ~ "Time-Variable",
-    TRUE ~ "Other"
-  )) %>%
-  filter(profile_type != "Other") %>%
-  # Select the crucial columns for the meeting
-  select(species_or_dataset = profile, model, profile_type, parameter, median, Q2.5, Q97.5) %>%
-  arrange(species_or_dataset, model, parameter, profile_type)
+cat("Extracting parameters and tagging NAs from", length(all_files), "files...\n")
+master_results <- lapply(all_files, process_all_rdata) %>% bind_rows()
 
-# View the table
-head(param_comparison, 15)
+# Clean and prep data for the plots
+comparison_table_all_models <- master_results %>%
+  filter(exposure_method != "Other") %>%
+  filter(parameter %in% c("LC10", "LC20", "LC50", "d", "hb")) %>%
+  select(species, model, parameter, exposure_method, median, Q2.5, Q97.5, status) %>%
+  arrange(species, model, parameter, exposure_method)
+
+# Calculate Precision (CV)
+# We handle the NA CVs by flagging them so they can be plotted as 'X's later
+cv_data_final <- comparison_table_all_models %>%
+  mutate(
+    CV = (Q97.5 - Q2.5) / median,
+    model = factor(model, levels = c("DR", "GUTS-SD", "GUTS-IT")),
+    exposure_method = factor(exposure_method, 
+                             levels = c("Arithmetic Mean", "Exp-TWA", "Time-Variable")),
+    parameter = factor(parameter, levels = c("LC10", "LC20", "LC50", "d", "hb"))) %>%
+  # Group by parameter to find the max CV, so we can plot NAs neatly at the top
+  group_by(parameter) %>%
+  mutate(
+    plot_CV = ifelse(status != "Valid", max(CV, na.rm = TRUE) * 1.15, CV),
+    is_extrapolated = ifelse(status != "Valid", "Unbounded CI", "Valid")) %>%
+  ungroup()
+
+# Reshape for Scatter Plots using left_join instead of pivot_wider
+plot_data_scatter <- comparison_table_all_models %>%
+  filter(exposure_method != "Time-Variable") %>%
+  # Join the Time-Variable data as the baseline X-axis
+  left_join(
+    comparison_table_all_models %>%
+      filter(exposure_method == "Time-Variable") %>%
+      select(species, model, parameter, TimeVar_median = median, TimeVar_status = status),
+    by = c("species", "model", "parameter")) %>%
+  mutate(
+    model = factor(model, levels = c("DR", "GUTS-SD", "GUTS-IT")),
+    parameter = factor(parameter, levels = c("LC10", "LC20", "LC50", "d", "hb")),
+    exposure_method = factor(exposure_method, levels = c("Arithmetic Mean", "Exp-TWA")),
+    
+    # THE FIX: Safely handle the NAs generated by the DR models
+    is_extrapolated = case_when(
+      is.na(TimeVar_status) ~ "Valid", # Keeps the legend clean (the point is dropped anyway because X is NA)
+      status != "Valid" | TimeVar_status != "Valid" ~ "Unbounded CI",
+      TRUE ~ "Valid"))
+
+cat("\nData Prep Complete! 'plot_data_scatter' and 'cv_data_final' are ready for plotting.\n")
+```
+
+## Updated plots 
+### Scatter plot for median deviations
+It anchors the true Time-Variable data on the X-axis, plots the Summaries on the Y-axis, and turns any extrapolated/unbounded points into empty shapes so they don't visually overwhelm the reliable data.
+```{r}
+plot_scatter_final <- ggplot(plot_data_scatter) +
+  geom_abline(slope = 1, intercept = 0, linetype = "dashed", color = "gray50") +
+  
+  # Plot using shapes 21 (circle) and 24 (triangle) which allow independent fill/border
+  geom_point(aes(x = TimeVar_median, y = median, 
+                 color = parameter, 
+                 shape = exposure_method,
+                 # If valid, fill with the parameter color. If unbounded, leave hollow (white).
+                 fill = ifelse(is_extrapolated == "Valid", as.character(parameter), "white"),
+                 alpha = is_extrapolated), 
+             size = 3, stroke = 1) +
+  
+  scale_x_continuous(trans = "log10") +
+  scale_y_continuous(trans = "log10") +
+  facet_wrap(~ model) +
+  
+  # Map the actual colors for the borders and fills including 'd' and 'hb'
+  scale_color_manual(values = c("LC10" = "goldenrod", "LC20" = "darkorange", 
+                                "LC50" = "firebrick", "d" = "purple", "hb" = "steelblue")) +
+  
+  # A trick to pass the mapped fill values correctly for hollow points
+  scale_fill_manual(values = c("LC10" = "goldenrod", "LC20" = "darkorange", 
+                               "LC50" = "firebrick", "d" = "purple", "hb" = "steelblue", 
+                               "white" = "white"), 
+                    guide = "none") +
+  
+  scale_shape_manual(values = c("Arithmetic Mean" = 21, "Exp-TWA" = 24)) +
+  # Fade out the extrapolated points
+  scale_alpha_manual(values = c("Valid" = 0.9, "Unbounded CI" = 0.4)) +
+  
+  theme_bw() +
+  labs(title = "Toxicity & Background Mortality Estimation: The Impact of Exposure Summaries",
+       subtitle = "Hollow, faded points represent estimates where the 95% CI extrapolated to infinity.",
+       x = "Parameter Estimate (True Time-Variable Data)", 
+       y = "Parameter Estimate (Summary Approximations)",
+       color = "Parameter", 
+       shape = "Summary Method",
+       alpha = "Data Reliability") +
+  theme(legend.position = "bottom", legend.box = "vertical")
+
+plot_scatter_final
+```
+
+### Coefficient of variance across the spectrum
+It facets by all five parameters. It draws standard boxplots for the valid data, and then plots the failed/infinite CVs as distinct "X" marks floating at the ceiling of the graph to show exactly where the models broke down.
+```{r}
+plot_cv_final <- ggplot(cv_data_final, 
+                        aes(x = model, y = plot_CV, fill = exposure_method)) +
+  
+  # Draw the statistical boxplots ONLY for valid data so statistics aren't corrupted
+  geom_boxplot(data = filter(cv_data_final, is_extrapolated == "Valid"),
+               alpha = 0.7, outlier.shape = NA, position = position_dodge(width = 0.8)) +
+  
+  # Plot all the points, mapping shape to the extrapolation status
+  geom_point(aes(shape = is_extrapolated),
+             position = position_jitterdodge(jitter.width = 0.2, dodge.width = 0.8), 
+             alpha = 0.6, size = 1.8, color = "black") +
+  
+  # Facet by the new parameter list (LC10, LC20, LC50, d, hb)
+  facet_wrap(~parameter, scales = "free_y", ncol = 3) +
+  
+  scale_fill_manual(values = c("Arithmetic Mean" = "firebrick", 
+                               "Exp-TWA" = "navy", 
+                               "Time-Variable" = "seagreen")) +
+  
+  # Shape 16 is a solid dot, Shape 4 is an 'x'
+  scale_shape_manual(values = c("Valid" = 16, "Unbounded CI" = 4)) +
+  
+  geom_hline(yintercept = 0.5, linetype = "dashed", color = "red", linewidth = 0.8) + 
+  
+  theme_bw() +
+  labs(title = "Parameter Precision Across the Dose-Response Spectrum & Background Mortality",
+       subtitle = "'X' marks indicate mathematical failures (infinite CV) plotted at the axis ceiling.",
+       x = "Mathematical Model", 
+       y = "Coefficient of Variation (CV)",
+       fill = "Exposure Profile Used",
+       shape = "Data Reliability") +
+  theme(legend.position = "bottom", legend.box = "vertical")
+
+plot_cv_final
+
+
+```
+
+### Forest plot (LC50s comparisson)
+```{r}
+# 1. Prep the specific LC50 data and preserve the status
+lc50_data <- comparison_table_all_models %>%
+  filter(parameter == "LC50") %>%
+  mutate(is_extrapolated = ifelse(status != "Valid", "Unbounded CI", "Valid"),
+         model = factor(model, levels = c("DR", "GUTS-SD", "GUTS-IT")),
+         exposure_method = factor(exposure_method, levels = c("Arithmetic Mean", "Exp-TWA", "Time-Variable")))
+
+# 2. Build the upgraded Forest Plot
+plot_absolute_lc50 <- ggplot(lc50_data, 
+                             aes(x = model, y = median, 
+                                 color = exposure_method, 
+                                 alpha = is_extrapolated, 
+                                 linetype = is_extrapolated)) +
+  
+  # Draw the error bars (dotted if unbounded)
+  geom_errorbar(aes(ymin = Q2.5, ymax = Q97.5), 
+                position = position_dodge(width = 0.6), width = 0.3, linewidth = 1) +
+  
+  # Draw the median points
+  geom_point(position = position_dodge(width = 0.6), size = 3) +
+  
+  facet_wrap(~species, scales = "free_y") +
+  scale_y_continuous(trans = "log10") +
+  
+  scale_color_manual(values = c("Arithmetic Mean" = "firebrick", 
+                                "Exp-TWA" = "navy", 
+                                "Time-Variable" = "seagreen")) +
+  
+  # Fade out and dot the extrapolated lines
+  scale_alpha_manual(values = c("Valid" = 1, "Unbounded CI" = 0.4)) +
+  scale_linetype_manual(values = c("Valid" = "solid", "Unbounded CI" = "dotted")) +
+  
+  theme_bw() +
+  labs(title = "LC50 Estimates & 95% Credible Intervals by Species",
+       subtitle = "Faded, dotted lines indicate models where the 95% CI extrapolated to infinity.",
+       x = "Mathematical Model", 
+       y = "Estimated LC50 (log scale)", 
+       color = "Exposure Method",
+       alpha = "Data Reliability", 
+       linetype = "Data Reliability") +
+  theme(legend.position = "bottom",
+        axis.text.x = element_text(angle = 45, hjust = 1))
+
+plot_absolute_lc50
 ```
 
 
-# MODIFIED UP TO HERE --- AJFE
+## 1, 2, 3, 4 DAYS LCx COMPARISSON
+### DR master table generation --- No need to re-run
+```{r}
+# Define inputs
+profile_types <- c("mean", "twa", "exp_twa")
+species_list <- c("SPE01","SPE03","SPE04","SPE05",
+                  "SPE06","SPE07","SPE08","SPE09",
+                  "SPE10","SPE11","SPE12","SPE19")
+target_days <- 1:4
+
+# Initialize list to catch results
+dr_time_resolved_list <- list()
+
+cat("Starting iterative DR fitting for Days 1 to 4. This will take some time...\n")
+
+# Loop
+for(spec in species_list) {
+  for(prof in profile_types) {
+    
+    file_path <- paste0("Rubach_RAWDATASETS/4_Exp_profiles/", prof, "_surv_Rubach_", spec, ".rds")
+    if(!file.exists(file_path)) next
+    
+    # Load the full raw dataset
+    raw_data <- readRDS(file_path)
+    
+    for(current_day in target_days) {
+      
+      # Hide all data after the current day
+      filtered_data <- raw_data %>% filter(time <= current_day)
+      
+      # Safety check: Ensure the experiment actually had observations on or near this day
+      if(max(filtered_data$time) < current_day) {
+         next # Skip if no data exists for this timeframe
+      }
+      
+      # Convert to morse format
+      df_surv <- survData(filtered_data)
+      
+      # Determine clean exposure method label
+      exp_method <- case_when(
+        prof == "mean" ~ "Arithmetic Mean",
+        prof == "exp_twa" ~ "Exp-TWA",
+        TRUE ~ "Other") # which is actually the simple TWA
+      
+      # We wrap in tryCatch because Day 1 fits might fail due to zero mortality
+      fit_result <- tryCatch({
+        
+        # Fit the DR model for the truncated dataset
+        fitDR <- survFitTT(df_surv, lcx = c(10, 20, 50))
+        
+        # Extract the LCx dataframe safely
+        lc_df <- as.data.frame(fitDR$estim.LCx)
+        
+        # Safely assign parameter names (LC10, LC50) depending on morse's mood
+        if(all(rownames(lc_df) %in% c("1", "2", "3"))) {
+          lc_df$parameter <- c("LC10", "LC20", "LC50")[1:nrow(lc_df)]
+        } else {
+          lc_df$parameter <- rownames(lc_df)
+        }
+        
+        # Format the output to match our GUTS time-resolved table perfectly
+        data.frame(
+          species = spec,
+          model = "DR",
+          exposure_method = exp_method,
+          parameter = lc_df$parameter,
+          time_day = current_day,
+          median = lc_df$median,
+          Q2.5 = lc_df$Q2.5,
+          Q97.5 = lc_df$Q97.5,
+          status = ifelse(is.na(lc_df$median) | is.na(lc_df$Q2.5) | is.na(lc_df$Q97.5), 
+                          "Unbounded CI", "Valid"))
+        
+      }, error = function(e) {
+        # If the model fails entirely (e.g., literally zero mortality)
+        data.frame(
+          species = spec,
+          model = "DR",
+          exposure_method = exp_method,
+          parameter = c("LC10", "LC20", "LC50"),
+          time_day = current_day,
+          median = NA_real_, Q2.5 = NA_real_, Q97.5 = NA_real_,
+          status = "Failed to Compute"
+        )
+      })
+      
+      # Save the result to our list
+      list_name <- paste(spec, prof, current_day, sep = "_")
+      dr_time_resolved_list[[list_name]] <- fit_result
+      
+    }
+  }
+}
+
+# Bind and clean the final dataset
+dr_time_resolved_results <- bind_rows(dr_time_resolved_list) %>%
+  filter(exposure_method != "Other", parameter %in% c("LC10", "LC20", "LC50"))
+
+cat("\n DR Daily Fitting Complete! Results saved in 'dr_time_resolved_results'.\n")
+```
+
+### LCx from fitted RDATA files in GUTS --- No need to re-run
+```{r}
+# Fnuction Extractor for Time-Resolved Estimates
+process_time_guts <- function(file_path) {
+  
+  tmp_env <- new.env()
+  load(file_path, envir = tmp_env)
+  
+  obj_name <- ls(tmp_env)[1]
+  fit_obj <- tmp_env[[obj_name]]
+  
+  # Skip DR models entirely because they are static and require refitting
+  if(inherits(fit_obj, "survFitTT")) return(NULL)
+  
+  base_name <- tools::file_path_sans_ext(basename(file_path))
+  parts <- str_split(base_name, "-")[[1]]
+  
+  model_raw <- parts[1]
+  species_name <- parts[2] 
+  method_raw <- paste(parts[3:length(parts)], collapse = "_") 
+  
+  model_type <- ifelse(model_raw == "fitSD", "GUTS-SD", "GUTS-IT") # since there is no DR, no need to give more options
+  
+  exposure_method <- case_when(
+    method_raw == "mean" ~ "Arithmetic Mean",
+    method_raw == "exp_twa" ~ "Exp-TWA",
+    method_raw == "time_var" ~ "Time-Variable",
+    TRUE ~ "Other")
+  
+  if(exposure_method == "Other") return(NULL)
+
+  # Helper function to extract LCx at a specific DAY using the time_LCx argument
+  get_guts_lcx_time <- function(fit, x_val, t_val) {
+    tryCatch({
+      # We tell morse specifically which day to calculate the LCx for
+      res <- LCx(fit, X = x_val, time_LCx = t_val)
+      df <- res$df_LCx
+      
+      med_val <- df$LCx[df$quantile == "median"]
+      q2.5_val <- df$LCx[df$quantile == "quantile 2.5%"]
+      q97.5_val <- df$LCx[df$quantile == "quantile 97.5%"]
+      
+      data.frame(
+        species = species_name,
+        model = model_type,
+        exposure_method = exposure_method,
+        parameter = paste0("LC", x_val),
+        time_day = t_val,
+        median = med_val,
+        Q2.5 = q2.5_val,
+        Q97.5 = q97.5_val,
+        status = ifelse(is.na(med_val) | is.na(q2.5_val) | is.na(q97.5_val), "Unbounded CI", "Valid"))
+    }, error = function(e) {
+      data.frame(
+        species = species_name, model = model_type, exposure_method = exposure_method,
+        parameter = paste0("LC", x_val), time_day = t_val,
+        median = NA_real_, Q2.5 = NA_real_, Q97.5 = NA_real_, status = "Failed")
+    })
+  }
+
+  # Loop over Days 1 through 4 for LC10, LC20, and LC50
+  results_list <- list()
+  for(d in 1:4) {
+    results_list[[length(results_list) + 1]] <- get_guts_lcx_time(fit_obj, 10, d)
+    results_list[[length(results_list) + 1]] <- get_guts_lcx_time(fit_obj, 20, d)
+    results_list[[length(results_list) + 1]] <- get_guts_lcx_time(fit_obj, 50, d)
+  }
+  
+  return(bind_rows(results_list))
+}
+  
+# 2. Run the Extraction
+all_files <- list.files("Rubach_ALL_fits", pattern = "\\.RDATA$", recursive = TRUE, full.names = TRUE)
+cat("Calculating daily LCx estimates from GUTS files...\n")
+
+time_resolved_results <- lapply(all_files, process_time_guts) %>% bind_rows()
+
+# 3. Clean up the data for Table 3
+table_3_data <- time_resolved_results %>%
+  arrange(species, model, parameter, time_day, exposure_method)
+
+cat("\n Daily LCx Extractions Complete! Check 'table_3_data'.\n")
+```
+
+### Crossed data from 1 to 4 days
+```{r}
+# Combine the DR and GUTS daily estimates
+master_daily_table <- bind_rows(dr_time_resolved_results, table_3_data)
+
+# Save it so you never have to run that massive DR loop again!
+write.table(master_daily_table, file = "Rubach_ALL_fits/Master_Daily_LCx_Estimates.txt", 
+              quote = FALSE, row.names = FALSE, sep = "\t")
+write.csv(master_daily_table, "Rubach_ALL_fits/Master_Daily_LCx_Estimates.csv", row.names = FALSE)
+```
+
+### Plot for the "1 to 4 days comparisson"
+```{r}
+daily_data <- read.table("Rubach_ALL_fits/Master_Daily_LCx_Estimates.txt", 
+                         header = TRUE, sep = "\t", stringsAsFactors = FALSE)
+
+# 1. Prep data for the Trajectory Plot
+trajectory_data <- daily_data %>%
+  filter(parameter == "LC50") %>%
+  # We only want to draw lines through valid data points
+  filter(status == "Valid") %>%
+  mutate(
+    time_day = as.numeric(time_day),
+    model = factor(model, levels = c("DR", "GUTS-SD", "GUTS-IT")),
+    exposure_method = factor(exposure_method, 
+                             levels = c("Arithmetic Mean", "Exp-TWA", "Time-Variable")))
+
+# Define the dodge width so lines and error bars don't perfectly overlap
+pd <- position_dodge(width = 0.3) 
+
+# 2. Build the Trajectory Plot
+plot_trajectory <- ggplot(trajectory_data, 
+                          aes(x = time_day, 
+                              y = median, 
+                              color = model,             
+                              shape = exposure_method,
+                              # Group explicitly by model AND profile so the dodge works
+                              group = interaction(model, exposure_method))) +
+  
+  # NEW: Draw the error bars FIRST so they sit behind the points/lines
+  geom_errorbar(aes(ymin = Q2.5, ymax = Q97.5), 
+                width = 0.2, alpha = 0.4, linewidth = 0.7, position = pd) +
+  
+  # Draw the trajectory lines 
+  geom_line(linewidth = 1, alpha = 0.5, position = pd) +
+  
+  # Add the median points to anchor the days
+  geom_point(size = 3, alpha = 0.5, position = pd) +
+  
+  # Facet by species with free Y axes
+  facet_wrap(~species, scales = "free_y") +
+  
+  scale_y_continuous(trans = "log10") +
+  scale_x_continuous(breaks = c(1, 2, 3, 4)) +
+  
+  scale_color_manual(values = c("DR" = "purple", 
+                                "GUTS-SD" = "darkgreen", 
+                                "GUTS-IT" = "goldenrod")) +
+  
+  scale_shape_manual(values = c("Arithmetic Mean" = 16, 
+                                "Exp-TWA" = 17, 
+                                "Time-Variable" = 15)) +
+  
+  theme_bw() +
+  labs(title = "LC50 Toxicity Trajectory Over 4 Days with 95% CIs",
+       subtitle = "Error bars represent the 95% Credible Intervals. Points are slightly dodged to prevent overlap.",
+       x = "Exposure Time (Days)",
+       y = "Estimated LC50 (log scale)",
+       color = "Mathematical Model",    
+       shape = "Exposure Profile") +    
+  theme(legend.position = "bottom", legend.box = "vertical")
+
+plot_trajectory
+```
+
+```{r}
+# 1. Prep data (NOW INCLUDING LC10, LC20, and LC50)
+trajectory_data_full <- daily_data %>%
+  # NEW: Keep all three toxicity parameters
+  filter(parameter %in% c("LC10", "LC20", "LC50")) %>%
+  filter(status == "Valid") %>%
+  mutate(
+    time_day = as.numeric(time_day),
+    model = factor(model, levels = c("DR", "GUTS-SD", "GUTS-IT")),
+    exposure_method = factor(exposure_method, 
+                             levels = c("Arithmetic Mean", "Exp-TWA", "Time-Variable")),
+    parameter = factor(parameter, levels = c("LC10", "LC20", "LC50")))
+
+pd <- position_dodge(width = 0.3) 
+
+# 2. Build the Matrix Plot
+plot_trajectory_full <- ggplot(trajectory_data_full, 
+                               aes(x = time_day, 
+                                   y = median, 
+                                   color = model,             
+                                   shape = exposure_method,
+                                   group = interaction(model, exposure_method))) +
+  
+  geom_errorbar(aes(ymin = Q2.5, ymax = Q97.5), 
+                width = 0.2, alpha = 0.4, linewidth = 0.7, position = pd) +
+  
+  geom_line(linewidth = 1, alpha = 0.5, position = pd) +
+  geom_point(size = 3, alpha = 0.5, position = pd) +
+  
+  # ====================================================================
+  # THE MAGIC FIX: A Grid Matrix instead of a Wrap
+  # Rows = Parameter (LC10, LC20, LC50), Columns = Species
+  # ====================================================================
+  facet_grid(parameter ~ species, scales = "free") +
+  
+  scale_y_continuous(trans = "log10") +
+  scale_x_continuous(breaks = c(1, 2, 3, 4)) +
+  
+  scale_color_manual(values = c("DR" = "purple", 
+                                "GUTS-SD" = "darkgreen", 
+                                "GUTS-IT" = "goldenrod")) +
+  
+  scale_shape_manual(values = c("Arithmetic Mean" = 16, 
+                                "Exp-TWA" = 17, 
+                                "Time-Variable" = 15)) +
+  
+  theme_bw() +
+  labs(title = "Full Spectrum Toxicity Trajectory (LC10, LC20, LC50) Over 4 Days",
+       subtitle = "Rows indicate the effect level. Error bars represent 95% Credible Intervals.",
+       x = "Exposure Time (Days)",
+       y = "Estimated Concentration (log scale)",
+       color = "Mathematical Model",    
+       shape = "Exposure Profile") +    
+  theme(legend.position = "bottom", 
+        legend.box = "vertical",
+        # Rotate x-axis text slightly if it gets crowded in the grid
+        axis.text.x = element_text(angle = 45, hjust = 1))
+
+plot_trajectory_full
+```
+
+#### MODIFIED UP TO HERE --- AJFE
 
 
 # $LC_{50}$ comparison
@@ -824,7 +1415,6 @@ print(c(ex1_file, ex2_file, ex3_file))
 ```
 
 ### Example 1
-
 ```{r ex1}
 
 # load fit objects from data
@@ -873,7 +1463,6 @@ ggsave("Fig/ex1_time_series.png", plot = tsplot)
 
 
 ### Example 2
-
 ```{r ex2}
 # load fit objects from files
 load(paste0("fitSD/fitSD-", ex2_file, ".RDATA"))
@@ -908,7 +1497,6 @@ ggsave("Fig/ex2_time_series.png", plot = tsplot)
 ```
 
 ### Example 3
-
 ```{r ex3}
 source('utils.R')
 # load fit objects from files
