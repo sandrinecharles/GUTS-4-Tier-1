@@ -376,15 +376,17 @@ dists_LC20 <- ggplot(lcx_norm) +
   scale_fill_manual(
     name = NULL,
     breaks = c("DR", "SD", "IT"),
-    values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])
-  ) + labs(title = expression(LC[20]), x = NULL, y = "Count") + 
+    values = c("DR" = pal[1], "SD" = pal[2], "IT" = pal[3])) +
+  labs(title = expression(LC[20]), x = NULL, y = "Count") + 
     xscale
 
 dists_LC50 <- ggplot(lcx_norm) +
-  geom_histogram(aes(x = SD.median_50.norm, fill = "SD", y = ..density..),
+  geom_histogram(aes(x = SD.median_50.norm,
+                     fill = "SD", y = ..density..),
                  color = linecolor, alpha = fillalpha,
                  binwidth = 0.05) +
-  geom_histogram(aes(x = IT.median_50.norm, fill = "IT", y = ..density..),
+  geom_histogram(aes(x = IT.median_50.norm, 
+                     fill = "IT", y = ..density..),
                  color = linecolor, alpha = fillalpha,
                  binwidth = 0.05) +
   geom_rug(aes(x = SD.median_50.norm), color = pal[2]) +
@@ -793,7 +795,7 @@ which is defined in `utils.R`.
 
 
 ```{r, warning=FALSE}
-file <- "fitSD-Plantade-TOX05-SPE19.txt"
+file <- "fitSD-Forfait-TOX05-SPE19.txt"
 load(paste0("fitSD/", file, ".RDATA"))
 # LCx over time for observed time points
 LCx_t_obs <- compute.LCx.all_timepoints(fit.SD)
@@ -816,87 +818,155 @@ ggsave(
 
 The same with more time-points, and the NEC + uncertainty added as horizontal line.
 
-```{r }
-# computing LCx over time with more time points
-timepoints <- 5:1:80
-LCx_t <- compute.LCx.timepoints(fit.SD, timepoints)
-```
+First within the range of the observed time-points
 
 ```{r }
+# computing LCx over time with more time points
+timepoints <- seq(5, 21, 0.2)
+LCx_t_short <- compute.LCx.timepoints(fit.SD, timepoints)
+write.csv(LCx_t_short, "LCx_t_short.csv")
+```
+
+Second with en extrapolated time period
+
+```{r }
+# computing LCx over time with more time points
+timepoints <- 5:1:100
+LCx_t <- compute.LCx.timepoints(fit.SD, timepoints)
 write.csv(LCx_t, "LCx_t.csv")
 ```
 
-
 ```{r }
-file <- "fitDR-Plantade-TOX05-SPE19.txt"
+file <- "fitDR-Forfait-TOX05-SPE19.txt"
 load(paste0("fitDR/", file, ".RDATA"))
 ```
 
 ```{r LCx_t_DR, results="hide", warning=FALSE}
-
-tmp <- read.table(paste0("DATASETS/", "Plantade-TOX05-SPE19.txt"),
+tmp <- read.table(paste0("DATASETS/", "Forfait-TOX05-SPE19.txt"),
                   header = TRUE) # read the data
-
 df <- survData(tmp) 
-timepoints <- filter(df, time > 0)$time %>% unique
 # extract unique time-points, omitting 0
-
+timepoints <- filter(df, time > 0)$time %>% unique
 # LCx over time for observed time-points, based on DR method
-LCx_t_obs_DR <- data.frame()
-
+LCx_t_obs_DR.10 <- data.frame()
+LCx_t_obs_DR.20 <- data.frame()
+LCx_t_obs_DR.50 <- data.frame()
 # for every observed time-point
 for (t in timepoints){
     # re-load data and omit data-points after time-point t
     df <- survData(tmp) %>% filter(time <= t)
     # fit the DR model to the filtered data
-    fitDR <- survFitTT(df, lcx = 10)
-
+    fitDR.10 <- survFitTT(df, lcx = 10)
+    fitDR.20 <- survFitTT(df, lcx = 20)
+    fitDR.50 <- survFitTT(df, lcx = 50)
     # collect results
-    LCx_t_obs_DR <- rbind(
-        LCx_t_obs_DR, 
+    LCx_t_obs_DR.10 <- rbind(
+        LCx_t_obs_DR.10, 
         data.frame(
             time = t, 
-            median = fitDR$estim.LCx$median[1],
-            q2.5 = fitDR$estim.LCx$median[1],
-            q97.5 = fitDR$estim.LCx$median[1]
+            median = fitDR.10$estim.LCx$median[1],
+            q2.5 = fitDR.10$estim.LCx$Q2.5[1],
+            q97.5 = fitDR.10$estim.LCx$Q97.5[1]
+        )
+    )
+    LCx_t_obs_DR.20 <- rbind(
+        LCx_t_obs_DR.20, 
+        data.frame(
+            time = t, 
+            median = fitDR.20$estim.LCx$median[1],
+            q2.5 = fitDR.20$estim.LCx$Q2.5[1],
+            q97.5 = fitDR.20$estim.LCx$Q97.5[1]
+        )
+    )
+    LCx_t_obs_DR.50 <- rbind(
+        LCx_t_obs_DR.50, 
+        data.frame(
+            time = t, 
+            median = fitDR.50$estim.LCx$median[1],
+            q2.5 = fitDR.50$estim.LCx$Q2.5[1],
+            q97.5 = fitDR.50$estim.LCx$Q97.5[1]
         )
     )
 }
 ```
 
+```{r }
+title <- expression(paste(italic("D. magna"), ", Potassium dichromate"))
+
+# comparison of LCx-SD and LCx-DR over time
+plot_LCx_t_short <- plot.LCx_t(LCx_t_short) + 
+    # plotting LCx-SD over time: continuous curve + ribbon
+    # plotting LCx-DR over time: points + error bars
+    geom_segment(data = LCx_t_obs_DR.10,
+                 aes(x = time, xend = time, y = q2.5, yend = q97.5),
+                 color = "#e991fe", alpha = 0.5) +
+    geom_point(data = LCx_t_obs_DR.10,
+               aes(x = time, y = median, shape = "10%"),
+               color = "#e991fe") +
+    geom_segment(data = LCx_t_obs_DR.20,
+                 aes(x = time, xend = time, y = q2.5, yend = q97.5),
+                 color = "#cd09fc", alpha = 0.5) +
+    geom_point(data = LCx_t_obs_DR.20,
+               aes(x = time, y = median, shape = "20%"),
+               color = "#cd09fc") +
+   geom_segment(data = LCx_t_obs_DR.50,
+                 aes(x = time, xend = time, y = q2.5, yend = q97.5),
+                 color = "#6d0286", alpha = 0.5) +
+    geom_point(data = LCx_t_obs_DR.50,
+               aes(x = time, y = median, shape = "50%"),
+               color = "#6d0286") +
+    # formatting
+    scale_y_continuous(trans="log10") +
+    labs(x = "Time (d)", y = expression(LC[x])) +
+    guides(linetype = guide_legend(title = "GUTS-RED-SD"),
+           shape = guide_legend(title = "DR")) +
+    theme
+
+ggsave(
+    paste0("Fig/LCx_t_v1_", file,".png"), 
+    plot = plot_LCx_t_short, 
+    width = 5, height=4,
+    dpi = 300
+    )
+```
 
 ```{r }
 title <- expression(paste(italic("D. magna"), ", Potassium dichromate"))
 
 # comparison of LCx-SD and LCx-DR over time
 plot_LCx_t <- ggplot(LCx_t) + 
-
-    # plotting LCx-DR over time: points + errorbars
-    geom_point(data = LCx_t_obs_DR, aes(x = time, y = median, shape = "DR")) +
-
     # plotting LCx-SD over time: continuous curve + ribbon
-    geom_line(aes(x = t, y = LC10_median, linetype = "GUTS-SD")) +
-    geom_ribbon(aes(x = t, ymin = LC10_q05, ymax = LC10_q95),
-                alpha = .2, color = "lightgray") +
-    
-    # plotting damage threshold + uncertainty as horizontal line + ribbon
+    geom_line(aes(x = t, y = LC50_median, linetype = "GUTS-SD")) +
+    geom_ribbon(aes(x = t, ymin = LC50_q05, ymax = LC50_q95),
+                alpha = .15, color = "lightgray") +
+    # plotting LCx-DR over time: points + error bars
+    geom_point(data = LCx_t_obs_DR.50,
+               aes(x = time, y = median, shape = "DR"),
+                   color = "#6d0286", pch = 15) +
+    geom_segment(data = LCx_t_obs_DR.50,
+                 aes(x = time, xend = time, y = q2.5, yend = q97.5,
+                     linetype = "DR"),
+                 color = "#6d0286", alpha = 0.5) +
+    # plotting damage threshold +
+    # uncertainty as horizontal line + ribbon
     geom_segment(aes(
-        x = 5, xend = 80, 
+        x = 5, xend = 100, 
         y = fit.SD$estim.par[3,2], yend = fit.SD$estim.par[3,2], 
         linetype = "z (median)"), 
-        color = "#0e4618"
+        color = "#26828EFF"
         ) +
     geom_ribbon(aes(
         x = t, 
         ymin = fit.SD$estim.par[3,3], 
         ymax = fit.SD$estim.par[3,4], 
         linetype = "z (95% CI)"
-        ), alpha = .1, fill = "#0e4618") +
+        ), alpha = .15, fill = "#26828EFF") +
 
     # formatting
     scale_y_continuous(trans="log10") +
-    labs(x = "Time (d)", y = "LCx") +
-    guides(linetype=guide_legend(title=""), shape=guide_legend(title="")) +
+    labs(x = "Time (d)", y = expression(LC[50])) +
+    guides(linetype = guide_legend(title = ""),
+           shape = guide_legend(title = "")) +
     theme
 
 ggsave(
@@ -905,13 +975,11 @@ ggsave(
     width = 5, height=4,
     dpi = 300
     )
-
-
 ```
 
 
 ```{r, warning=FALSE}
-file <- "fitSD-Plantade-TOX11-SPE05.txt"
+file <- "fitSD-Nyman-TOX11-SPE05.txt"
 load(paste0("fitSD/", file, ".RDATA"))
 LCx_t <- compute.LCx.all_timepoints(fit.SD)
 
@@ -925,8 +993,6 @@ ggsave(
     dpi = 300
     )
 ```
-
-
 
 ## References
 

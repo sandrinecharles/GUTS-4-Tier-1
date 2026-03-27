@@ -143,17 +143,17 @@ compute.LCx.timepoints <- function(fit, timepoints){
 # Plot LCx values over time. Returns ggplot object
 plot.LCx_t <- function(LCx_t){
     plot_LCx_t <- ggplot(LCx_t) + 
-    geom_line(aes(x = t, y = LC10_median, linetype = "LC10")) +
-    geom_line(aes(x = t, y = LC20_median, linetype = "LC20")) +
-    geom_line(aes(x = t, y = LC50_median, linetype = "LC50")) +
+    geom_line(aes(x = t, y = LC10_median, linetype = "10%")) +
+    geom_line(aes(x = t, y = LC20_median, linetype = "20%")) +
+    geom_line(aes(x = t, y = LC50_median, linetype = "50%")) +
     geom_ribbon(aes(x = t, ymin = LC10_q05, ymax = LC10_q95), alpha = .2, color = "lightgray") +
     geom_ribbon(aes(x = t, ymin = LC20_q05, ymax = LC20_q95), alpha = .2, color = "lightgray") +
     geom_ribbon(aes(x = t, ymin = LC50_q05, ymax = LC50_q95), alpha = .2, color = "lightgray") +
-    geom_point(aes(x = t, y = LC10_median)) +
-    geom_point(aes(x = t, y = LC20_median)) +
-    geom_point(aes(x = t, y = LC50_median)) +
+    #geom_point(aes(x = t, y = LC10_median)) +
+    #geom_point(aes(x = t, y = LC20_median)) +
+    #geom_point(aes(x = t, y = LC50_median)) +
     scale_y_continuous(trans="log10") +
-    labs(x = "Time (d)", y = "LCx") +
+    labs(x = "Time (d)", y = expression(LC[x])) +
     guides(linetype=guide_legend(title="Effect level"))+
     theme
 
