@@ -1,0 +1,99 @@
+---
+title: "GUTS-4-Tier-1-fittings"
+author: "Prof. Sandrine CHARLES"
+date: "`r Sys.Date()`"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+rm(list = ls())
+knitr::opts_chunk$set(echo = TRUE)
+library(tidyverse)
+library(readxl)
+library(morse)
+library(gridExtra)
+library(scales)
+library(patchwork)
+```
+
+```{r utils, eval=FALSE}
+theme_set(theme_classic())
+theme <- theme_update(
+    panel.border = element_blank(), 
+    axis.line = element_line(linewidth=.75), 
+    text = element_text(size=15), 
+    axis.ticks = element_line(linewidth=1), 
+    axis.ticks.length = unit(.2, "cm"),
+    strip.text.y = element_text(angle = 360),
+    legend.position = "none"
+)
+```
+
+# Dose-response: parameter $d$
+
+```{r d-parameter}
+files <- read_xlsx("datasets-table.xlsx") %>%
+  arrange(SPE, TOX)
+d <- c()
+for(i in 1:nrow(files)){
+  load(paste0("fitDR/fitDR-",files$filename[i],".RDATA"))
+  ifelse("d" %in% fitDR$parameters,
+         d[i] <- fitDR$estim.par["d", "median"],
+         d[i] <- 1)
+}
+rm(fitDR)
+files_d_fixed <- files %>%
+  mutate(d = d)
+```
+
+# GUTS-RED-*: parameter $h_b$
+
+```{r hb-parameter}
+hb.SD <- matrix(NA, nrow = nrow(files), ncol = 3)
+hb.IT <- matrix(NA, nrow = nrow(files), ncol = 3)
+for(i in 1:nrow(files)){
+  load(paste0("fitSD/fitSD-",files$filename[i],".RDATA"))
+  hb.SD[i,] <- as.matrix(fit.SD$estim.par[2,2:4])
+  load(paste0("fitIT/fitIT-",files$filename[i],".RDATA"))
+  hb.IT[i,] <- as.matrix(fit.IT$estim.par[2,2:4])
+}
+rm(fit.SD, fit.IT)
+hb <- data.frame(
+  hb.SD_median = hb.SD[,1],
+  hb.SD_qinf95 = hb.SD[,2],
+  hb.SD_qsup95 = hb.SD[,3],
+  hb.IT_median = hb.IT[,1],
+  hb.IT_qinf95 = hb.IT[,2],
+  hb.IT_qsup95 = hb.IT[,3]
+)
+files_hb <- files %>%
+  mutate(hb)
+files_hb_CPF <- files_hb %>%
+  filter(str_detect(filename, "^Rubach")) %>%
+  mutate(hb.SD_0.005= ifelse(hb.SD_qinf95 > 0.005, "no",
+                           ifelse(hb.SD_qsup95 < 0.005, "no", "yes"))) %>%
+  mutate(hb.IT_0.005= ifelse(hb.IT_qinf95 > 0.005, "no",
+                           ifelse(hb.IT_qsup95 < 0.005, "no", "yes")))
+```
+
+# GUTS fit for `r files[29,1]`
+
+```{r fit}
+df <- read.table("DATASETS/Plantade-TOX05-SPE19.txt", header = TRUE)
+dfsurv <- survData(df)
+fitSD <- survFit(dfsurv, model_type = "SD")
+title.fit <- expression(paste(italic("SPE19"), " exposed to ", italic("TOX05"), " - Fitting results"))
+p.fit <- plot(fitSD) + ggtitle(title.fit)
+title.LC50 <- expression(paste("Dose-response curve - Calculation of ", LC[50], " at time 21"))
+p.LC50 <- plot(LCx(fitSD, X = 50, interval = "confidence")) + ggtitle(title.LC50)
+p <- grid.arrange(p.fit, p.LC50, ncol = 2)
+ggsave(
+    paste0("Fig/", files[29,1], "-fitSD.png"), 
+    plot = p, 
+    width = 12, height = 5,
+    dpi = 300
+    )
+```
+
+
+

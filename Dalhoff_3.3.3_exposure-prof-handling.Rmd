@@ -1,0 +1,594 @@
+---
+title: "Rubach_3.3.3"
+author: "Anthony Fow"
+date: "`r Sys.Date()`"
+output:
+  pdf_document: default
+  html_document: default
+editor_options: 
+  chunk_output_type: console
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(tidyverse)
+library(readxl)
+library(morse)
+library(gridExtra)
+library(scales)
+library(patchwork)
+library(fs)
+library(purrr)
+library(janitor)
+
+```
+
+# Attempt with only one dataset
+
+# 1. Handling the `Dalhoff2020_raw.xlsx`
+
+## 1.1. One sheet trial
+
+Since all have the same format, let's try changing only one sheet, then create the loop
+
+Actually from `Dalhoff et al...xlsx`to `Dalhoff2020_raw.xlsx` it was a handling to convert the "Survival rates" into "Survival values" always from cell B60 and concentration data from cell B24. The initial value of individuals was set as five, as stated in the original paper. 
+
+```{r}
+# Define the path to your Excel file
+file_path <- "Dalhoff_rawdatasets/Dalhoff2020_raw.xlsx"
+
+# Get sheet names (organism names)
+organism_list <- excel_sheets(file_path)
+
+# --- CORE EXTRACTION FUNCTION ---
+
+extract_biol_table <- function(path, sheet, start_row, time_limit = 168) {
+  
+  # 1. Read raw data from the starting point
+  # We read a large enough range to ensure we don't miss columns
+  raw_data <- read_excel(path, sheet = sheet, skip = start_row - 1)
+  
+  # 2. DYNAMIC HORIZONTAL LIMIT
+  # We look at the original column names to find where the table ends.
+  # Tables usually end when a column is empty (starts with '...') 
+  # or when a new 'Time' column starts for the next table.
+  col_names <- colnames(raw_data)
+  
+  # Find the first index that breaks the contiguous table
+  # We ignore the very first column (which is our Time)
+  break_index <- which(
+    grepl("^\\.\\.\\.", col_names) | 
+    (tolower(col_names) == "time" & seq_along(col_names) > 1))[1]
+  
+  # If a break point is found, we slice the columns; otherwise, keep all
+  if (!is.na(break_index)) {
+    processed_df <- raw_data[, 1:(break_index - 1)]
+  } else {
+    processed_df <- raw_data
+  }
+  
+  # 3. CLEANING & FORMATTING
+  # Now we clean names and ensure the first column is called 'time'
+  processed_df <- processed_df %>%
+    clean_names() %>%
+    rename(time = 1) %>%
+    # Force all columns to numeric (handles cases with symbols or notes in Excel)
+    mutate(across(everything(), ~ as.numeric(as.character(.)))) %>%
+    filter(!is.na(time))
+  
+  # 4. DYNAMIC VERTICAL LIMIT
+  # Slice the rows until the experiment time limit is reached
+  end_row <- which(processed_df$time == time_limit)[1]
+  
+  if (!is.na(end_row)) {
+    processed_df <- processed_df[1:end_row, ]
+  }
+  
+  return(processed_df)
+}
+
+# --- MAIN PIPELINE ---
+
+# Execute the mapping to create the final list of lists
+organism_database <- organism_list %>%
+  set_names() %>%
+  map(function(current_organism) {
+    
+    message("Processing organism: ", current_organism)
+    
+    # Extract Table 1: Concentrations (typically starts at row 4 or 24)
+    # Adjust start_row based on your specific file structure
+    conc_table <- extract_biol_table(file_path, current_organism, start_row = 4)
+    
+    # Extract Table 2: Survival (starts at row 60)
+    surv_table <- extract_biol_table(file_path, current_organism, start_row = 60)
+    
+    # Return as a named list
+    list(
+      concentrations = conc_table,
+      survival = surv_table
+    )
+  })
+
+# --- DATA ACCESS EXAMPLE ---
+# View the concentration table for a specific organism:
+print(organism_database[["A. aquaticus"]]$concentrations)
+print(organism_database[["A. aquaticus"]]$survival)
+print(organism_database[["R. bal"]]$concentrations)
+print(organism_database[["R. bal"]]$survival)
+
+
+
+# --- MERGING PIPELINE ---
+
+# Use map_dfr to iterate through the list and bind results into one single dataframe
+organism_database_merged <- map(organism_database, function(data) {
+  
+  # 1. Pivot Concentrations to Long Format
+  # Keeps 'time', turns all 'conc_...' columns into rows
+  conc_long <- data$concentrations %>%
+    pivot_longer(
+      cols = -time, 
+      names_to = "treatment", 
+      values_to = "concentration"
+    )
+  
+  # 2. Pivot Survival to Long Format
+  # First, we ensure the control column matches the concentration naming convention
+  surv_long <- data$survival %>%
+    # If 'control' exists, rename it to match 'conc_control'
+    rename_with(~ "conc_control", any_of("control")) %>% 
+    pivot_longer(
+      cols = -time, 
+      names_to = "treatment", 
+      values_to = "survival"
+    )
+  
+  # 3. Join the two tables for THIS specific organism
+  # We join by 'time' and 'treatment'. 
+  # This creates the NAs for survival automatically where measurements are missing.
+  combined <- conc_long %>%
+    left_join(surv_long, by = c("time", "treatment")) %>%
+    select(time, treatment, concentration, survival)
+  
+  return(combined)
+})
+
+
+```
+
+
+# 2. Loop to generate the 3 profiles for every dataset into the datasets per organism
+
+## 2.1. Libraries
+
+```{r}
+library(tidyverse)
+library(readxl)
+library(dplyr)
+library(purrr)
+library(janitor)
+```
+
+## 2.2. Loop
+```{r}
+
+# 1. PATHS --------------------------------------------------------
+
+base_path <- "Dalhoff_rawdatasets/3_Exp_profiles"
+if (!dir.exists(base_path)) dir.create(base_path, recursive = TRUE)
+
+extended_letters <- c(LETTERS, as.vector(t(outer(LETTERS, LETTERS, paste0))))
+
+species_codes <- c(
+  "A. aquaticus" = "SPE49", "C. riparius"    = "SPE50",
+  "C. villosa"    = "SPE51", "D. mag"        = "SPE52",
+  "E. dan"        = "SPE53", "G. pul"        = "SPE54",
+  "H. pel"        = "SPE55", "H. sul"        = "SPE56",
+  "R. bal"        = "SPE57", "T. tub"        = "SPE58")
+
+# 2. THE LOOP ------------------------------------------------------------
+
+for (sp_name in names(organism_database_merged)) {
+  
+  if (!(sp_name %in% names(species_codes))) {
+    warning(paste("Species", sp_name, "not found in lookup table. Skipping."))
+    next
+  }
+  
+  sp_code <- species_codes[sp_name]
+  current_df <- organism_database_merged[[sp_name]]
+  
+  # --- CALCULATIONS ---
+  master_dalhoff_db <- current_df %>% 
+    mutate(replica_id = row_number()) %>% 
+    group_by(treatment) %>% 
+    arrange(time) %>%
+    mutate(
+      mean = mean(concentration),
+      dt = time - lag(time),
+      mean_for_twa = (concentration + lag(concentration)) / 2,
+      interval_area = dt * mean_for_twa,
+      conc_exp_twa = sum(interval_area, na.rm = TRUE) / max(time)) %>% 
+    select(-c(dt, mean_for_twa, interval_area)) %>% 
+    ungroup()
+  
+  # Helper function to process and save with Error Handling
+  process_and_save <- function(sp_name, profile_type, data_input, sp_code) {
+    tryCatch({
+      # Attempt to create the survData object
+      surv_obj <- morse::survData(as.data.frame(data_input))
+      
+      # Save if successful
+      file_name <- paste0(sp_code, "_", profile_type, "_surv_Dalhoff.rds")
+      
+      file_name <- paste0(profile_type, "_surv_Dalhoff_", sp_code ,".rds")
+      saveRDS(surv_obj, file.path(base_path, file_name))
+      return(TRUE)
+      
+    }, error = function(e) {
+      # If it fails, print exactly what is wrong using morse's internal check
+      message(paste0("\n[!] ERROR in ", sp_name, " (", sp_code, ") during ", 
+                     profile_type, " profile:"))
+      print(morse::survDataCheck(data_input)) 
+      return(FALSE)
+    })
+  }
+
+  # --- 1. MEAN PROFILE ---
+  df_mean <- master_dalhoff_db %>%
+    select(conc = mean, time, Nsurv = survival) %>%
+    mutate(conc = as.numeric(round(conc, 3)), 
+           time = as.integer(time / 24), 
+           Nsurv = as.integer(Nsurv)) %>%
+    filter(!is.na(Nsurv)) %>% 
+    group_by(conc) %>% 
+    mutate(replicate = extended_letters[cur_group_id()]) %>% 
+    ungroup()
+  
+  process_and_save(sp_name, "mean", df_mean, sp_code)
+
+  # --- 2. TWA PROFILE ---
+  df_twa <- master_dalhoff_db %>%
+    select(conc = conc_exp_twa, time, Nsurv = survival) %>%
+    mutate(conc = as.numeric(round(conc, 3)), 
+           time = as.integer(time / 24), 
+           Nsurv = as.integer(Nsurv)) %>%
+    filter(!is.na(Nsurv)) %>% 
+    group_by(conc) %>% 
+    mutate(replicate = extended_letters[cur_group_id()]) %>% 
+    ungroup()
+  
+  process_and_save(sp_name, "twa", df_twa, sp_code)
+  
+  # --- 3. TIME-VAR PROFILE ---
+  df_time_var <- master_dalhoff_db %>%
+    select(conc = concentration, time, Nsurv = survival, treatment) %>%
+    mutate(conc = as.numeric(round(conc, 3)), 
+           time = as.integer(time / 24), 
+           Nsurv = as.integer(Nsurv)) %>%
+    filter(!is.na(Nsurv)) %>% 
+    arrange(treatment) %>%
+    group_by(treatment) %>%
+    mutate(replicate = extended_letters[cur_group_id()]) %>% 
+    ungroup() %>% 
+    select(-treatment)
+  
+  process_and_save(sp_name, "time_var", df_time_var, sp_code)
+
+  message(paste("Finished processing attempts for:", sp_code, "(", sp_name, ")"))
+}
+
+message("\nProcessing complete. Review any error messages above for malformed datasets.")
+```
+
+
+### General plot
+```{r}
+# 1. Setting the characteristics
+base_path <- "Dalhoff_rawdatasets/3_Exp_profiles/"
+# Colors for consistency across all plots
+model_colors <- c("Arithmetic Mean" = "firebrick", 
+                  "Simple TWA" = "darkorange", 
+                  "Exponential TWA" = "dodgerblue4")
+
+# 2. Data handling
+## Load Measured Concentrations (time_var) 
+time_var_files <- dir_ls(base_path, regexp = "time_var_.*\\.rds$")
+
+all_time_var <- time_var_files %>%
+  map_dfr(~ {
+    data <- readRDS(.x)
+    species_id <- str_extract(basename(.x), "SPE\\d+") 
+    data %>% mutate(species = species_id)
+    })
+
+## Establish Initial Concentration Baseline of every experiment (SPE)
+initial_values <- all_time_var %>%
+  group_by(species, replicate) %>%
+  filter(time == min(time)) %>%
+  select(species, replicate, initial_conc = conc) %>%
+  ungroup()
+
+## Load all the other summaries
+load_model_set <- function(pattern, label) {
+  # Adding ^ ensures it only matches files STARTING with that pattern
+  files <- dir_ls(base_path, regexp = paste0("/", pattern, "_.*\\.rds$"))
+  
+  map_dfr(files, ~ {
+    data <- readRDS(.x)
+    species_id <- str_extract(basename(.x), "SPE\\d+")
+    data %>% mutate(species = species_id, Method = label)
+  })
+}
+
+all_summaries <- bind_rows(
+  load_model_set("mean_surv", "Arithmetic Mean"),
+  load_model_set("twa_surv", "Exponential TWA"))
+
+# 3. Normalization of measured data
+## Normalize Measured Data 
+master_plot_data <- all_time_var %>%
+  left_join(initial_values, by = c("species", "replicate")) %>%
+  mutate(recovery_pct = (conc / initial_conc) * 100) %>%
+  filter(initial_conc > 0, !is.na(recovery_pct)) %>% # Remove control, and NAs at 24h and 72h
+  group_by(species, replicate) %>%
+  # Here i'm considering "not stable" as soon as one of the time points drop below the 80% of recovery
+  # which actually label the whole experiment as "unstable". Could also be seen time point by time point?
+  #mutate(is_stable = recovery_pct >= 80) %>% # time point by time point
+  mutate(is_stable = all(recovery_pct[time == max(time)] >= 80)) %>% 
+  ungroup()
+
+## Normalize Summaries
+all_summaries_norm <- all_summaries %>%
+  left_join(initial_values, by = c("species", "replicate")) %>%
+  # Filter out both NAs AND any cases where initial_conc is 0 (prevents Inf but we loose data)
+  filter(!is.na(initial_conc), initial_conc > 0) %>% 
+  mutate(recovery_pct = (conc / initial_conc) * 100) %>%
+  # Double check to remove any accidental Inf that might have slipped through
+  filter(is.finite(recovery_pct))
+
+# 3. Global perspective plots
+## Pre-calculate Global Tendencies
+global_summarised_trends <- all_summaries_norm %>%
+  group_by(Method) %>% # Group only by Method to get the project-wide average
+  summarise(avg_recovery = mean(recovery_pct, na.rm = TRUE), .groups = "drop") %>%
+  # Now, manually "stretch" these values across the 0-4h timeline
+  crossing(time = c(0, 2, 4)) # Matches the actual measured time points
+
+global_measured_trend <- master_plot_data %>%
+  group_by(time) %>%
+  summarise(avg_recovery = mean(recovery_pct, na.rm = TRUE), .groups = "drop")
+
+### Plot: Summary Performance vs. Project Reality 
+ggplot() +
+  annotate("rect", xmin = -Inf, xmax = Inf, ymin = 80, ymax = 120, fill = "seagreen", alpha = 0.1) +
+  geom_hline(yintercept = 100, linetype = "dashed", color = "gray50") +
+  
+  # Layer 1: Raw spaghetti (The real behavior)
+  geom_line(data = master_plot_data, 
+            aes(x = time, y = recovery_pct, group = interaction(species, replicate)), 
+            color = "gray90", alpha = 0.4) +
+
+  # Layer 2: The Models (Now stretched across the x-axis)
+  geom_line(data = global_summarised_trends, 
+            aes(x = time, y = avg_recovery, color = Method), size = 1.3) +
+  
+  # Layer 3: The Truth Line (The average of the spaghetti)
+  geom_line(data = global_measured_trend, 
+            aes(x = time, y = avg_recovery), 
+            color = "black", linetype = "dotted", size = 1.1) +
+  
+  scale_color_manual(values = model_colors) +
+  coord_cartesian(ylim = c(0, 130)) +
+  theme_minimal() +
+  labs(title = "Project-Wide Exposure Summaries Evaluation",
+       subtitle = "Summaries represent the 'assumed' constant exposure over time",
+       y = "% Recovery", x = "Time (h)")
+
+### Color Stability
+ggplot() +
+  annotate("rect", xmin = -Inf, xmax = Inf, ymin = 80, ymax = 120, fill = "seagreen", alpha = 0.1) +
+  geom_hline(yintercept = 100, linetype = "dashed", color = "gray50") +
+  
+  # Layer 1: Color by Stability
+  geom_line(data = master_plot_data, 
+            aes(x = time, y = recovery_pct, 
+                group = interaction(species, replicate), 
+                color = is_stable), # Map color to stability flag
+            alpha = 0.4) +
+  
+  # Layer 2 & 3: Summaries and Truth
+  geom_line(data = global_summarised_trends, aes(x = time, y = avg_recovery, color = Method), size = 1.3) +
+  geom_line(data = global_measured_trend, aes(x = time, y = avg_recovery), color = "black", 
+            linetype = "dotted", size = 1.1) +
+  
+  # UPDATED SCALE: Define colors for both Stability and Methods
+  scale_color_manual(values = c(
+    "TRUE" = "dodgerblue3",   # Stable lines
+    "FALSE" = "gray90",       # Unstable lines
+    "Arithmetic Mean" = "firebrick", 
+    "Simple TWA" = "darkorange", 
+    "Exponential TWA" = "navy")) +
+  
+  coord_cartesian(ylim = c(0, 130)) +
+  theme_minimal() +
+  labs(title = "Project-Wide Exposure Evaluation: Stable vs. Unstable",
+       subtitle = "Blue lines = Stable replicates | Gray = Unstable (Based on 80% OECD) | Dotted = Project Average",
+       caption = "Control replicates (0 µg/L) and associated `Inf` 
+       recovery values were excluded to maintain mathematical integrity.",
+       y = "% Recovery", x = "Time (h)", color = "Status / Method")
+```
+
+### SPE-faceted plot - UPD FIGURE FOR THE MANUSCRIPT 23.03.2026
+```{r}
+# 1. Setting the characteristics
+base_path <- "Dalhoff_rawdatasets/3_Exp_profiles/"
+# Colors for consistency across all plots
+model_colors <- c("Arithmetic Mean" = "firebrick", 
+                  "Simple TWA" = "darkorange", 
+                  "Exponential TWA" = "dodgerblue4")
+
+# 2. Data handling
+## Load Measured Concentrations (time_var) 
+time_var_files <- dir_ls(base_path, regexp = "time_var_.*\\.rds$")
+
+all_time_var <- time_var_files %>%
+  map_dfr(~ {
+    data <- readRDS(.x)
+    species_id <- str_extract(basename(.x), "SPE\\d+") 
+    data %>% mutate(species = species_id)
+    })
+
+## Establish Initial Concentration Baseline of every experiment (SPE)
+initial_values <- all_time_var %>%
+  group_by(species, replicate) %>%
+  filter(time == min(time)) %>%
+  select(species, replicate, initial_conc = conc) %>%
+  ungroup()
+
+## Load all the other summaries
+load_model_set <- function(pattern, label) {
+  # Adding ^ ensures it only matches files STARTING with that pattern
+  files <- dir_ls(base_path, regexp = paste0("/", pattern, "_.*\\.rds$"))
+  
+  map_dfr(files, ~ {
+    data <- readRDS(.x)
+    species_id <- str_extract(basename(.x), "SPE\\d+")
+    data %>% mutate(species = species_id, Method = label)
+  })
+}
+
+all_summaries <- bind_rows(
+  load_model_set("mean_surv", "Arithmetic Mean"),
+  load_model_set("twa_surv", "Simple TWA"),
+  load_model_set("exp_twa_surv", "Exponential TWA"))
+
+## Normalize Summaries
+all_summaries_norm <- all_summaries %>%
+  left_join(initial_values, by = c("species", "replicate")) %>%
+  # Filter out both NAs AND any cases where initial_conc is 0 (prevents Inf but we loose data)
+  filter(!is.na(initial_conc), initial_conc > 0) %>% 
+  mutate(recovery_pct = (conc / initial_conc) * 100) %>%
+  # Double check to remove any accidental Inf that might have slipped through
+  filter(is.finite(recovery_pct))
+
+# Instead of one global average, we get one average per species/method
+species_summarised_trends <- all_summaries_norm %>%
+  group_by(species, Method) %>% 
+  summarise(avg_recovery = mean(recovery_pct, na.rm = TRUE), .groups = "drop") %>%
+  # Stretch these per species across the timeline
+  crossing(time = c(0, 2, 4)) 
+
+
+# 3. Normalization of measured data
+## Normalize Measured Data 
+master_plot_data <- all_time_var %>%
+  left_join(initial_values, by = c("species", "replicate")) %>%
+  mutate(recovery_pct = (conc / initial_conc) * 100) %>%
+  filter(initial_conc > 0, !is.na(recovery_pct)) %>% # Remove control, and NAs at 24h and 72h
+  group_by(species, replicate) %>%
+  # Here i'm considering "not stable" as soon as one of the time points drop below the 80% of recovery
+  # which actually label the whole experiment as "unstable". Could also be seen time point by time point?
+  #mutate(is_stable = recovery_pct >= 80) %>% # time point by time point
+  mutate(is_stable = all(recovery_pct[time == max(time)] >= 80)) %>% 
+  mutate(stability_label = ifelse(is_stable, "Stable Replicate", "Unstable Replicate")) %>% 
+  ungroup()
+
+
+# Species-Specific Measured Tendency
+species_measured_trend <- master_plot_data %>%
+  group_by(species, time) %>%
+  summarise(avg_recovery = mean(recovery_pct, na.rm = TRUE), .groups = "drop")
+
+# 4. Faceted plot
+ggplot() +
+  # OECD Background (80% to 120%)
+  annotate("rect", xmin = -Inf, xmax = Inf, ymin = 80, ymax = 120, fill = "seagreen", alpha = 0.25) +
+  geom_hline(yintercept = 100, linetype = "dashed", color = "gray50", size = 0.8) +
+  
+  # Raw Spaghetti (Using the new label)
+  geom_line(data = master_plot_data, 
+            aes(x = time, y = recovery_pct, group = replicate, color = stability_label), 
+            alpha = 0.5) +
+  
+  # Species-Specific Models
+  geom_line(data = species_summarised_trends, 
+            aes(x = time, y = avg_recovery, color = Method), 
+            size = 1.1) +
+  
+  # Species-Specific Truth Line
+  geom_line(data = species_measured_trend, 
+            aes(x = time, y = avg_recovery), 
+            color = "black", linetype = "dotted", size = 1) +
+  
+  facet_wrap(~species) + 
+  coord_cartesian(ylim = c(0, 150)) + 
+  
+  # Clean Scale Mapping
+  scale_color_manual(
+    name = "Summary Approaches &\n Replicate Status", # Main title
+    values = c(
+      "Arithmetic Mean" = "firebrick", 
+      "Simple TWA" = "darkorange", 
+      "Exponential TWA" = "navy",
+      "Stable Replicate" = "dodgerblue3",   
+      "Unstable Replicate" = "gray80"),
+    # This 'breaks' argument forces the exact order they appear in the legend
+    breaks = c("Arithmetic Mean", "Simple TWA", "Exponential TWA", 
+               "Stable Replicate", "Unstable Replicate")) +
+  
+  theme_bw() +
+  theme(legend.position = "bottom") +
+  # Force the legend into two rows
+  guides(color = guide_legend(nrow = 2, byrow = TRUE)) +
+  
+  labs(title = "Species-Specific Exposure Evaluation",
+       subtitle = "Visual zoom applied (0-150%) to highlight the OECD acceptable variance band (80-120%)",
+       caption = "Note: Stability based on OECD 211/243 (80% threshold). 
+               Control replicates (0 µg/L) and associated `Inf` recovery values 
+               were excluded to maintain mathematical integrity.",
+       y = "% Recovery", x = "Time (days)")
+```
+
+### Loop for individual plots in batch -- Not changed
+```{r}
+# Path to use the `.rds`
+base_path <- "Rubach_RAWDATASETS/4_Exp_profiles/"
+species_list <- c("SPE01","SPE03","SPE04","SPE05",
+                  "SPE06","SPE07","SPE08","SPE09",
+                  "SPE10","SPE11","SPE12","SPE19")
+
+for (spec in species_list) {
+  
+  # Dynamic file loading
+  m <- readRDS(paste0("Rubach_RAWDATASETS/4_Exp_profiles/mean_surv_Rubach_", spec, ".rds"))
+  t <- readRDS(paste0("Rubach_RAWDATASETS/4_Exp_profiles/twa_surv_Rubach_", spec, ".rds"))
+  e <- readRDS(paste0("Rubach_RAWDATASETS/4_Exp_profiles/exp_twa_surv_Rubach_", spec, ".rds"))
+  v <- readRDS(paste0("Rubach_RAWDATASETS/4_Exp_profiles/time_var_surv_Rubach_", spec, ".rds"))
+  
+  # Reuse your logic (assuming the same column names)
+  init <- v %>% group_by(replicate) %>% filter(time == min(time)) %>% 
+          select(replicate, initial_conc = conc) %>% ungroup()
+  
+  p_data <- bind_rows(
+    m %>% mutate(Type = "Mean"), t %>% mutate(Type = "TWA"),
+    e %>% mutate(Type = "Exp_TWA"), v %>% mutate(Type = "Measured")) %>% 
+    left_join(init, by = "replicate") %>%
+    mutate(upper = initial_conc * 1.2, lower = initial_conc * 0.8)
+  
+  # Generate Plot
+  p <- ggplot(p_data, aes(x = time, y = conc, color = Type)) +
+    geom_ribbon(aes(ymin = lower, ymax = upper), fill = "gray50", alpha = 0.3, color = NA) +
+    geom_line(data = filter(p_data, Type == "Measured"), linetype = "dashed") +
+    geom_point(data = filter(p_data, Type == "Measured")) +
+    geom_line(data = filter(p_data, Type != "Measured"), size = 1) +
+    facet_wrap(~replicate, scales = "free") +
+    theme_bw() +
+    labs(title = paste("Species:", spec), subtitle = "OECD Stability Window (+/- 20% of Initial)")
+  
+  # Save the plot
+  ggsave(paste0("Rubach_RAWDATASETS/Figs_4_Exp_profiles/Plot_", spec, ".png"), p, width = 10, height = 7)
+}
+```
+

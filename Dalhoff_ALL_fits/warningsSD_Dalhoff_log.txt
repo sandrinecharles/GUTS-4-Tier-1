@@ -1,0 +1,7 @@
+species	profile	warning_id
+SPE49	twa	kd_outRange; kk_outRange; z_outRange
+SPE50	twa	kd_outRange; z_outRange
+SPE51	twa	kd_outRange; kk_outRange; z_outRange
+SPE52	twa	kd_outRange; z_outRange
+SPE56	twa	kd_outRange; kk_outRange
+SPE57	twa	z_outRange

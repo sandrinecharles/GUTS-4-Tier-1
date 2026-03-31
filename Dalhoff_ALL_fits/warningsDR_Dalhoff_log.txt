@@ -1,0 +1,13 @@
+species	profile	warning_id
+SPE49	mean	NA
+SPE49	twa	NA
+SPE50	mean	NA
+SPE50	twa	NA
+SPE51	mean	NA
+SPE51	twa	NA
+SPE52	mean	NA
+SPE52	twa	NA
+SPE56	mean	NA
+SPE56	twa	NA
+SPE57	mean	NA
+SPE57	twa	NA
