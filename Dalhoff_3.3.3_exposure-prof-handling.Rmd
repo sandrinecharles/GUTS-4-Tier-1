@@ -283,7 +283,7 @@ message("\nProcessing complete. Review any error messages above for malformed da
 ```
 
 
-### General plot
+### General plot 
 ```{r}
 # 1. Setting the characteristics
 base_path <- "Dalhoff_rawdatasets/3_Exp_profiles/"
@@ -426,12 +426,13 @@ ggplot() +
 base_path <- "Dalhoff_rawdatasets/3_Exp_profiles/"
 # Colors for consistency across all plots
 model_colors <- c("Arithmetic Mean" = "firebrick", 
-                  "Simple TWA" = "darkorange", 
-                  "Exponential TWA" = "dodgerblue4")
+                  "Exponential TWA" = "darkorange")
 
 # 2. Data handling
 ## Load Measured Concentrations (time_var) 
 time_var_files <- dir_ls(base_path, regexp = "time_var_.*\\.rds$")
+
+plot(readRDS(time_var_files[3]))
 
 all_time_var <- time_var_files %>%
   map_dfr(~ {
@@ -461,8 +462,7 @@ load_model_set <- function(pattern, label) {
 
 all_summaries <- bind_rows(
   load_model_set("mean_surv", "Arithmetic Mean"),
-  load_model_set("twa_surv", "Simple TWA"),
-  load_model_set("exp_twa_surv", "Exponential TWA"))
+  load_model_set("twa_surv", "Exponential TWA"))
 
 ## Normalize Summaries
 all_summaries_norm <- all_summaries %>%
@@ -530,8 +530,7 @@ ggplot() +
     name = "Summary Approaches &\n Replicate Status", # Main title
     values = c(
       "Arithmetic Mean" = "firebrick", 
-      "Simple TWA" = "darkorange", 
-      "Exponential TWA" = "navy",
+      "Exponential TWA" = "darkorange",
       "Stable Replicate" = "dodgerblue3",   
       "Unstable Replicate" = "gray80"),
     # This 'breaks' argument forces the exact order they appear in the legend

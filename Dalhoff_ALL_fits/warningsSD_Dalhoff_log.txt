@@ -1,7 +1,19 @@
 species	profile	warning_id
+SPE49	mean	kd_outRange; kk_outRange; z_outRange
+SPE49	time_var	kd_outRange
 SPE49	twa	kd_outRange; kk_outRange; z_outRange
+SPE50	mean	kd_outRange; z_outRange
+SPE50	time_var	z_outRange
 SPE50	twa	kd_outRange; z_outRange
+SPE51	mean	kd_outRange; kk_outRange; z_outRange
+SPE51	time_var	kd_outRange; kk_outRange; z_outRange
 SPE51	twa	kd_outRange; kk_outRange; z_outRange
+SPE52	mean	kd_outRange; z_outRange
+SPE52	time_var	z_outRange
 SPE52	twa	kd_outRange; z_outRange
+SPE56	mean	kd_outRange; kk_outRange
+SPE56	time_var	kd_outRange
 SPE56	twa	kd_outRange; kk_outRange
+SPE57	mean	z_outRange
+SPE57	time_var	kd_outRange; hb_outRange; z_outRange
 SPE57	twa	z_outRange
