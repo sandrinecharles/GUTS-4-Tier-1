@@ -432,7 +432,7 @@ model_colors <- c("Arithmetic Mean" = "firebrick",
 ## Load Measured Concentrations (time_var) 
 time_var_files <- dir_ls(base_path, regexp = "time_var_.*\\.rds$")
 
-plot(readRDS(time_var_files[3]))
+plot(readRDS(time_var_files[5]))
 
 all_time_var <- time_var_files %>%
   map_dfr(~ {
