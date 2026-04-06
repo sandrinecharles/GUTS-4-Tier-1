@@ -1009,12 +1009,16 @@ ggplot() +
 base_path <- "Rubach_RAWDATASETS/4_Exp_profiles/"
 # Colors for consistency across all plots
 model_colors <- c("Arithmetic Mean" = "firebrick", 
-                  "Simple TWA" = "darkorange", 
-                  "Exponential TWA" = "dodgerblue4")
+                 # "Simple TWA" = "darkorange", 
+                  "Exponential TWA" = "darkorange")
 
 # 2. Data handling
 ## Load Measured Concentrations (time_var) 
 time_var_files <- dir_ls(base_path, regexp = "time_var_.*\\.rds$")
+
+plot(readRDS(time_var_files[7]))
+plot(readRDS(time_var_files[12]))
+
 
 all_time_var <- time_var_files %>%
   map_dfr(~ {
@@ -1046,6 +1050,7 @@ all_summaries <- bind_rows(
   load_model_set("mean_surv", "Arithmetic Mean"),
   load_model_set("twa_surv", "Simple TWA"),
   load_model_set("exp_twa_surv", "Exponential TWA"))
+
 
 ## Normalize Summaries
 all_summaries_norm <- all_summaries %>%
@@ -1085,7 +1090,7 @@ species_measured_trend <- master_plot_data %>%
   summarise(avg_recovery = mean(recovery_pct, na.rm = TRUE), .groups = "drop")
 
 # 4. Faceted plot
-ggplot() +
+SPE_exp_prof_plot <- ggplot() +
   # OECD Background (80% to 120%)
   annotate("rect", xmin = -Inf, xmax = Inf, ymin = 80, ymax = 120, fill = "seagreen", alpha = 0.25) +
   geom_hline(yintercept = 100, linetype = "dashed", color = "gray50", size = 0.8) +
@@ -1113,12 +1118,14 @@ ggplot() +
     name = "Summary Approaches &\n Replicate Status", # Main title
     values = c(
       "Arithmetic Mean" = "firebrick", 
-      "Simple TWA" = "darkorange", 
-      "Exponential TWA" = "navy",
+      #"Simple TWA" = "darkorange", 
+      "Exponential TWA" = "darkorange",
       "Stable Replicate" = "dodgerblue3",   
       "Unstable Replicate" = "gray80"),
     # This 'breaks' argument forces the exact order they appear in the legend
-    breaks = c("Arithmetic Mean", "Simple TWA", "Exponential TWA", 
+    breaks = c("Arithmetic Mean", 
+               #"Simple TWA", 
+               "Exponential TWA", 
                "Stable Replicate", "Unstable Replicate")) +
   
   theme_bw() +
@@ -1131,7 +1138,12 @@ ggplot() +
        caption = "Note: Stability based on OECD 211/243 (80% threshold). 
                Control replicates (0 µg/L) and associated `Inf` recovery values 
                were excluded to maintain mathematical integrity.",
-       y = "% Recovery", x = "Time (days)")
+       y = "% Variation regarding the initial concentration.", 
+       x = "Time (days)")
+
+ggsave(paste0("Rubach_RAWDATASETS/Figs_4_Exp_profiles/Plot_SPE_exp_prof_plot.png"),
+       SPE_exp_prof_plot, 
+       width = 10, height = 7)
 ```
 
 ### Loop for individual plots in batch

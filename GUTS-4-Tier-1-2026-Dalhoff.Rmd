@@ -37,7 +37,7 @@ theme <- theme_update(
 
 source("utils.R")
 
-RUN_FITS <- FALSE
+RUN_FITS <- TRUE
 # whether to run the fits or just read previously generated output
 ```
 
@@ -55,7 +55,8 @@ Three-parameters log-logistic model.
 # Updated DR Fitting Logic
 profile_types <- c("mean", "twa") # --- AJFE
 species_list <- c("SPE49", "SPE50", "SPE51", "SPE52",
-                  "SPE56", "SPE57") # --- AJFE
+                  "SPE53", "SPE54", "SPE55", "SPE56",
+                  "SPE57", "SPE58") # --- AJFE
 
 if(RUN_FITS){
   # Initialize a dataframe to track fitting metadata and warnings
@@ -66,7 +67,8 @@ if(RUN_FITS){
   for(spec in species_list){ 
     for(prof in profile_types){
       
-      file_path <- paste0("Dalhoff_rawdatasets/3_Exp_profiles/", prof, "_surv_Dalhoff_", spec, ".rds")
+      file_path <- paste0("Dalhoff_rawdatasets/3_Exp_profiles/", 
+                          prof, "_surv_Dalhoff_", spec, ".rds")
       if(!file.exists(file_path)) next
       
       # Load data and prepare survData
@@ -74,7 +76,8 @@ if(RUN_FITS){
       df_surv <- survData(tmp_data)
       
       # Run fit
-      fitDR <- survFitTT(df_surv, lcx = c(10, 20, 50))
+      fitDR <- survFitTT(df_surv, lcx = c(10, 20, 50), 
+                         target.time = 1)
       fitDR$SPE <- spec
       fitDR$profile <- prof
       fitDR$TOX <- "CYP" # Standardizing toxicant label for future join scripts
@@ -229,9 +232,13 @@ if(RUN_FITS){
 Both GUTS-RED-SD and GUTS-RED-IT models.
 ```{r GUTSfit}
 # Updated DR Fitting Logic
-all_profiles_GUTS <- c("mean", "time_var", "twa") # --- AJFE
+all_profiles_GUTS <- c("mean", "twa", 
+                       "mean_time_var", 
+                       "twa_time_var", 
+                       "time_var") # --- AJFE
 species_list <- c("SPE49", "SPE50", "SPE51", "SPE52",
-                  "SPE56", "SPE57") # --- AJFE
+                  "SPE53", "SPE54", "SPE55", "SPE56",
+                  "SPE57", "SPE58") # --- AJFE
 
 # CORE DETECTION (MAC)
 # Detect total logical cores and subtract 2 to keep the OS smooth
@@ -255,13 +262,16 @@ message(paste("System detected", total_cores, "cores. Allocating", cores_to_use,
 
 if(RUN_FITS){
   # Create directories 
-  dir.create("Dalhoff_ALL_fits/fitSD", recursive = TRUE, showWarnings = FALSE)
-  dir.create("Dalhoff_ALL_fits/fitIT", recursive = TRUE, showWarnings = FALSE)
+  dir.create("Dalhoff_ALL_fits/fitSD", 
+             recursive = TRUE, showWarnings = FALSE)
+  dir.create("Dalhoff_ALL_fits/fitIT", 
+             recursive = TRUE, showWarnings = FALSE)
 
   for(spec in species_list){
     for(prof in all_profiles_GUTS){
       
-      file_path <- paste0("Dalhoff_RAWDATASETS/3_Exp_profiles/", prof, "_surv_Dalhoff_", spec, ".rds")
+      file_path <- paste0("Dalhoff_RAWDATASETS/3_Exp_profiles/", 
+                          prof, "_surv_Dalhoff_", spec, ".rds")
       if(!file.exists(file_path)) next
       
       # Load data
@@ -269,16 +279,23 @@ if(RUN_FITS){
       df_surv <- survData(tmp_data)
 
       # Fitting GUTS-RED-SD 
-      fit.SD <- survFit(df_surv, model_type = "SD", limit.sampling = FALSE)
+      fit.SD <- survFit(df_surv, 
+                        model_type = "SD", 
+                        limit.sampling = FALSE)
       fit.SD$SPE <- spec
       fit.SD$profile <- prof
-      save(fit.SD, file = paste0("Dalhoff_ALL_fits/fitSD/fitSD-", spec, "-", prof, ".RDATA"))
+      save(fit.SD, 
+           file = paste0("Dalhoff_ALL_fits/fitSD/fitSD-", 
+                         spec, "-", prof, ".RDATA"))
 
       # Fitting GUTS-RED-IT 
-      fit.IT <- survFit(df_surv, model_type = "IT", limit.sampling = FALSE)
+      fit.IT <- survFit(df_surv, 
+                        model_type = "IT", limit.sampling = FALSE)
       fit.IT$SPE <- spec
       fit.IT$profile <- prof
-      save(fit.IT, file = paste0("Dalhoff_ALL_fits/fitIT/fitIT-", spec, "-", prof, ".RDATA"))
+      save(fit.IT, 
+           file = paste0("Dalhoff_ALL_fits/fitIT/fitIT-", 
+                         spec, "-", prof, ".RDATA"))
       
       # Clean up memory
       rm(tmp_data, df_surv, fit.SD, fit.IT)
@@ -306,7 +323,9 @@ if(RUN_FITS){
         load(path_SD) # Loads 'fit.SD'
         # Extract LC10, 20, 50
         results_SD[[paste0(spec, prof)]] <- rbind(
-          LCx(fit.SD, X = 10)$df_LCx, LCx(fit.SD, X = 20)$df_LCx, LCx(fit.SD, X = 50)$df_LCx) %>%
+          LCx(fit.SD, X = 10, time_LCx = 1)$df_LCx, 
+          LCx(fit.SD, X = 20, time_LCx = 1)$df_LCx, 
+          LCx(fit.SD, X = 50, time_LCx = 1)$df_LCx) %>%
           mutate(species = spec, 
                  profile = prof, 
                  percent = rep(c(10, 20, 50), each = 3))
@@ -321,7 +340,9 @@ if(RUN_FITS){
       if(file.exists(path_IT)){
         load(path_IT) # Loads 'fit.IT'
         results_IT[[paste0(spec, prof)]] <- rbind(
-          LCx(fit.IT, X = 10)$df_LCx, LCx(fit.IT, X = 20)$df_LCx, LCx(fit.IT, X = 50)$df_LCx
+          LCx(fit.IT, X = 10, time_LCx = 1)$df_LCx, 
+          LCx(fit.IT, X = 20, time_LCx = 1)$df_LCx, 
+          LCx(fit.IT, X = 50, time_LCx = 1)$df_LCx
         ) %>% mutate(species = spec, 
                      profile = prof, 
                      percent = rep(c(10, 20, 50), each = 3))
@@ -335,10 +356,12 @@ if(RUN_FITS){
 
   # FORMAT AND SAVE SD TABLES 
   lcxSD.final <- do.call(rbind, results_SD) %>%
-    mutate(quantile = fct_recode(quantile, Q2.5 = "quantile 2.5%", Q97.5 = "quantile 97.5%")) %>%
+    mutate(quantile = fct_recode(quantile, 
+                                 Q2.5 = "quantile 2.5%", 
+                                 Q97.5 = "quantile 97.5%")) %>%
     pivot_wider(names_from = quantile, values_from = LCx) %>%
     pivot_wider(names_from = percent, values_from = c(median, Q2.5, Q97.5), names_sep = "_") %>%
-    mutate(type = "SD", TOX = "TOX01")
+    mutate(type = "SD", TOX = "CYP")
   
   write.table(lcxSD.final, 
               file = "Dalhoff_ALL_fits/lcxSD_Dalhoff_results.txt", 
@@ -349,10 +372,12 @@ if(RUN_FITS){
 
   # FORMAT AND SAVE IT TABLES
   lcxIT.final <- do.call(rbind, results_IT) %>%
-    mutate(quantile = fct_recode(quantile, Q2.5 = "quantile 2.5%", Q97.5 = "quantile 97.5%")) %>%
+    mutate(quantile = fct_recode(quantile, 
+                                 Q2.5 = "quantile 2.5%", 
+                                 Q97.5 = "quantile 97.5%")) %>%
     pivot_wider(names_from = quantile, values_from = LCx) %>%
     pivot_wider(names_from = percent, values_from = c(median, Q2.5, Q97.5), names_sep = "_") %>%
-    mutate(type = "IT", TOX = "TOX01")
+    mutate(type = "IT", TOX = "CYP")
 
   write.table(lcxIT.final, 
               file = "Dalhoff_ALL_fits/lcxIT_Dalhoff_results.txt", 
@@ -515,6 +540,7 @@ library(scales)
 
 ### Data handling
 ```{r}
+
 # General extraction as a function
 process_all_rdata <- function(file_path) {
   
@@ -540,6 +566,8 @@ process_all_rdata <- function(file_path) {
   exposure_method <- case_when(
     method_raw == "mean" ~ "Arithmetic Mean",
     method_raw == "twa" ~ "Exp-TWA",
+    method_raw == "mean_time_var" ~ "Mean_Time-Variable",
+    method_raw == "twa_time_var" ~ "Exp-TWA_Time-Variable",
     method_raw == "time_var" ~ "Time-Variable",
     TRUE ~ "Other")
   
@@ -582,7 +610,7 @@ process_all_rdata <- function(file_path) {
     
     get_guts_lcx <- function(fit, x_val) {
       tryCatch({
-        df <- LCx(fit, X = x_val)$df_LCx
+        df <- LCx(fit, X = x_val, time_LCx = 1)$df_LCx
         med_val <- df$LCx[df$quantile == "median"]
         q2.5_val <- df$LCx[df$quantile == "quantile 2.5%"]
         q97.5_val <- df$LCx[df$quantile == "quantile 97.5%"]
@@ -632,7 +660,8 @@ master_results <- lapply(all_files, process_all_rdata) %>% bind_rows()
 comparison_table_all_models <- master_results %>%
   filter(exposure_method != "Other") %>%
   filter(parameter %in% c("LC10", "LC20", "LC50")) %>%
-  select(species, model, parameter, exposure_method, median, Q2.5, Q97.5, status) %>%
+  select(species, model, parameter, exposure_method, 
+         median, Q2.5, Q97.5, status) %>%
   arrange(species, model, parameter, exposure_method)
 
 # Calculate Precision (CV)
@@ -642,8 +671,13 @@ cv_data_final <- comparison_table_all_models %>%
     CV = (Q97.5 - Q2.5) / median,
     model = factor(model, levels = c("DR", "GUTS-SD", "GUTS-IT")),
     exposure_method = factor(exposure_method, 
-                             levels = c("Arithmetic Mean", "Exp-TWA", "Time-Variable")),
-    parameter = factor(parameter, levels = c("LC10", "LC20", "LC50"))) %>%
+                             levels = c("Arithmetic Mean", 
+                                        "Exp-TWA", 
+                                        "Time-Variable", 
+                                        "Exp-TWA_Time-Variable", 
+                                        "Mean_Time-Variable")),
+    parameter = factor(parameter, 
+                       levels = c("LC10", "LC20", "LC50"))) %>%
   # Group by parameter to find the max CV, so we can plot NAs neatly at the top
   group_by(parameter) %>%
   mutate(
@@ -663,7 +697,11 @@ plot_data_scatter <- comparison_table_all_models %>%
   mutate(
     model = factor(model, levels = c("DR", "GUTS-SD", "GUTS-IT")),
     parameter = factor(parameter, levels = c("LC10", "LC20", "LC50")),
-    exposure_method = factor(exposure_method, levels = c("Arithmetic Mean", "Exp-TWA")),
+    exposure_method = factor(exposure_method, 
+                             levels = c("Arithmetic Mean", 
+                                        "Exp-TWA", 
+                                        "Exp-TWA_Time-Variable", 
+                                        "Mean_Time-Variable")),
     
     # THE FIX: Safely handle the NAs generated by the DR models
     is_extrapolated = case_when(
@@ -704,14 +742,17 @@ plot_scatter_final <- ggplot(plot_data_scatter) +
                                "white" = "white"), 
                     guide = "none") +
   
-  scale_shape_manual(values = c("Arithmetic Mean" = 21, "Exp-TWA" = 24)) +
+  scale_shape_manual(values = c("Arithmetic Mean" = 21, 
+                                "Exp-TWA" = 24,
+                                "Exp-TWA_Time-Variable" = 22,
+                                "Mean_Time-Variable" = 6)) +
   # Fade out the extrapolated points
   scale_alpha_manual(values = c("Valid" = 0.9, "Unbounded CI" = 0.4)) +
   
   theme_bw() +
   labs(title = "Toxicity & Background Mortality Estimation: The Impact of Exposure Summaries",
        subtitle = "Hollow, faded points represent estimates where the 95% CI extrapolated to infinity.",
-       x = "Parameter Estimate (True Time-Variable Data)", 
+       x = "Parameter Estimate (Time-Variable Data)", 
        y = "Parameter Estimate (Summary Approximations)",
        color = "Parameter", 
        shape = "Summary Method",
@@ -719,6 +760,10 @@ plot_scatter_final <- ggplot(plot_data_scatter) +
   theme(legend.position = "bottom", legend.box = "vertical")
 
 plot_scatter_final
+
+ggsave(paste0("Dalhoff_ALL_fits/Scatter_estimates_plot.png"),
+       plot_scatter_final, 
+       width = 10, height = 7)
 ```
 
 ### Coefficient of variance across the spectrum
@@ -741,7 +786,9 @@ plot_cv_final <- ggplot(cv_data_final,
   
   scale_fill_manual(values = c("Arithmetic Mean" = "firebrick", 
                                "Exp-TWA" = "navy", 
-                               "Time-Variable" = "seagreen")) +
+                               "Time-Variable" = "seagreen",
+                               "Exp-TWA_Time-Variable" = "coral",
+                               "Mean_Time-Variable" = "gray40")) +
   
   # Shape 16 is a solid dot, Shape 4 is an 'x'
   scale_shape_manual(values = c("Valid" = 16, "Unbounded CI" = 4)) +
@@ -759,6 +806,9 @@ plot_cv_final <- ggplot(cv_data_final,
 
 plot_cv_final
 
+ggsave(paste0("Dalhoff_ALL_fits/CV_estimates_plot.png"),
+       plot_cv_final, 
+       width = 8, height = 5)
 
 ```
 
@@ -769,7 +819,7 @@ lc50_data <- comparison_table_all_models %>%
   filter(parameter == "LC50") %>%
   mutate(is_extrapolated = ifelse(status != "Valid", "Unbounded CI", "Valid"),
          model = factor(model, levels = c("DR", "GUTS-SD", "GUTS-IT")),
-         exposure_method = factor(exposure_method, levels = c("Arithmetic Mean", "Exp-TWA", "Time-Variable")))
+         exposure_method = factor(exposure_method, levels = c("Arithmetic Mean", "Exp-TWA", "Time-Variable", "Exp-TWA_Time-Variable","Mean_Time-Variable")))
 
 # 2. Build the upgraded Forest Plot
 plot_absolute_lc50 <- ggplot(lc50_data, 
@@ -789,8 +839,10 @@ plot_absolute_lc50 <- ggplot(lc50_data,
   scale_y_continuous(trans = "log10") +
   
   scale_color_manual(values = c("Arithmetic Mean" = "firebrick", 
-                                "Exp-TWA" = "navy", 
-                                "Time-Variable" = "seagreen")) +
+                               "Exp-TWA" = "navy", 
+                               "Time-Variable" = "seagreen",
+                               "Exp-TWA_Time-Variable" = "coral",
+                               "Mean_Time-Variable" = "gray40")) +
   
   # Fade out and dot the extrapolated lines
   scale_alpha_manual(values = c("Valid" = 1, "Unbounded CI" = 0.4)) +
@@ -808,6 +860,11 @@ plot_absolute_lc50 <- ggplot(lc50_data,
         axis.text.x = element_text(angle = 45, hjust = 1))
 
 plot_absolute_lc50
+
+ggsave(paste0("Dalhoff_ALL_fits/LC50bySPE_estimates_plot.png"),
+       plot_absolute_lc50, 
+       width = 10, height = 7)
+
 ```
 
 
@@ -817,9 +874,11 @@ plot_absolute_lc50
 # Define inputs
 profile_types <- c("mean", "twa", "time_var")
 species_list <- c("SPE49", "SPE50", "SPE51", "SPE52",
-                  "SPE56", "SPE57") # --- AJFE
+                  "SPE53", "SPE54", "SPE55", "SPE56",
+                  "SPE57", "SPE58") # --- AJFE
 
-target_days <- 1:4
+target_days <- 1:7
+targeDR_days <- 1:1
 
 # Initialize list to catch results
 dr_time_resolved_list <- list()
@@ -836,7 +895,7 @@ for(spec in species_list) {
     # Load the full raw dataset
     raw_data <- readRDS(file_path)
     
-    for(current_day in target_days) {
+    for(current_day in targeDR_days) {
       
       # Hide all data after the current day
       filtered_data <- raw_data %>% filter(time <= current_day)
@@ -974,7 +1033,7 @@ process_time_guts <- function(file_path) {
 
   # Loop over Days 1 through 4 for LC10, LC20, and LC50
   results_list <- list()
-  for(d in 1:4) {
+  for(d in 1:7) {
     results_list[[length(results_list) + 1]] <- get_guts_lcx_time(fit_obj, 10, d)
     results_list[[length(results_list) + 1]] <- get_guts_lcx_time(fit_obj, 20, d)
     results_list[[length(results_list) + 1]] <- get_guts_lcx_time(fit_obj, 50, d)
@@ -996,7 +1055,7 @@ table_3_data <- time_resolved_results %>%
 cat("\n Daily LCx Extractions Complete! Check 'table_3_data'.\n")
 ```
 
-### Crossed data from 1 to 4 days
+### Crossed data from 1 to 7 days -- No need to re run
 ```{r}
 # Combine the DR and GUTS daily estimates
 master_daily_table <- bind_rows(dr_time_resolved_results, table_3_data)
@@ -1007,7 +1066,7 @@ write.table(master_daily_table, file = "Dalhoff_ALL_fits/Master_Daily_LCx_Estima
 write.csv(master_daily_table, "Dalhoff_ALL_fits/Master_Daily_LCx_Estimates.csv", row.names = FALSE)
 ```
 
-### Plot for the "1 to 4 days comparisson"
+### Plot for the "1 to 7 days comparisson"
 ```{r}
 daily_data <- read.table("Dalhoff_ALL_fits/Master_Daily_LCx_Estimates.txt", 
                          header = TRUE, sep = "\t", stringsAsFactors = FALSE)
@@ -1049,7 +1108,7 @@ plot_trajectory <- ggplot(trajectory_data,
   facet_wrap(~species, scales = "free_y") +
   
   scale_y_continuous(trans = "log10") +
-  scale_x_continuous(breaks = c(1, 2, 3, 4)) +
+  scale_x_continuous(breaks = c(1, 2, 3, 4, 5, 6, 7)) +
   
   scale_color_manual(values = c("DR" = "purple", 
                                 "GUTS-SD" = "darkgreen", 
@@ -1060,7 +1119,7 @@ plot_trajectory <- ggplot(trajectory_data,
                                 "Time-Variable" = 15)) +
   
   theme_bw() +
-  labs(title = "LC50 Toxicity Trajectory Over 4 Days with 95% CIs",
+  labs(title = "LC50 Toxicity Trajectory Over 7 Days with 95% CIs",
        subtitle = "Error bars represent the 95% Credible Intervals. Points are slightly dodged to prevent overlap.",
        x = "Exposure Time (Days)",
        y = "Estimated LC50 (log scale)",
@@ -1069,6 +1128,12 @@ plot_trajectory <- ggplot(trajectory_data,
   theme(legend.position = "bottom", legend.box = "vertical")
 
 plot_trajectory
+
+ggsave(paste0("Dalhoff_ALL_fits/plot_trajectory.png"),
+       plot_trajectory, 
+       width = 10, height = 7)
+
+
 ```
 
 ```{r}

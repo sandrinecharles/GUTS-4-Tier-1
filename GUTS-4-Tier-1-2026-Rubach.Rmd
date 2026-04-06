@@ -681,11 +681,13 @@ plot_scatter_final <- ggplot(plot_data_scatter) +
   
   # Map the actual colors for the borders and fills including 'd' and 'hb'
   scale_color_manual(values = c("LC10" = "goldenrod", "LC20" = "darkorange", 
-                                "LC50" = "firebrick", "d" = "purple", "hb" = "steelblue")) +
+                                "LC50" = "firebrick"))+
+                                #, "d" = "purple", "hb" = "steelblue")) +
   
   # A trick to pass the mapped fill values correctly for hollow points
   scale_fill_manual(values = c("LC10" = "goldenrod", "LC20" = "darkorange", 
-                               "LC50" = "firebrick", "d" = "purple", "hb" = "steelblue", 
+                               "LC50" = "firebrick",
+                               #, "d" = "purple", "hb" = "steelblue", 
                                "white" = "white"), 
                     guide = "none") +
   
@@ -696,7 +698,7 @@ plot_scatter_final <- ggplot(plot_data_scatter) +
   theme_bw() +
   labs(title = "Toxicity & Background Mortality Estimation: The Impact of Exposure Summaries",
        subtitle = "Hollow, faded points represent estimates where the 95% CI extrapolated to infinity.",
-       x = "Parameter Estimate (True Time-Variable Data)", 
+       x = "Parameter Estimate (Time-Variable Data)", 
        y = "Parameter Estimate (Summary Approximations)",
        color = "Parameter", 
        shape = "Summary Method",
@@ -704,16 +706,23 @@ plot_scatter_final <- ggplot(plot_data_scatter) +
   theme(legend.position = "bottom", legend.box = "vertical")
 
 plot_scatter_final
+
+ggsave(paste0("Rubach_ALL_fits/Scatter_estimates_plot.png"),
+       plot_scatter_final, 
+       width = 10, height = 7)
 ```
 
 ### Coefficient of variance across the spectrum
 It facets by all five parameters. It draws standard boxplots for the valid data, and then plots the failed/infinite CVs as distinct "X" marks floating at the ceiling of the graph to show exactly where the models broke down.
 ```{r}
-plot_cv_final <- ggplot(cv_data_final, 
+plot_cv_final <- ggplot(cv_data_final %>% 
+                          filter(!(parameter %in% c("d", "hb"))),
                         aes(x = model, y = plot_CV, fill = exposure_method)) +
   
   # Draw the statistical boxplots ONLY for valid data so statistics aren't corrupted
-  geom_boxplot(data = filter(cv_data_final, is_extrapolated == "Valid"),
+  geom_boxplot(data = filter(cv_data_final %>% 
+                          filter(!(parameter %in% c("d", "hb"))), 
+                             is_extrapolated == "Valid"),
                alpha = 0.7, outlier.shape = NA, position = position_dodge(width = 0.8)) +
   
   # Plot all the points, mapping shape to the extrapolation status
@@ -735,7 +744,7 @@ plot_cv_final <- ggplot(cv_data_final,
   
   theme_bw() +
   labs(title = "Parameter Precision Across the Dose-Response Spectrum & Background Mortality",
-       subtitle = "'X' marks indicate mathematical failures (infinite CV) plotted at the axis ceiling.",
+       subtitle = "'X' marks indicate infinite CV plotted at the axis ceiling.",
        x = "Mathematical Model", 
        y = "Coefficient of Variation (CV)",
        fill = "Exposure Profile Used",
@@ -744,6 +753,9 @@ plot_cv_final <- ggplot(cv_data_final,
 
 plot_cv_final
 
+ggsave(paste0("Rubach_ALL_fits/CV_estimates_plot.png"),
+       plot_cv_final, 
+       width = 8, height = 5)
 
 ```
 
@@ -793,6 +805,11 @@ plot_absolute_lc50 <- ggplot(lc50_data,
         axis.text.x = element_text(angle = 45, hjust = 1))
 
 plot_absolute_lc50
+
+ggsave(paste0("Rubach_ALL_fits/LC50bySPE_estimates_plot.png"),
+       plot_absolute_lc50, 
+       width = 10, height = 7)
+
 ```
 
 
