@@ -20,18 +20,15 @@ library(patchwork)
 library(fs)
 library(purrr)
 library(janitor)
-
+library(readxl)
+library(dplyr)
 ```
-
-# Attempt with only one dataset
 
 # 1. Handling the `Dalhoff2020_raw.xlsx`
 
-## 1.1. One sheet trial
-
 Since all have the same format, let's try changing only one sheet, then create the loop
 
-Actually from `Dalhoff et al...xlsx`to `Dalhoff2020_raw.xlsx` it was a handling to convert the "Survival rates" into "Survival values" always from cell B60 and concentration data from cell B24. The initial value of individuals was set as five, as stated in the original paper. 
+Actually from `Dalhoff et al...xlsx`to `Dalhoff2020_raw.xlsx` it was a pre-handling to convert the "Survival rates" into "Survival values" always from cell B60 and concentration data from cell B24. The initial value of individuals was set as five, as stated in the original paper. 
 
 ```{r}
 # Define the path to your Excel file
@@ -40,15 +37,22 @@ file_path <- "Dalhoff_rawdatasets/Dalhoff2020_raw.xlsx"
 # Get sheet names (organism names)
 organism_list <- excel_sheets(file_path)
 
-# --- CORE EXTRACTION FUNCTION ---
+# Main extraction function
 
 extract_biol_table <- function(path, sheet, start_row, time_limit = 168) {
+  
+  # TO TRY THE FUNCTION
+  # path <- "Dalhoff_rawdatasets/Dalhoff2020_raw.xlsx"
+  # sheet <- "A. aquaticus"
+  # start_row = 4
+  # start_row = 60
+  # time_limit = 168
   
   # 1. Read raw data from the starting point
   # We read a large enough range to ensure we don't miss columns
   raw_data <- read_excel(path, sheet = sheet, skip = start_row - 1)
   
-  # 2. DYNAMIC HORIZONTAL LIMIT
+  # 2. Horizontal limit
   # We look at the original column names to find where the table ends.
   # Tables usually end when a column is empty (starts with '...') 
   # or when a new 'Time' column starts for the next table.
@@ -62,22 +66,24 @@ extract_biol_table <- function(path, sheet, start_row, time_limit = 168) {
   
   # If a break point is found, we slice the columns; otherwise, keep all
   if (!is.na(break_index)) {
+    # Slice from time to the column previous to the break, which is the last conc
     processed_df <- raw_data[, 1:(break_index - 1)]
   } else {
     processed_df <- raw_data
   }
   
-  # 3. CLEANING & FORMATTING
+  # 3. Cleaning and formating
   # Now we clean names and ensure the first column is called 'time'
   processed_df <- processed_df %>%
     clean_names() %>%
     rename(time = 1) %>%
     # Force all columns to numeric (handles cases with symbols or notes in Excel)
-    mutate(across(everything(), ~ as.numeric(as.character(.)))) %>%
+    mutate(across(everything(), ~ as.numeric(as.character(.)))) %>% 
     filter(!is.na(time))
   
-  # 4. DYNAMIC VERTICAL LIMIT
-  # Slice the rows until the experiment time limit is reached
+  # 4. Vertical limit
+  # Slice the rows until the experiment time limit is reached, in this case
+  # time limit is 168, so it will identify the first time in which 168 appears
   end_row <- which(processed_df$time == time_limit)[1]
   
   if (!is.na(end_row)) {
@@ -87,7 +93,7 @@ extract_biol_table <- function(path, sheet, start_row, time_limit = 168) {
   return(processed_df)
 }
 
-# --- MAIN PIPELINE ---
+# Main pipeline to extract the data from the excel file
 
 # Execute the mapping to create the final list of lists
 organism_database <- organism_list %>%
@@ -98,10 +104,14 @@ organism_database <- organism_list %>%
     
     # Extract Table 1: Concentrations (typically starts at row 4 or 24)
     # Adjust start_row based on your specific file structure
-    conc_table <- extract_biol_table(file_path, current_organism, start_row = 4)
+    conc_table <- extract_biol_table(file_path, 
+                                     current_organism, 
+                                     start_row = 4)
     
     # Extract Table 2: Survival (starts at row 60)
-    surv_table <- extract_biol_table(file_path, current_organism, start_row = 60)
+    surv_table <- extract_biol_table(file_path, 
+                                     current_organism, 
+                                     start_row = 60)
     
     # Return as a named list
     list(
@@ -110,18 +120,19 @@ organism_database <- organism_list %>%
     )
   })
 
-# --- DATA ACCESS EXAMPLE ---
-# View the concentration table for a specific organism:
+# Data access (verification) example
+## View the concentration table for a specific organism:
 print(organism_database[["A. aquaticus"]]$concentrations)
 print(organism_database[["A. aquaticus"]]$survival)
 print(organism_database[["R. bal"]]$concentrations)
 print(organism_database[["R. bal"]]$survival)
+print(organism_database[["D. mag"]]$concentrations)
+print(organism_database[["D. mag"]]$survival)
 
 
+# Final merging pipeline
+## Using `map_dfr` to iterate through the list and bind results into one single dataframe
 
-# --- MERGING PIPELINE ---
-
-# Use map_dfr to iterate through the list and bind results into one single dataframe
 organism_database_merged <- map(organism_database, function(data) {
   
   # 1. Pivot Concentrations to Long Format
@@ -130,20 +141,18 @@ organism_database_merged <- map(organism_database, function(data) {
     pivot_longer(
       cols = -time, 
       names_to = "treatment", 
-      values_to = "concentration"
-    )
+      values_to = "concentration")
   
   # 2. Pivot Survival to Long Format
   # First, we ensure the control column matches the concentration naming convention
   surv_long <- data$survival %>%
-    # If 'control' exists, rename it to match 'conc_control'
+    # If 'control' exists, rename it to match 'conc_control' to match the 'concentrations' df
     rename_with(~ "conc_control", any_of("control")) %>% 
     pivot_longer(
       cols = -time, 
       names_to = "treatment", 
-      values_to = "survival"
-    )
-  
+      values_to = "survival")
+
   # 3. Join the two tables for THIS specific organism
   # We join by 'time' and 'treatment'. 
   # This creates the NAs for survival automatically where measurements are missing.
@@ -159,25 +168,12 @@ organism_database_merged <- map(organism_database, function(data) {
 
 
 # 2. Loop to generate the 3 profiles for every dataset into the datasets per organism
-
-## 2.1. Libraries
-
 ```{r}
-library(tidyverse)
-library(readxl)
-library(dplyr)
-library(purrr)
-library(janitor)
-```
-
-## 2.2. Loop
-```{r}
-
-# 1. PATHS --------------------------------------------------------
-
+# 1. Paths
 base_path <- "Dalhoff_rawdatasets/3_Exp_profiles"
 if (!dir.exists(base_path)) dir.create(base_path, recursive = TRUE)
 
+# For the replicates
 extended_letters <- c(LETTERS, as.vector(t(outer(LETTERS, LETTERS, paste0))))
 
 species_codes <- c(
@@ -187,7 +183,10 @@ species_codes <- c(
   "H. pel"        = "SPE55", "H. sul"        = "SPE56",
   "R. bal"        = "SPE57", "T. tub"        = "SPE58")
 
-# 2. THE LOOP ------------------------------------------------------------
+# 2. The loop
+
+## TO TRY THE FUNCTION
+##sp_name <- "R. bal"
 
 for (sp_name in names(organism_database_merged)) {
   
@@ -199,27 +198,42 @@ for (sp_name in names(organism_database_merged)) {
   sp_code <- species_codes[sp_name]
   current_df <- organism_database_merged[[sp_name]]
   
-  # --- CALCULATIONS ---
-  master_dalhoff_db <- current_df %>% 
+  # Calculations (summaries)
+  
+  master_dalhoff_db <- current_df %>%
     mutate(replica_id = row_number()) %>% 
     group_by(treatment) %>% 
     arrange(time) %>%
     mutate(
+      # Arithmetic mean
       mean = mean(concentration[time >= 0 & time <= 24], na.rm = TRUE),
-      
+    
+      # Exp - TWA
+      ## 1. Calculate time difference
       dt = time - lag(time),
-      mean_for_twa = (concentration + lag(concentration)) / 2,
+    
+      ## 2. Safety step: Handle 0s for logarithmic math (using an epsilon)
+      c_curr = if_else(concentration <= 0, 0.00001, concentration),
+      c_prev = if_else(lag(concentration) <= 0, 0.00001, lag(concentration)),
+    
+      # 3. Calculate Exponential (Logarithmic) Mean
+      mean_for_twa = if_else(
+        # If concentrations are the same, avoid division by zero
+        round(c_prev, 5) == round(c_curr, 5), 
+        c_curr, 
+        # Otherwise, apply the exponential decay formula
+        (c_prev - c_curr) / (log(c_prev) - log(c_curr))),
+    
+      # 4. Calculate Area
       interval_area = dt * mean_for_twa,
-    
-      # Calculate TWA only for the 0-24 interval
-      conc_exp_twa = sum(interval_area[time > 0 & time <= 24], 
-                         na.rm = TRUE) / 24
-      
-      ) %>%
-    
-    select(-c(dt, mean_for_twa, interval_area)) %>% 
-    ungroup()
   
+      # 5. Calculate TWA only for the 0-24 interval
+      conc_exp_twa = sum(interval_area[time > 0 & time <= 24], na.rm = TRUE) / 24) %>%
+  
+    # Clean up the intermediate calculation columns
+    select(-c(dt, c_curr, c_prev, mean_for_twa, interval_area)) %>% 
+    ungroup()
+
   # Helper function to process and save with Error Handling
   process_and_save <- function(sp_name, profile_type, data_input, sp_code) {
     tryCatch({
@@ -241,34 +255,8 @@ for (sp_name in names(organism_database_merged)) {
       return(FALSE)
     })
   }
-
-  # --- 1. MEAN PROFILE ---
-  df_mean <- master_dalhoff_db %>%
-    select(conc = mean, time, Nsurv = survival) %>%
-    mutate(conc = as.numeric(round(conc, 3)), 
-           time = as.integer(time / 24), 
-           Nsurv = as.integer(Nsurv)) %>%
-    filter(!is.na(Nsurv)) %>% 
-    group_by(conc) %>% 
-    mutate(replicate = extended_letters[cur_group_id()]) %>% 
-    ungroup()
   
-  process_and_save(sp_name, "mean", df_mean, sp_code)
-
-  # --- 2. TWA PROFILE ---
-  df_twa <- master_dalhoff_db %>%
-    select(conc = conc_exp_twa, time, Nsurv = survival) %>%
-    mutate(conc = as.numeric(round(conc, 3)), 
-           time = as.integer(time / 24), 
-           Nsurv = as.integer(Nsurv)) %>%
-    filter(!is.na(Nsurv)) %>% 
-    group_by(conc) %>% 
-    mutate(replicate = extended_letters[cur_group_id()]) %>% 
-    ungroup()
-  
-  process_and_save(sp_name, "twa", df_twa, sp_code)
-  
-  # --- 3. TIME-VAR PROFILE ---
+  # --- TIME-VAR PROFILE ---
   df_time_var <- master_dalhoff_db %>%
     select(conc = concentration, time, Nsurv = survival, treatment) %>%
     mutate(conc = as.numeric(round(conc, 3)), 
@@ -282,8 +270,23 @@ for (sp_name in names(organism_database_merged)) {
     select(-treatment)
   
   process_and_save(sp_name, "time_var", df_time_var, sp_code)
+
+  # --- MEAN PROFILE ---
+  df_mean <- master_dalhoff_db %>%
+    select(conc = mean, time, 
+           #conc_var = concentration, #to verify if they keep the same rep code
+           Nsurv = survival, treatment) %>%
+    mutate(conc = as.numeric(round(conc, 3)), 
+           time = as.integer(time / 24), 
+           Nsurv = as.integer(Nsurv)) %>%
+    filter(!is.na(Nsurv)) %>% 
+    arrange(treatment) %>%
+    group_by(treatment) %>%
+    mutate(replicate = extended_letters[cur_group_id()]) %>% 
+    ungroup() %>% 
+    select(-treatment)
   
-  # --- 4. MEAN * TIME-VAR PROFILE ---
+  ## --- MEAN * TIME-VAR ADJUSTMENT ---
   df_time_var %>%
   left_join(
     df_mean %>% 
@@ -292,11 +295,26 @@ for (sp_name in names(organism_database_merged)) {
     by = c("time", "replicate")) %>%
   mutate(
     conc = ifelse(!is.na(conc_new), conc_new, conc)) %>%
-  select(-conc_new) -> df_mean_time_var
+  select(-conc_new) -> df_mean
   
-  process_and_save(sp_name, "mean_time_var", df_mean_time_var, sp_code)
+  process_and_save(sp_name, "mean", df_mean, sp_code)
+
+  # --- EXP-TWA PROFILE ---
+  df_twa <- master_dalhoff_db %>%
+    select(conc = conc_exp_twa, time, 
+           #conc_var = concentration, #to verify if they keep the same rep code
+           Nsurv = survival, treatment) %>%
+    mutate(conc = as.numeric(round(conc, 3)), 
+           time = as.integer(time / 24), 
+           Nsurv = as.integer(Nsurv)) %>%
+    filter(!is.na(Nsurv)) %>% 
+    arrange(treatment) %>%
+    group_by(treatment) %>%
+    mutate(replicate = extended_letters[cur_group_id()]) %>% 
+    ungroup() %>% 
+    select(-treatment)
   
-  # --- 5. TWA * TIME-VAR PROFILE ---
+  ## --- EXP-TWA * TIME-VAR ADJUSTMENT ---
   df_time_var %>%
   left_join(
     df_twa %>% 
@@ -305,10 +323,9 @@ for (sp_name in names(organism_database_merged)) {
     by = c("time", "replicate")) %>%
   mutate(
     conc = ifelse(!is.na(conc_new), conc_new, conc)) %>%
-  select(-conc_new) -> df_twa_time_var
+  select(-conc_new) -> df_exp_twa
   
-  process_and_save(sp_name, "twa_time_var", df_twa_time_var, sp_code)
-  
+  process_and_save(sp_name, "exp_twa", df_exp_twa, sp_code)
   
   message(paste("Finished processing attempts for:", sp_code, "(", sp_name, ")"))
 }
@@ -317,7 +334,7 @@ message("\nProcessing complete. Review any error messages above for malformed da
 ```
 
 
-### SPE-faceted plot - UPD FIGURE FOR THE MANUSCRIPT 23.03.2026
+### SPE-faceted plot - UPD FIGURE FOR THE MANUSCRIPT
 ```{r}
 # 1. Setting the characteristics
 base_path <- "Dalhoff_rawdatasets/3_Exp_profiles/"
@@ -328,25 +345,6 @@ model_colors <- c("Arithmetic Mean" = "firebrick",
 # 2. Data handling
 ## Load Measured Concentrations (time_var) 
 time_var_files <- dir_ls(base_path, regexp = "time_var_.*\\.rds$")
-
-plot(readRDS(time_var_files[1]))
-plot(readRDS(time_var_files[11]))
-plot(readRDS(time_var_files[21]))
-
-readRDS(time_var_files[2]) %>% 
-  ggplot(aes(x = time, y = conc))+
-  geom_point() + 
-  facet_wrap(.~replicate)
-
-readRDS(time_var_files[12]) %>% 
-  ggplot(aes(x = time, y = conc))+
-  geom_point() + 
-  facet_wrap(.~replicate)
-
-readRDS(time_var_files[22]) %>% 
-  ggplot(aes(x = time, y = conc))+
-  geom_point() + 
-  facet_wrap(.~replicate)
 
 all_time_var <- time_var_files %>%
   map_dfr(~ {
@@ -376,7 +374,7 @@ load_model_set <- function(pattern, label) {
 
 all_summaries <- bind_rows(
   load_model_set("mean_surv", "Arithmetic Mean"),
-  load_model_set("twa_surv", "Exponential TWA"))
+  load_model_set("exp_twa_surv", "Exponential TWA"))
 
 ## Normalize Summaries
 all_summaries_norm <- all_summaries %>%
@@ -390,9 +388,11 @@ all_summaries_norm <- all_summaries %>%
 # Instead of one global average, we get one average per species/method
 species_summarised_trends <- all_summaries_norm %>%
   group_by(species, Method) %>% 
-  summarise(avg_recovery = mean(recovery_pct, na.rm = TRUE), .groups = "drop") %>%
+  summarise(avg_recovery = mean(recovery_pct, 
+                                na.rm = TRUE), .groups = "drop") %>%
   # Stretch these per species across the timeline
-  crossing(time = c(0, 2, 4)) 
+  ## For this specific case only from 0 to day 1
+  crossing(time = c(0, 1)) 
 
 
 # 3. Normalization of measured data
@@ -406,7 +406,8 @@ master_plot_data <- all_time_var %>%
   # which actually label the whole experiment as "unstable". Could also be seen time point by time point?
   #mutate(is_stable = recovery_pct >= 80) %>% # time point by time point
   mutate(is_stable = all(recovery_pct[time == max(time)] >= 80)) %>% 
-  mutate(stability_label = ifelse(is_stable, "Stable Replicate", "Unstable Replicate")) %>% 
+  mutate(stability_label = ifelse(is_stable, 
+                                  "Stable Replicate", "Unstable Replicate")) %>% 
   ungroup()
 
 
@@ -468,3 +469,18 @@ ggsave(paste0("Dalhoff_rawdatasets/3_Exp_profiles/Plot_SPE_exp_prof_plot.png"),
        width = 10, height = 7)
 ```
 
+### Final double check of the datasets
+```{r}
+# 1. Define directories
+dir_3 <- "Dalhoff_rawdatasets/3_Exp_profiles"
+
+# 2. Table to compare with the raw file
+bind_rows(
+  readRDS(file.path(dir_3, "exp_twa_surv_Dalhoff_SPE51.rds")) %>% 
+    mutate(summary = "twa"),
+  readRDS(file.path(dir_3, "mean_surv_Dalhoff_SPE51.rds")) %>% 
+    mutate(summary = "mean"),
+  readRDS(file.path(dir_3, "time_var_surv_Dalhoff_SPE51.rds")) %>% 
+    mutate(summary = "time_var")) %>% View()
+
+```
