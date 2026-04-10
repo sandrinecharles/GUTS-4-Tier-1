@@ -533,58 +533,6 @@ for (spec in species_list) {
 }
 ```
 
-### Comparison with the 4-profiles version
-This was done as a matter of verification of the correct generation of the exposures profiles and before to commit the removal of the "4 profiles" folder for `Rubach` since now we work with only 3 profiles (mean, twa and time-var).
-```{r}
-# 1. Define directories
-dir_3 <- "Rubach_RAWDATASETS/3_Exp_profiles"
-dir_4 <- "Rubach_RAWDATASETS/4_Exp_profiles"
-
-# 2. Fetch only .rds files
-files_3 <- list.files(dir_3, pattern = "\\.rds$", full.names = FALSE)
-files_4 <- list.files(dir_4, pattern = "\\.rds$", full.names = FALSE)
-
-# 3. Find the common files
-common_files <- intersect(files_3, files_4)
-
-# 4. Create the df for the results
-results_rds <- data.frame(
-  File = common_files,
-  Are_the_same = logical(length(common_files)),
-  Difference = character(length(common_files)),
-  stringsAsFactors = FALSE)
-
-# 5. Loop to open each file and compare internally
-for (i in seq_along(common_files)) {
-  current_file <- common_files[i]
-  
-  # Objects into R
-  obj_3 <- readRDS(file.path(dir_3, current_file))
-  obj_4 <- readRDS(file.path(dir_4, current_file))
-  
-  # Compare the content with "all.equal()"
-  ## TRUE if they are the same if not FALSE + EXPLANATION
-  comparisson <- all.equal(obj_3, obj_4)
-  
-  if (isTRUE(comparisson)) {
-    results_rds$Are_the_same[i] <- TRUE
-    results_rds$Difference[i] <- "Same"
-  } else {
-    results_rds$Are_the_same[i] <- FALSE
-    # Save the first msg to have an idea of the difference
-    results_rds$Difference[i] <- paste(comparisson, collapse = " | ")
-  }
-}
-
-# 6. Clean of the tmp objects
-rm(obj_3, obj_4, comparisson)
-
-# 7. Summary
-print("--- FILE WITH DIFFERENT INFO/DATA ---")
-different_files <- subset(results_rds, Are_the_same == FALSE)
-View(different_files)
-```
-
 ## Final double check of the datasets
 ```{r}
 # 1. Define directories
