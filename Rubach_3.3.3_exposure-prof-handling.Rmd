@@ -481,15 +481,15 @@ SPE_exp_prof_plot <- ggplot() +
   
   labs(title = "Species-Specific Exposure Evaluation",
        subtitle = "Visual zoom applied (0-150%) to highlight the OECD acceptable variance band (80-120%)",
-       caption = "Note: Stability based on OECD 211/243 (80% threshold). 
-               Control replicates (0 µg/L) and associated `Inf` recovery values 
-               were excluded to maintain mathematical integrity.",
+       #caption = "Note: Stability based on OECD 211/243 (80% threshold). 
+      #         Control replicates (0 µg/L) and associated `Inf` recovery values 
+      #         were excluded to maintain mathematical integrity.",
        y = "% Variation regarding the initial concentration.", 
        x = "Time (days)")
 
 ggsave(paste0("Rubach_RAWDATASETS/Plot_SPE_exp_prof_plot.png"),
        SPE_exp_prof_plot, 
-       width = 10, height = 7)
+       width = 10, height = 7, dpi = 350)
 ```
 
 ### Loop for individual plots in batch

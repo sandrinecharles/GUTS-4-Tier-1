@@ -37,7 +37,7 @@ theme <- theme_update(
 
 source("utils.R")
 
-RUN_FITS <- TRUE
+RUN_FITS <- FALSE
 # whether to run the fits or just read previously generated output
 ```
 
@@ -501,8 +501,8 @@ plot_scatter_final <- ggplot(plot_data_scatter %>%
   scale_alpha_manual(values = c("Valid" = 0.9, "Unbounded CI" = 0.4)) +
   
   theme_bw() +
-  labs(title = "Toxicity & Background Mortality Estimation: Impact of Exposure Summaries",
-       subtitle = "Hollow, faded points represent estimates where the 95% CI extrapolated to infinity.",
+  labs(title = "Toxicity Estimation: Impact of Exposure Summaries",
+       #subtitle = "Hollow, faded points represent estimates where the 95% CI #extrapolated to infinity.",
        x = "Parameter Estimate (Time-Variable Data)", 
        y = "Parameter Estimate (Summary Approximations)",
        color = "Parameter", 
@@ -514,7 +514,7 @@ plot_scatter_final
 
 ggsave(paste0("Rubach_ALL_fits/Scatter_estimates_plot.png"),
        plot_scatter_final, 
-       width = 10, height = 7)
+       width = 10, height = 7, dpi = 350)
 ```
 
 ### Coefficient of variance across the spectrum
@@ -548,9 +548,9 @@ plot_cv_final <- ggplot(cv_data_final %>%
   geom_hline(yintercept = 0.5, linetype = "dashed", color = "red", linewidth = 0.8) + 
   
   theme_bw() +
-  labs(title = "Parameter Precision Across the Dose-Response Spectrum & Background Mortality",
-       subtitle = "'X' marks indicate infinite CV plotted at the axis ceiling.",
-       x = "Mathematical Model", 
+  labs(title = "Parameter Precision Across Models",
+       #subtitle = "'X' marks indicate infinite CV plotted at the axis #ceiling.",
+       x = "Model", 
        y = "Coefficient of Variation (CV)",
        fill = "Exposure Profile Used",
        shape = "Data Reliability") +
@@ -560,7 +560,7 @@ plot_cv_final
 
 ggsave(paste0("Rubach_ALL_fits/CV_estimates_plot.png"),
        plot_cv_final, 
-       width = 8, height = 5)
+       width = 8, height = 5, dpi = 350)
 
 ```
 
@@ -602,8 +602,8 @@ plot_absolute_lc50 <- ggplot(lc50_data,
   
   theme_bw() +
   labs(title = "LC50 Estimates & 95% Credible Intervals by Species",
-       subtitle = "Faded, dotted lines indicate models where the 95% CI extrapolated to infinity.",
-       x = "Mathematical Model", 
+       #subtitle = "Faded, dotted lines indicate models where the 95% CI #extrapolated to infinity.",
+       x = "Model", 
        y = "Estimated LC50 (log scale)", 
        color = "Exposure Method",
        alpha = "Data Reliability", 
