@@ -1,0 +1,975 @@
+---
+title: "Estimation of time-resolved $LC_x$ values"
+author: "Prof. Sandrine CHARLES, Dr. Simon HANSUL and M. Anthony FOW"
+date: "`r Sys.Date()`"
+output: pdf_document
+editor_options: 
+  chunk_output_type: console
+---
+
+# Settings
+
+```{r setup, include=FALSE}
+rm(list = ls())
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, results="hide",
+                      message = FALSE, comment = "", fig.height = 4)
+library(tidyverse)
+library(readxl)
+library(morse)
+library(gridExtra)
+library(scales)
+library(patchwork)
+library(paletteer)
+library(ggplot2)
+library(scales)
+```
+
+
+```{r utils}
+
+theme_set(theme_classic())
+theme <- theme_update(
+    panel.border = element_blank(), 
+    axis.line = element_line(linewidth=.75), 
+    text = element_text(size=15), 
+    axis.ticks = element_line(linewidth=1), 
+    axis.ticks.length = unit(.2, "cm"),
+    strip.text.y = element_text(angle = 360)
+)
+
+source("utils.R")
+
+RUN_FITS <- FALSE
+# whether to run the fits or just read previously generated output
+```
+
+# Fittings
+## Dose-response fitting
+Three-parameters log-logistic model UP TO 1 DAY ONLY.
+```{r DRfit}
+# Updated DR Fitting Logic
+profile_types <- c("mean", "exp_twa") # --- AJFE
+species_list <- c("SPE49", "SPE50", "SPE51", "SPE52",
+                  "SPE53", "SPE54", "SPE55", "SPE56",
+                  "SPE57", "SPE58") # --- AJFE
+
+## Main fitting DR loop
+if(RUN_FITS){
+  # Initialize a dataframe to track fitting metadata and warnings
+  dir.create("Dalhoff_ALL_fits/fitDR", recursive = TRUE, showWarnings = FALSE)
+  
+  dr_fit_metadata <- data.frame()
+  
+  for(spec in species_list){ 
+    for(prof in profile_types){
+      
+      file_path <- paste0("Dalhoff_rawdatasets/3_Exp_profiles/", 
+                          prof, "_surv_Dalhoff_", spec, ".rds")
+      if(!file.exists(file_path)) next
+      
+      # Load data and prepare survData
+      tmp_data <- readRDS(file_path)
+      # DR is only for constant data over time, so let's cut the info from day 2 onwards
+      tmp_data %>% 
+        filter(time <=1) -> tmp_data_filtered
+        
+      df_surv <- survData(tmp_data_filtered)
+      
+      # Run fit
+      fitDR <- survFitTT(df_surv, 
+                         lcx = c(10, 20, 50), target.time = 1) # ONE DAY
+      fitDR$SPE <- spec
+      fitDR$profile <- prof
+      fitDR$TOX <- "CYP" # Standardizing toxicant label for future join scripts
+      
+      # CAPTURE WARNINGS
+      # Check if the fitDR object contains warnings (standard for morse objects)
+      current_warning <- if(is_empty(fitDR$warnings$id)) NA else paste(fitDR$warnings$id, 
+                                                                       collapse = "; ")
+      
+      # Record metadata for this specific fit
+      dr_fit_metadata <- bind_rows(dr_fit_metadata, data.frame(
+        species = spec,
+        profile = prof,
+        file_name = paste0("fitDR-", spec, "-", prof, ".RDATA"),
+        warning = current_warning))
+      
+      # Save the individual fit object
+      save(fitDR, file = paste0("Dalhoff_ALL_fits/fitDR/fitDR-", spec, "-", prof, ".RDATA"))
+      
+      # Clean up current iteration objects
+      rm(tmp_data, df_surv, fitDR)
+    }
+  }
+}
+
+## Filling text files with warnings and LCx,t 
+if(RUN_FITS){
+  # 1. Initialize empty lists for both data and warnings
+  lcx_data_list <- list()
+  warnings_list <- list()
+  
+  for(spec in species_list){
+    for(prof in profile_types){
+      
+      file_path <- paste0("Dalhoff_ALL_fits/fitDR/fitDR-", spec, "-", prof, ".RDATA")
+      
+      if(file.exists(file_path)){
+        load(file_path) # Loads the 'fitDR' object
+        
+        # Harvest Toxicological Data
+        ## Extract medians and CIs for 10, 20, 50% effect levels
+        tmp_res <- as.data.frame(fitDR$estim.LCx) %>%
+          mutate(
+            species = spec,
+            profile = prof,
+            percent = c(10, 20, 50))
+        lcx_data_list[[paste0(spec, "_", prof)]] <- tmp_res
+        
+        # Harvest Technical Warnings
+        ## Capture only the warning IDs to keep the log clean
+        warn_id <- if(is_empty(fitDR$warnings$id)) NA else paste(fitDR$warnings$id, collapse = "; ")
+        
+        warnings_list[[paste0(spec, "_", prof)]] <- data.frame(
+          species = spec,
+          profile = prof,
+          warning_id = warn_id
+        )
+        
+        rm(fitDR) # Clean environment for next iteration
+      }
+    }
+  }
+  
+  # 2. Process and Save FILE 1: The LCx Table
+  # This maintains the format expected by the original plotting scripts
+  lcxTT.final <- do.call(rbind, lcx_data_list) %>%
+    pivot_wider(
+      names_from = percent, 
+      values_from = c(median, Q2.5, Q97.5),
+      names_sep = "_") %>%
+    mutate(type = "DR", TOX = "CYP")
+  
+  write.table(lcxTT.final, file = "Dalhoff_ALL_fits/lcxDR_Dalhoff_results.txt",
+              quote = FALSE, row.names = FALSE, sep = "\t")
+  
+  # 3. Process and Save FILE 2: The Warnings Log
+  # A dedicated file for technical troubleshooting
+  warnings.DR.final <- do.call(rbind, warnings_list)
+  
+  write.table(warnings.DR.final, file = "Dalhoff_ALL_fits/warningsDR_Dalhoff_log.txt",
+              quote = FALSE, row.names = FALSE, sep = "\t")
+  
+  message("Success: 'lcxDR_Dalhoff_results.txt' and 'warningsDR_Dalhoff_log.txt' generated.")
+}
+```
+
+## GUTS fitting
+Both GUTS-RED-SD and GUTS-RED-IT models.
+```{r GUTSfit}
+# Define species and all 3 profiles + species
+all_profiles_GUTS <- c("mean", "exp_twa", "time_var")
+species_list <- c("SPE49", "SPE50", "SPE51", "SPE52",
+                  "SPE53", "SPE54", "SPE55", "SPE56",
+                  "SPE57", "SPE58")
+
+# CORE DETECTION -- WINDOWS
+library(parallel)
+## Detecting based on
+## logical = TRUE count threads (hyperthreading), logical = FALSE count physical cores
+total_cores <- detectCores(logical = TRUE)
+## In case NAs in core detection
+if (is.na(total_cores)) {
+  total_cores <- 1
+}
+
+# Define the amount to use, leaving 2 for the other tasks
+cores_to_use <- max(1, total_cores - 2)
+
+message(paste("System detected", total_cores, "cores. Allocating", cores_to_use, "for modeling."))
+
+if(RUN_FITS){
+  # Create directories 
+  dir.create("Dalhoff_ALL_fits/fitSD", 
+             recursive = TRUE, showWarnings = FALSE)
+  dir.create("Dalhoff_ALL_fits/fitIT", 
+             recursive = TRUE, showWarnings = FALSE)
+
+  for(spec in species_list){
+    for(prof in all_profiles_GUTS){
+      
+      file_path <- paste0("Dalhoff_RAWDATASETS/3_Exp_profiles/", 
+                          prof, "_surv_Dalhoff_", spec, ".rds")
+      if(!file.exists(file_path)) next
+      
+      # Load data
+      ## Here there is no need to cut data bcs GUTS uses the 7 days of information
+      ## to get the parameters
+      tmp_data <- readRDS(file_path)
+      df_surv <- survData(tmp_data)
+
+      # Fitting GUTS-RED-SD 
+      fit.SD <- survFit(df_surv, 
+                        model_type = "SD", 
+                        limit.sampling = FALSE)
+      fit.SD$SPE <- spec
+      fit.SD$profile <- prof
+      save(fit.SD, 
+           file = paste0("Dalhoff_ALL_fits/fitSD/fitSD-", 
+                         spec, "-", prof, ".RDATA"))
+
+      # Fitting GUTS-RED-IT 
+      fit.IT <- survFit(df_surv, 
+                        model_type = "IT", limit.sampling = FALSE)
+      fit.IT$SPE <- spec
+      fit.IT$profile <- prof
+      save(fit.IT, 
+           file = paste0("Dalhoff_ALL_fits/fitIT/fitIT-", 
+                         spec, "-", prof, ".RDATA"))
+      
+      # Clean up memory
+      rm(tmp_data, df_surv, fit.SD, fit.IT)
+    }
+  }
+}
+
+
+## Inclusion of warnings and LCxs compilation
+if(RUN_FITS){
+  # Initialize lists for harvesting
+  results_SD <- list(); warnings_SD <- list()
+  results_IT <- list(); warnings_IT <- list()
+
+  for(spec in species_list){
+    for(prof in all_profiles_GUTS){
+      
+      # Paths to the saved fits
+      path_SD <- paste0("Dalhoff_ALL_fits/fitSD/fitSD-", spec, "-", prof, ".RDATA")
+      path_IT <- paste0("Dalhoff_ALL_fits/fitIT/fitIT-", spec, "-", prof, ".RDATA")
+
+      # PROCESS SD
+      if(file.exists(path_SD)){
+        load(path_SD) # Loads 'fit.SD'
+        # Extract LC10, 20, 50 up to DAY 1 to be comparable to DR
+        results_SD[[paste0(spec, prof)]] <- rbind(
+          LCx(fit.SD, X = 10, time_LCx = 1)$df_LCx, 
+          LCx(fit.SD, X = 20, time_LCx = 1)$df_LCx, 
+          LCx(fit.SD, X = 50, time_LCx = 1)$df_LCx) %>%
+          mutate(species = spec, 
+                 profile = prof, 
+                 percent = rep(c(10, 20, 50), each = 3))
+        
+        # Extract Warnings
+        warns <- if(is_empty(fit.SD$warnings$id)) NA else paste(fit.SD$warnings$id, collapse = "; ")
+        warnings_SD[[paste0(spec, prof)]] <- data.frame(species = spec, 
+                                                        profile = prof, warning_id = warns)
+        rm(fit.SD)
+      }
+
+      # PROCESS IT
+      if(file.exists(path_IT)){
+        load(path_IT) # Loads 'fit.IT'
+        # Extract LC10, 20, 50 up to DAY 1 to be comparable to DR
+        results_IT[[paste0(spec, prof)]] <- rbind(
+          LCx(fit.IT, X = 10, time_LCx = 1)$df_LCx, 
+          LCx(fit.IT, X = 20, time_LCx = 1)$df_LCx, 
+          LCx(fit.IT, X = 50, time_LCx = 1)$df_LCx
+        ) %>% mutate(species = spec, 
+                     profile = prof, 
+                     percent = rep(c(10, 20, 50), each = 3))
+        
+        warns <- if(is_empty(fit.IT$warnings$id)) NA else paste(fit.IT$warnings$id, collapse = "; ")
+        warnings_IT[[paste0(spec, prof)]] <- data.frame(species = spec, 
+                                                        profile = prof, warning_id = warns)
+        rm(fit.IT)
+      }
+    }
+  }
+
+  # FORMAT AND SAVE SD TABLES 
+  lcxSD.final <- do.call(rbind, results_SD) %>%
+    mutate(quantile = fct_recode(quantile, 
+                                 Q2.5 = "quantile 2.5%", 
+                                 Q97.5 = "quantile 97.5%")) %>%
+    pivot_wider(names_from = quantile, values_from = LCx) %>%
+    pivot_wider(names_from = percent, 
+                values_from = c(median, Q2.5, Q97.5), names_sep = "_") %>%
+    mutate(type = "SD", TOX = "CYP")
+  
+  write.table(lcxSD.final, 
+              file = "Dalhoff_ALL_fits/lcxSD_Dalhoff_results.txt", 
+              quote = FALSE, row.names = FALSE, sep = "\t")
+  write.table(do.call(rbind, warnings_SD), 
+              file = "Dalhoff_ALL_fits/warningsSD_Dalhoff_log.txt", 
+              quote = FALSE, row.names = FALSE, sep = "\t")
+
+  # FORMAT AND SAVE IT TABLES
+  lcxIT.final <- do.call(rbind, results_IT) %>%
+    mutate(quantile = fct_recode(quantile, 
+                                 Q2.5 = "quantile 2.5%", 
+                                 Q97.5 = "quantile 97.5%")) %>%
+    pivot_wider(names_from = quantile, values_from = LCx) %>%
+    pivot_wider(names_from = percent, values_from = c(median, Q2.5, Q97.5), names_sep = "_") %>%
+    mutate(type = "IT", TOX = "CYP")
+
+  write.table(lcxIT.final, 
+              file = "Dalhoff_ALL_fits/lcxIT_Dalhoff_results.txt", 
+              quote = FALSE, row.names = FALSE, sep = "\t")
+  write.table(do.call(rbind, warnings_IT), 
+              file = "Dalhoff_ALL_fits/warningsIT_Dalhoff_log.txt", 
+              quote = FALSE, row.names = FALSE, sep = "\t")
+}
+```
+
+# Plots - Summary approach vs Time-Var exposure 
+## Data handling
+```{r}
+
+# General extraction as a function
+process_all_rdata <- function(file_path) {
+  
+  tmp_env <- new.env()
+  load(file_path, envir = tmp_env)
+  
+  obj_name <- ls(tmp_env)[1]
+  fit_obj <- tmp_env[[obj_name]]
+  
+  base_name <- tools::file_path_sans_ext(basename(file_path))
+  parts <- str_split(base_name, "-")[[1]]
+  
+  model_raw <- parts[1]
+  species_name <- parts[2] 
+  method_raw <- paste(parts[3:length(parts)], collapse = "_") 
+  
+  model_type <- case_when(
+    model_raw == "fitDR" ~ "DR",
+    model_raw == "fitSD" ~ "GUTS-SD",
+    model_raw == "fitIT" ~ "GUTS-IT",
+    TRUE ~ "Unknown")
+  
+  exposure_method <- case_when(
+    method_raw == "mean" ~ "Arithmetic Mean",
+    method_raw == "exp_twa" ~ "Exp-TWA",
+    method_raw == "time_var" ~ "Time-Variable",
+    TRUE ~ "Other")
+  
+  # FIX 1: The "1 to 4" Parameter Name Bug (SOLVED)
+  ## Usually when extracting the parameters from `morse` their location of the names
+  ## is embbeded in the colum (GUTS) or as a proper column (DR)
+  params <- as.data.frame(fit_obj$estim.par)
+  
+  # Check if the morse package hid the names in a column (GUTS behavior)
+  if ("parameters" %in% colnames(params)) {
+    params$parameter <- params$parameters
+  } else {
+    # Otherwise, it must be stored as row names (DR behavior)
+    params$parameter <- rownames(params)
+  }
+  
+  params <- params %>% 
+    select(parameter, median, Q2.5, Q97.5) %>%
+    mutate(status = "Valid") # Mechanistic parameters are generally always valid
+
+  # FIX 2: Safe LCx Extraction & NA Tagging
+  lc_res <- NULL
+  if (model_type == "DR") {
+    if (!is.null(fit_obj$estim.LCx)) {
+      lc_df <- as.data.frame(fit_obj$estim.LCx)
+      
+      # Just in case DR also lost its row names
+      if(all(rownames(lc_df) %in% c("1", "2", "3"))) {
+        lc_df$parameter <- c("LC10", "LC20", "LC50")[1:nrow(lc_df)]
+      } else {
+        lc_df$parameter <- rownames(lc_df)
+      }
+        
+      lc_res <- lc_df %>% 
+        filter(parameter %in% c("LC10", "LC20", "LC50")) %>%
+        select(parameter, median, Q2.5, Q97.5) %>%
+        # NOW CHECKING ALL THREE COLUMNS
+        mutate(status = ifelse(is.na(median) | is.na(Q2.5) | is.na(Q97.5), 
+                               "Unbounded CI (NA)", "Valid"))
+    }
+  } else {
+    
+    get_guts_lcx <- function(fit, x_val) {
+      tryCatch({
+        # Estimation of the LCx,1 to be comparable to DR
+        df <- LCx(fit, X = x_val, time_LCx = 1)$df_LCx
+        med_val <- df$LCx[df$quantile == "median"]
+        q2.5_val <- df$LCx[df$quantile == "quantile 2.5%"]
+        q97.5_val <- df$LCx[df$quantile == "quantile 97.5%"]
+        
+        data.frame(
+          parameter = paste0("LC", x_val),
+          median = med_val,
+          Q2.5 = q2.5_val,
+          Q97.5 = q97.5_val,
+          # NOW CHECKING ALL THREE COLUMNS
+          status = ifelse(is.na(med_val) | is.na(q2.5_val) | is.na(q97.5_val), 
+                          "Unbounded CI (NA)", "Valid")
+        )
+      }, error = function(e) {
+        data.frame(
+          parameter = paste0("LC", x_val),
+          median = NA_real_, Q2.5 = NA_real_, Q97.5 = NA_real_,
+          status = "Failed to Compute"
+        )
+      })
+    }
+    
+    lc_res <- bind_rows(
+      get_guts_lcx(fit_obj, 10),
+      get_guts_lcx(fit_obj, 20),
+      get_guts_lcx(fit_obj, 50)
+    )
+  }
+  
+  # Combine and tag
+  all_params <- bind_rows(params, lc_res) %>%
+    mutate(
+      species = species_name,
+      model = model_type,
+      exposure_method = exposure_method)
+  
+  return(all_params)
+}
+
+# Running the extraction function and biulding the datasets
+all_files <- list.files("Dalhoff_ALL_fits", pattern = "\\.RDATA$", recursive = TRUE, full.names = TRUE)
+
+cat("Extracting parameters and tagging NAs from", length(all_files), "files...\n")
+master_results <- lapply(all_files, process_all_rdata) %>% bind_rows()
+
+# Clean and prep data for the plots
+comparison_table_all_models <- master_results %>%
+  filter(exposure_method != "Other") %>%
+  filter(parameter %in% c("LC10", "LC20", "LC50")) %>%
+  select(species, model, parameter, exposure_method, 
+         median, Q2.5, Q97.5, status) %>%
+  arrange(species, model, parameter, exposure_method)
+
+# Calculate Precision (CV)
+# We handle the NA CVs by flagging them so they can be plotted as 'X's later
+cv_data_final <- comparison_table_all_models %>%
+  mutate(
+    CV = (Q97.5 - Q2.5) / median,
+    model = factor(model, levels = c("DR", "GUTS-SD", "GUTS-IT")),
+    exposure_method = factor(exposure_method, 
+                             levels = c("Arithmetic Mean", "Exp-TWA", "Time-Variable")),
+    parameter = factor(parameter, levels = c("LC10", "LC20", "LC50"))) %>%
+  # Group by parameter to find the max CV, so we can plot NAs neatly at the top
+  group_by(parameter) %>%
+  mutate(
+    plot_CV = ifelse(status != "Valid", max(CV, na.rm = TRUE) * 0.5, CV),
+    is_extrapolated = ifelse(status != "Valid", "Unbounded CI", "Valid")) %>%
+  ungroup()
+
+# Reshape for Scatter Plots using left_join instead of pivot_wider
+plot_data_scatter <- comparison_table_all_models %>%
+  filter(exposure_method != "Time-Variable") %>%
+  # Join the Time-Variable data as the baseline X-axis
+  left_join(
+    comparison_table_all_models %>%
+      filter(exposure_method == "Time-Variable") %>%
+      select(species, model, parameter, TimeVar_median = median, TimeVar_status = status),
+    by = c("species", "model", "parameter")) %>%
+  mutate(
+    model = factor(model, levels = c("DR", "GUTS-SD", "GUTS-IT")),
+    parameter = factor(parameter, levels = c("LC10", "LC20", "LC50")),
+    exposure_method = factor(exposure_method, 
+                             levels = c("Arithmetic Mean", 
+                                        "Exp-TWA")),
+    
+    # THE FIX: Safely handle the NAs generated by the DR models
+    is_extrapolated = case_when(
+      is.na(TimeVar_status) ~ "Valid", # Keeps the legend clean (the point is dropped anyway because X is NA)
+      status != "Valid" | TimeVar_status != "Valid" ~ "Unbounded CI",
+      TRUE ~ "Valid"))
+
+cat("\nData Prep Complete! 'plot_data_scatter' and 'cv_data_final' are ready for plotting.\n")
+```
+
+## Updated plots 
+### Scatter plot for median deviations
+It anchors the true Time-Variable data on the X-axis, plots the Summaries on the Y-axis, and turns any extrapolated/unbounded points into empty shapes so they don't visually overwhelm the reliable data.
+```{r}
+plot_scatter_final <- ggplot(plot_data_scatter %>% 
+                               filter(model != "DR")) +
+  geom_abline(slope = 1, intercept = 0, linetype = "dashed", color = "gray50") +
+  
+  # Plot using shapes 21 (circle) and 24 (triangle) which allow independent fill/border
+  geom_point(aes(x = TimeVar_median, y = median, 
+                 color = parameter, 
+                 shape = exposure_method,
+                 # If valid, fill with the parameter color. If unbounded, leave hollow (white).
+                 fill = ifelse(is_extrapolated == "Valid", as.character(parameter), "white"),
+                 alpha = is_extrapolated), 
+             size = 3, stroke = 1) +
+  
+  scale_x_continuous(trans = "log10") +
+  scale_y_continuous(trans = "log10") +
+  facet_wrap(~ model) +
+  
+  # Map the actual colors for the borders and fills
+  scale_color_manual(values = c("LC10" = "goldenrod", "LC20" = "darkorange", 
+                                "LC50" = "firebrick")) +
+  
+  # A trick to pass the mapped fill values correctly for hollow points
+  scale_fill_manual(values = c("LC10" = "goldenrod", "LC20" = "darkorange", 
+                               "LC50" = "firebrick", 
+                               "white" = "white"), 
+                    guide = "none") +
+  
+  scale_shape_manual(values = c("Arithmetic Mean" = 21, 
+                                "Exp-TWA" = 24)) +
+  # Fade out the extrapolated points
+  scale_alpha_manual(values = c("Valid" = 0.9, "Unbounded CI" = 0.4)) +
+  
+  theme_bw() +
+  labs(title = "Toxicity & Background Mortality Estimation: Impact of Exposure Summaries",
+       x = "Parameter Estimate (Time-Variable Data)", 
+       y = "Parameter Estimate (Summary Approximations)",
+       color = "Parameter", 
+       shape = "Summary Method",
+       alpha = "Data Reliability") +
+  theme(legend.position = "bottom", legend.box = "vertical")
+
+plot_scatter_final
+
+ggsave(paste0("Dalhoff_ALL_fits/Scatter_estimates_plot.png"),
+       plot_scatter_final, 
+       width = 10, height = 7)
+```
+
+### Coefficient of variance across the spectrum
+It facets by all five parameters. It draws standard boxplots for the valid data, and then plots the failed/infinite CVs as distinct "X" marks floating at the ceiling of the graph to show exactly where the models broke down.
+```{r}
+plot_cv_final <- ggplot(cv_data_final, 
+                        aes(x = model, y = plot_CV, fill = exposure_method)) +
+  
+  # Draw the statistical boxplots ONLY for valid data so statistics aren't corrupted
+  geom_boxplot(data = filter(cv_data_final, is_extrapolated == "Valid"),
+               alpha = 0.7, outlier.shape = NA, position = position_dodge(width = 0.8)) +
+  
+  # Plot all the points, mapping shape to the extrapolation status
+  geom_point(aes(shape = is_extrapolated),
+             position = position_jitterdodge(jitter.width = 0.2, dodge.width = 0.8), 
+             alpha = 0.6, size = 1.8, color = "black") +
+  
+  # Facet by the new parameter list (LC10, LC20, LC50, d, hb)
+  facet_wrap(~parameter, scales = "free_y", ncol = 3) +
+  
+  scale_fill_manual(values = c("Arithmetic Mean" = "firebrick", 
+                               "Exp-TWA" = "navy", 
+                               "Time-Variable" = "seagreen")) +
+  
+  # Shape 16 is a solid dot, Shape 4 is an 'x'
+  scale_shape_manual(values = c("Valid" = 16, "Unbounded CI" = 4)) +
+  
+  geom_hline(yintercept = 0.5, linetype = "dashed", color = "red", linewidth = 0.8) + 
+  
+  theme_bw() +
+  labs(title = "Parameter Precision Across Models",
+       x = "Model", 
+       y = "Coefficient of Variation (CV)",
+       fill = "Exposure Profile Used",
+       shape = "Data Reliability") +
+  theme(legend.position = "bottom", legend.box = "vertical")
+
+plot_cv_final
+
+ggsave(paste0("Dalhoff_ALL_fits/CV_estimates_plot.png"),
+       plot_cv_final, 
+       width = 8, height = 5)
+
+```
+
+### Forest plot (LC50s comparisson)
+```{r}
+# 1. Prep the specific LC50 data and preserve the status
+lc50_data <- comparison_table_all_models %>%
+  filter(parameter == "LC50") %>%
+  mutate(is_extrapolated = ifelse(status != "Valid", "Unbounded CI", "Valid"),
+         model = factor(model, levels = c("DR", "GUTS-SD", "GUTS-IT")),
+         exposure_method = factor(exposure_method, levels = c("Arithmetic Mean", "Exp-TWA", "Time-Variable")))
+
+# 2. Build the upgraded Forest Plot
+plot_absolute_lc50 <- ggplot(lc50_data, 
+                             aes(x = model, y = median, 
+                                 color = exposure_method, 
+                                 alpha = is_extrapolated, 
+                                 linetype = is_extrapolated)) +
+  
+  # Draw the error bars (dotted if unbounded)
+  geom_errorbar(aes(ymin = Q2.5, ymax = Q97.5), 
+                position = position_dodge(width = 0.6), width = 0.3, linewidth = 1) +
+  
+  # Draw the median points
+  geom_point(position = position_dodge(width = 0.6), size = 3) +
+  
+  facet_wrap(~species, scales = "free_y") +
+  scale_y_continuous(trans = "log10") +
+  
+  scale_color_manual(values = c("Arithmetic Mean" = "firebrick", 
+                               "Exp-TWA" = "navy", 
+                               "Time-Variable" = "seagreen")) +
+  
+  # Fade out and dot the extrapolated lines
+  scale_alpha_manual(values = c("Valid" = 1, "Unbounded CI" = 0.4)) +
+  scale_linetype_manual(values = c("Valid" = "solid", "Unbounded CI" = "dotted")) +
+  
+  theme_bw() +
+  labs(title = "LC50 Estimates & 95% Credible Intervals by Species",
+       x = "Model", 
+       y = "Estimated LC50 (log scale)", 
+       color = "Exposure Method",
+       alpha = "Data Reliability", 
+       linetype = "Data Reliability") +
+  theme(legend.position = "bottom",
+        axis.text.x = element_text(angle = 45, hjust = 1))
+
+plot_absolute_lc50
+
+ggsave(paste0("Dalhoff_ALL_fits/LC50bySPE_estimates_plot.png"),
+       plot_absolute_lc50, 
+       width = 10, height = 7)
+
+```
+
+
+### 1 DAY LCx COMPARISSON + 2 to 7 days LCx from GUTS only
+#### DR master table generation 
+```{r}
+# Define inputs
+profile_types <- c("mean", "exp_twa", "time_var")
+species_list <- c("SPE49", "SPE50", "SPE51", "SPE52",
+                  "SPE53", "SPE54", "SPE55", "SPE56",
+                  "SPE57", "SPE58") # --- AJFE
+
+target_days <- 1:7
+targeDR_days <- 1:1
+
+# Initialize list to catch results
+dr_time_resolved_list <- list()
+
+cat("Starting iterative DR fitting for Days 1 to 7. This will take some time...\n")
+
+# Loop
+for(spec in species_list) {
+  for(prof in profile_types) {
+    
+    file_path <- paste0("Dalhoff_rawdatasets/3_Exp_profiles/", prof, "_surv_Dalhoff_", spec, ".rds")
+    if(!file.exists(file_path)) next
+    
+    # Load the full raw dataset
+    raw_data <- readRDS(file_path)
+    
+    for(current_day in targeDR_days) {
+      
+      # Hide all data after the current day
+      filtered_data <- raw_data %>% filter(time <= current_day)
+      
+      # Safety check: Ensure the experiment actually had observations on or near this day
+      if(max(filtered_data$time) < current_day) {
+         next # Skip if no data exists for this timeframe
+      }
+      
+      # Convert to morse format
+      df_surv <- survData(filtered_data)
+      
+      # Determine clean exposure method label
+      exp_method <- case_when(
+        prof == "mean" ~ "Arithmetic Mean",
+        prof == "exp_twa" ~ "Exp-TWA",
+        TRUE ~ "Other") # which is actually the simple TWA
+      
+      # We wrap in tryCatch because Day 1 fits might fail due to zero mortality
+      fit_result <- tryCatch({
+        
+        # Fit the DR model for the truncated dataset
+        fitDR <- survFitTT(df_surv, lcx = c(10, 20, 50))
+        
+        # Extract the LCx dataframe safely
+        lc_df <- as.data.frame(fitDR$estim.LCx)
+        
+        # Safely assign parameter names (LC10, LC50) depending on morse's mood
+        if(all(rownames(lc_df) %in% c("1", "2", "3"))) {
+          lc_df$parameter <- c("LC10", "LC20", "LC50")[1:nrow(lc_df)]
+        } else {
+          lc_df$parameter <- rownames(lc_df)
+        }
+        
+        # Format the output to match our GUTS time-resolved table perfectly
+        data.frame(
+          species = spec,
+          model = "DR",
+          exposure_method = exp_method,
+          parameter = lc_df$parameter,
+          time_day = current_day,
+          median = lc_df$median,
+          Q2.5 = lc_df$Q2.5,
+          Q97.5 = lc_df$Q97.5,
+          status = ifelse(is.na(lc_df$median) | is.na(lc_df$Q2.5) | is.na(lc_df$Q97.5), 
+                          "Unbounded CI", "Valid"))
+        
+      }, error = function(e) {
+        # If the model fails entirely (e.g., literally zero mortality)
+        data.frame(
+          species = spec,
+          model = "DR",
+          exposure_method = exp_method,
+          parameter = c("LC10", "LC20", "LC50"),
+          time_day = current_day,
+          median = NA_real_, Q2.5 = NA_real_, Q97.5 = NA_real_,
+          status = "Failed to Compute"
+        )
+      })
+      
+      # Save the result to our list
+      list_name <- paste(spec, prof, current_day, sep = "_")
+      dr_time_resolved_list[[list_name]] <- fit_result
+      
+    }
+  }
+}
+
+# Bind and clean the final dataset
+dr_time_resolved_results <- bind_rows(dr_time_resolved_list) %>%
+  filter(exposure_method != "Other", parameter %in% c("LC10", "LC20", "LC50"))
+
+cat("\n DR Daily Fitting Complete! Results saved in 'dr_time_resolved_results'.\n")
+```
+
+#### LCx from fitted RDATA files in GUTS 
+```{r}
+# Fnuction Extractor for Time-Resolved Estimates
+process_time_guts <- function(file_path) {
+  
+  tmp_env <- new.env()
+  load(file_path, envir = tmp_env)
+  
+  obj_name <- ls(tmp_env)[1]
+  fit_obj <- tmp_env[[obj_name]]
+  
+  # Skip DR models entirely because they are static and require refitting
+  if(inherits(fit_obj, "survFitTT")) return(NULL)
+  
+  base_name <- tools::file_path_sans_ext(basename(file_path))
+  parts <- str_split(base_name, "-")[[1]]
+  
+  model_raw <- parts[1]
+  species_name <- parts[2] 
+  method_raw <- paste(parts[3:length(parts)], collapse = "_") 
+  
+  model_type <- ifelse(model_raw == "fitSD", "GUTS-SD", "GUTS-IT") # since there is no DR, no need to give more options
+  
+  exposure_method <- case_when(
+    method_raw == "mean" ~ "Arithmetic Mean",
+    method_raw == "exp_twa" ~ "Exp-TWA",
+    method_raw == "time_var" ~ "Time-Variable",
+    TRUE ~ "Other")
+  
+  if(exposure_method == "Other") return(NULL)
+
+  # Helper function to extract LCx at a specific DAY using the time_LCx argument
+  get_guts_lcx_time <- function(fit, x_val, t_val) {
+    tryCatch({
+      # We tell morse specifically which day to calculate the LCx for
+      res <- LCx(fit, X = x_val, time_LCx = t_val)
+      df <- res$df_LCx
+      
+      med_val <- df$LCx[df$quantile == "median"]
+      q2.5_val <- df$LCx[df$quantile == "quantile 2.5%"]
+      q97.5_val <- df$LCx[df$quantile == "quantile 97.5%"]
+      
+      data.frame(
+        species = species_name,
+        model = model_type,
+        exposure_method = exposure_method,
+        parameter = paste0("LC", x_val),
+        time_day = t_val,
+        median = med_val,
+        Q2.5 = q2.5_val,
+        Q97.5 = q97.5_val,
+        status = ifelse(is.na(med_val) | is.na(q2.5_val) | is.na(q97.5_val), "Unbounded CI", "Valid"))
+    }, error = function(e) {
+      data.frame(
+        species = species_name, model = model_type, exposure_method = exposure_method,
+        parameter = paste0("LC", x_val), time_day = t_val,
+        median = NA_real_, Q2.5 = NA_real_, Q97.5 = NA_real_, status = "Failed")
+    })
+  }
+
+  # Loop over Days 1 through 7 for LC10, LC20, and LC50
+  results_list <- list()
+  for(d in 1:7) {
+    results_list[[length(results_list) + 1]] <- get_guts_lcx_time(fit_obj, 10, d)
+    results_list[[length(results_list) + 1]] <- get_guts_lcx_time(fit_obj, 20, d)
+    results_list[[length(results_list) + 1]] <- get_guts_lcx_time(fit_obj, 50, d)
+  }
+  
+  return(bind_rows(results_list))
+}
+  
+# 2. Run the Extraction
+all_files <- list.files("Dalhoff_ALL_fits", pattern = "\\.RDATA$", recursive = TRUE, full.names = TRUE)
+cat("Calculating daily LCx estimates from GUTS files...\n")
+
+time_resolved_results <- lapply(all_files, process_time_guts) %>% bind_rows()
+
+# 3. Clean up the data for Table 3
+table_3_data <- time_resolved_results %>%
+  arrange(species, model, parameter, time_day, exposure_method)
+
+cat("\n Daily LCx Extractions Complete! Check 'table_3_data'.\n")
+```
+
+#### Crossed data from 1 to 7 days 
+```{r}
+# Combine the DR and GUTS daily estimates
+master_daily_table <- bind_rows(dr_time_resolved_results, table_3_data)
+
+# Save it so you never have to run that massive DR loop again!
+write.table(master_daily_table, file = "Dalhoff_ALL_fits/Master_Daily_LCx_Estimates.txt", 
+              quote = FALSE, row.names = FALSE, sep = "\t")
+write.csv(master_daily_table, "Dalhoff_ALL_fits/Master_Daily_LCx_Estimates.csv", row.names = FALSE)
+```
+
+#### Plot for the "1 to 7 days comparisson"
+```{r}
+daily_data <- read.table("Dalhoff_ALL_fits/Master_Daily_LCx_Estimates.txt", 
+                         header = TRUE, sep = "\t", stringsAsFactors = FALSE)
+
+# 1. Prep data for the Trajectory Plot
+trajectory_data <- daily_data %>%
+  filter(parameter == "LC50") %>%
+  # We only want to draw lines through valid data points
+  filter(status == "Valid") %>%
+  mutate(
+    time_day = as.numeric(time_day),
+    model = factor(model, levels = c("DR", "GUTS-SD", "GUTS-IT")),
+    exposure_method = factor(exposure_method, 
+                             levels = c("Arithmetic Mean", "Exp-TWA", "Time-Variable")))
+
+# Define the dodge width so lines and error bars don't perfectly overlap
+pd <- position_dodge(width = 0.3) 
+
+# 2. Build the Trajectory Plot
+plot_trajectory <- ggplot(trajectory_data, 
+                          aes(x = time_day, 
+                              y = median, 
+                              color = model,             
+                              shape = exposure_method,
+                              # Group explicitly by model AND profile so the dodge works
+                              group = interaction(model, exposure_method))) +
+  
+  # NEW: Draw the error bars FIRST so they sit behind the points/lines
+  geom_errorbar(aes(ymin = Q2.5, ymax = Q97.5), 
+                width = 0.2, alpha = 0.4, linewidth = 0.7, position = pd) +
+  
+  # Draw the trajectory lines 
+  geom_line(linewidth = 1, alpha = 0.5, position = pd) +
+  
+  # Add the median points to anchor the days
+  geom_point(size = 3, alpha = 0.5, position = pd) +
+  
+  # Facet by species with free Y axes
+  facet_wrap(~species, scales = "free_y") +
+  
+  scale_y_continuous(trans = "log10") +
+  scale_x_continuous(breaks = c(1, 2, 3, 4, 5, 6, 7)) +
+  
+  scale_color_manual(values = c("DR" = "purple", 
+                                "GUTS-SD" = "darkgreen", 
+                                "GUTS-IT" = "goldenrod")) +
+  
+  scale_shape_manual(values = c("Arithmetic Mean" = 16, 
+                                "Exp-TWA" = 17, 
+                                "Time-Variable" = 15)) +
+  
+  theme_bw() +
+  labs(title = "LC50 Toxicity Trajectory Over 7 Days with 95% CIs",
+       subtitle = "Error bars represent the 95% Credible Intervals. Points are slightly dodged to prevent overlap.",
+       x = "Exposure Time (Days)",
+       y = "Estimated LC50 (log scale)",
+       color = "Model",    
+       shape = "Exposure Profile") +    
+  theme(legend.position = "bottom", legend.box = "vertical")
+
+plot_trajectory
+
+ggsave(paste0("Dalhoff_ALL_fits/plot_trajectory.png"),
+       plot_trajectory, 
+       width = 10, height = 7, dpi = 300)
+
+
+```
+
+```{r}
+# 1. Prep data (NOW INCLUDING LC10, LC20, and LC50)
+trajectory_data_full <- daily_data %>%
+  # Keep all three toxicity parameters
+  filter(parameter %in% c("LC10", "LC20", "LC50")) %>%
+  filter(status == "Valid") %>%
+  mutate(
+    time_day = as.numeric(time_day),
+    model = factor(model, levels = c("DR", "GUTS-SD", "GUTS-IT")),
+    exposure_method = factor(exposure_method, 
+                             levels = c("Arithmetic Mean", "Exp-TWA", "Time-Variable")),
+    parameter = factor(parameter, levels = c("LC10", "LC20", "LC50")))
+
+pd <- position_dodge(width = 0.3) 
+
+# 2. Build the Matrix Plot
+plot_trajectory_full <- ggplot(trajectory_data_full, 
+                               aes(x = time_day, 
+                                   y = median, 
+                                   color = model,             
+                                   shape = exposure_method,
+                                   group = interaction(model, exposure_method))) +
+  
+  geom_errorbar(aes(ymin = Q2.5, ymax = Q97.5), 
+                width = 0.2, alpha = 0.4, linewidth = 0.7, position = pd) +
+  
+  geom_line(linewidth = 1, alpha = 0.5, position = pd) +
+  geom_point(size = 3, alpha = 0.5, position = pd) +
+  
+  # ====================================================================
+  # fix: A Grid Matrix instead of a Wrap
+  # Rows = Parameter (LC10, LC20, LC50), Columns = Species
+  # ====================================================================
+  facet_grid(parameter ~ species, scales = "free") +
+  
+  scale_y_continuous(trans = "log10") +
+  scale_x_continuous(breaks = c(1, 2, 3, 4, 5, 6, 7)) +
+  
+  scale_color_manual(values = c("DR" = "purple", 
+                                "GUTS-SD" = "darkgreen", 
+                                "GUTS-IT" = "goldenrod")) +
+  
+  scale_shape_manual(values = c("Arithmetic Mean" = 16, 
+                                "Exp-TWA" = 17, 
+                                "Time-Variable" = 15)) +
+  
+  theme_bw() +
+  labs(title = "Full Spectrum Toxicity Trajectory (LC10, LC20, LC50) Over 4 Days",
+       subtitle = "Rows indicate the effect level. Error bars represent 95% Credible Intervals.",
+       x = "Exposure Time (Days)",
+       y = "Estimated Concentration (log scale)",
+       color = "Model",    
+       shape = "Exposure Profile") +    
+  theme(legend.position = "bottom", 
+        legend.box = "vertical",
+        # Rotate x-axis text slightly if it gets crowded in the grid
+        axis.text.x = element_text(angle = 45, hjust = 1))
+
+plot_trajectory_full
+```
+
+## References
+
+Baudrot, V.; Charles, S. Morse: An R-Package in Support of Environmental Risk Assessment. Journal of Open Source Software 2021, 6 (68), 3200. https://doi.org/10.21105/joss.03200.
+
+Charles, S.; Ratier, A.; Baudrot, V.; Multari, G.; Siberchicot, A.; Wu, D.; Lopes, C. Taking Full Advantage of Modelling to Better Assess Environmental Risk Due to Xenobiotics—the All-in-One Facility MOSAIC. Environmental Science and Pollution Research 2022, 29, 29244-29257. https://doi.org/10.1007/s11356-021-15042-7.
+
