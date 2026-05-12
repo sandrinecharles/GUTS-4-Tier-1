@@ -528,7 +528,6 @@ plot_scatter_final <- ggplot(plot_data_scatter %>%
   
   theme_bw() +
   labs(title = "Toxicity & Background Mortality Estimation: Impact of Exposure Summaries",
-       subtitle = "Hollow, faded points represent estimates where the 95% CI extrapolated to infinity.",
        x = "Parameter Estimate (Time-Variable Data)", 
        y = "Parameter Estimate (Summary Approximations)",
        color = "Parameter", 
@@ -571,9 +570,8 @@ plot_cv_final <- ggplot(cv_data_final,
   geom_hline(yintercept = 0.5, linetype = "dashed", color = "red", linewidth = 0.8) + 
   
   theme_bw() +
-  labs(title = "Parameter Precision Across the Dose-Response Spectrum & Background Mortality",
-       subtitle = "'X' marks indicate mathematical failures (infinite CV) plotted at the axis ceiling.",
-       x = "Mathematical Model", 
+  labs(title = "Parameter Precision Across Models",
+       x = "Model", 
        y = "Coefficient of Variation (CV)",
        fill = "Exposure Profile Used",
        shape = "Data Reliability") +
@@ -594,7 +592,7 @@ lc50_data <- comparison_table_all_models %>%
   filter(parameter == "LC50") %>%
   mutate(is_extrapolated = ifelse(status != "Valid", "Unbounded CI", "Valid"),
          model = factor(model, levels = c("DR", "GUTS-SD", "GUTS-IT")),
-         exposure_method = factor(exposure_method, levels = c("Arithmetic Mean", "Exp-TWA", "Time-Variable", "Exp-TWA_Time-Variable","Mean_Time-Variable")))
+         exposure_method = factor(exposure_method, levels = c("Arithmetic Mean", "Exp-TWA", "Time-Variable")))
 
 # 2. Build the upgraded Forest Plot
 plot_absolute_lc50 <- ggplot(lc50_data, 
@@ -615,9 +613,7 @@ plot_absolute_lc50 <- ggplot(lc50_data,
   
   scale_color_manual(values = c("Arithmetic Mean" = "firebrick", 
                                "Exp-TWA" = "navy", 
-                               "Time-Variable" = "seagreen",
-                               "Exp-TWA_Time-Variable" = "coral",
-                               "Mean_Time-Variable" = "gray40")) +
+                               "Time-Variable" = "seagreen")) +
   
   # Fade out and dot the extrapolated lines
   scale_alpha_manual(values = c("Valid" = 1, "Unbounded CI" = 0.4)) +
@@ -625,8 +621,7 @@ plot_absolute_lc50 <- ggplot(lc50_data,
   
   theme_bw() +
   labs(title = "LC50 Estimates & 95% Credible Intervals by Species",
-       subtitle = "Faded, dotted lines indicate models where the 95% CI extrapolated to infinity.",
-       x = "Mathematical Model", 
+       x = "Model", 
        y = "Estimated LC50 (log scale)", 
        color = "Exposure Method",
        alpha = "Data Reliability", 
@@ -898,7 +893,7 @@ plot_trajectory <- ggplot(trajectory_data,
        subtitle = "Error bars represent the 95% Credible Intervals. Points are slightly dodged to prevent overlap.",
        x = "Exposure Time (Days)",
        y = "Estimated LC50 (log scale)",
-       color = "Mathematical Model",    
+       color = "Model",    
        shape = "Exposure Profile") +    
   theme(legend.position = "bottom", legend.box = "vertical")
 
@@ -962,7 +957,7 @@ plot_trajectory_full <- ggplot(trajectory_data_full,
        subtitle = "Rows indicate the effect level. Error bars represent 95% Credible Intervals.",
        x = "Exposure Time (Days)",
        y = "Estimated Concentration (log scale)",
-       color = "Mathematical Model",    
+       color = "Model",    
        shape = "Exposure Profile") +    
   theme(legend.position = "bottom", 
         legend.box = "vertical",

@@ -340,7 +340,7 @@ message("\nProcessing complete. Review any error messages above for malformed da
 base_path <- "Dalhoff_rawdatasets/3_Exp_profiles/"
 # Colors for consistency across all plots
 model_colors <- c("Arithmetic Mean" = "firebrick", 
-                  "TWA" = "darkorange")
+                  "Exponential TWA" = "darkorange")
 
 # 2. Data handling
 ## Load Measured Concentrations (time_var) 
@@ -445,11 +445,11 @@ SPE_exp_prof_plot <- ggplot() +
     name = "Summary Approaches &\n Replicate Status", # Main title
     values = c(
       "Arithmetic Mean" = "firebrick", 
-      "TWA" = "darkorange",
+      "Exponential TWA" = "darkorange",
       "Stable Replicate" = "dodgerblue3",   
       "Unstable Replicate" = "gray80"),
     # This 'breaks' argument forces the exact order they appear in the legend
-    breaks = c("Arithmetic Mean", "Simple TWA", "Exponential TWA", 
+    breaks = c("Arithmetic Mean", "Exponential TWA", 
                "Stable Replicate", "Unstable Replicate")) +
   
   theme_bw() +
