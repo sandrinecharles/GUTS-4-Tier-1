@@ -447,22 +447,26 @@ SPE_exp_prof_plot <- ggplot() +
       "Arithmetic Mean" = "firebrick", 
       "Exponential TWA" = "darkorange",
       "Stable Replicate" = "dodgerblue3",   
-      "Unstable Replicate" = "gray80"),
+      "Unstable Replicate" = "gray40"),
     # This 'breaks' argument forces the exact order they appear in the legend
     breaks = c("Arithmetic Mean", "Exponential TWA", 
                "Stable Replicate", "Unstable Replicate")) +
   
   theme_bw() +
-  theme(legend.position = "bottom") +
+  theme(
+    legend.position = "bottom",
+    legend.text = element_text(size = 10), # Locks legend text size to prevent shifting
+    legend.title = element_text(size = 11, face = "bold") # Ensures title stands out
+  ) +
   # Force the legend into two rows
   guides(color = guide_legend(nrow = 2, byrow = TRUE)) +
   
   labs(title = "Species-Specific Exposure Evaluation",
-       subtitle = "Visual zoom applied (0-150%) to highlight the OECD acceptable variance band (80-120%)",
+       #subtitle = "Visual zoom applied (0-150%) to highlight the OECD acceptable variance band (80-120%)",
        #caption = "Note: Stability based on OECD (80% threshold). 
        #        Control replicates (0 µg/L) and associated `Inf` recovery values 
        #       were excluded to maintain mathematical integrity.",
-       y = "% Variation regarding the initial concentration", x = "Time (days)")
+       y = "% Variation relative the initial concentration", x = "Time (days)")
 
 ggsave(paste0("Dalhoff_rawdatasets/3_Exp_profiles/Plot_SPE_exp_prof_plot.png"),
        SPE_exp_prof_plot, 
