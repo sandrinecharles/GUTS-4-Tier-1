@@ -413,6 +413,77 @@ write.table(lcx_norm, file = "lcx_norm.txt", quote = FALSE,
 ```
 
 
+```{r summary-sec32-table4, results="markup"}
+# Reproduces every count, percentage, median, and 25th-75th percentile
+# reported in Section 3.2, Table 4, and the Reviewer 2 (R2-G4) response.
+lcx_norm <- read.table("lcx_norm.txt", header = TRUE, sep = "\t", stringsAsFactors = FALSE)
+
+norm_cols <- c("SD.median_10.norm", "SD.median_20.norm", "SD.median_50.norm",
+               "IT.median_10.norm", "IT.median_20.norm", "IT.median_50.norm")
+is_rub <- startsWith(lcx_norm$file, "Rubach")
+mat    <- as.matrix(lcx_norm[, norm_cols])
+fold   <- pmax(mat, 1 / mat)          # symmetric fold-deviation max(r, 1/r)
+gt3    <- fold > 3                    # > 3-fold deviation (equivalent to >3 or <1/3)
+ds_gt3 <- apply(gt3, 1, any)          # dataset has >= 1 estimate > 3-fold
+
+# 1. Section 3.2 overall >3-fold discrepancy counts (384 estimates, 64 datasets)
+sec32_overall <- data.frame(
+  total_gt3 = sum(gt3),        pct_est = round(100 * mean(gt3), 1),
+  LC10_128  = sum(gt3[, c(1, 4)]), LC20_128 = sum(gt3[, c(2, 5)]), LC50_128 = sum(gt3[, c(3, 6)]),
+  SD_192    = sum(gt3[, 1:3]),     IT_192   = sum(gt3[, 4:6]),
+  ds_gt3_64 = sum(ds_gt3),     pct_ds  = round(100 * mean(ds_gt3), 1)
+)
+print(sec32_overall)
+
+# 2. R2-G4 descriptive comparison: Documented decay (Rubach, n=12) vs Reported constant (n=52)
+summarize_group <- function(mask, label) {
+  sub_gt3  <- gt3[mask, , drop = FALSE]
+  sub_fold <- fold[mask, , drop = FALSE]
+  sub_ds   <- ds_gt3[mask]
+  ds_med   <- apply(sub_fold, 1, median)
+  q_est    <- quantile(as.vector(sub_fold), probs = c(0.25, 0.50, 0.75))
+  q_ds     <- quantile(ds_med,              probs = c(0.25, 0.50, 0.75))
+  data.frame(
+    group        = label,
+    n_ds         = sum(mask),
+    ds_gt3       = sum(sub_ds),
+    ds_gt3_pct   = round(100 * mean(sub_ds), 1),
+    est_gt3      = sum(sub_gt3),
+    est_total    = length(sub_gt3),
+    est_gt3_pct  = round(100 * mean(sub_gt3), 1),
+    LC10_gt3     = sum(sub_gt3[, c(1, 4)]),
+    LC20_gt3     = sum(sub_gt3[, c(2, 5)]),
+    LC50_gt3     = sum(sub_gt3[, c(3, 6)]),
+    est_fold_med = round(q_est[2], 2),
+    est_fold_q25 = round(q_est[1], 2),
+    est_fold_q75 = round(q_est[3], 2),
+    ds_fold_med  = round(q_ds[2], 2),
+    ds_fold_q25  = round(q_ds[1], 2),
+    ds_fold_q75  = round(q_ds[3], 2)
+  )
+}
+r2g4_summary <- rbind(
+  summarize_group(is_rub,  "Documented_decay_Rubach"),
+  summarize_group(!is_rub, "Reported_constant_Other")
+)
+print(r2g4_summary)
+
+# 3. Table 4 exact Fix B precision counts (Coefficient of Variation < 0.5 and NA)
+table4_fixB <- do.call(rbind, lapply(c(10, 20, 50), function(x) {
+  data.frame(
+    endpoint = paste0("LC", x),
+    DR_lt05  = sum(lcx_norm[[sprintf("DR.median_%d.CV", x)]] < 0.5, na.rm = TRUE),
+    DR_NA    = sum(is.na(lcx_norm[[sprintf("DR.median_%d.CV", x)]])),
+    SD_lt05  = sum(lcx_norm[[sprintf("SD.median_%d.CV", x)]] < 0.5, na.rm = TRUE),
+    SD_NA    = sum(is.na(lcx_norm[[sprintf("SD.median_%d.CV", x)]])),
+    IT_lt05  = sum(lcx_norm[[sprintf("IT.median_%d.CV", x)]] < 0.5, na.rm = TRUE),
+    IT_NA    = sum(is.na(lcx_norm[[sprintf("IT.median_%d.CV", x)]]))
+  )
+}))
+print(table4_fixB)
+```
+
+
 ## $LC_x$ comparison plots
 
 ```{r norm-lcx-dists, warning=FALSE, fig.height=8}
