@@ -36,8 +36,8 @@ theme <- theme_update(
 
 source("utils.R")
 
-RUN_FITS <- FALSE
-# whether to run the fits or just read previously generated output
+RUN_FITS <- FALSE           # keep FALSE: do NOT re-run slow MCMC survFit() chains
+EXTRACT_FROM_RDATA <- FALSE  # Fix B: extract LCx cleanly from archived 64 .RDATA fits
 ```
 
 
@@ -206,15 +206,13 @@ write.table(warnings.IT.final, file = "warningsIT.txt", quote = FALSE,
 
 
 ```{r lcxSD}
-# organize LCx-SD values into data frame and save to text file 
+# organize LCx-SD values into data frame and save to text file
 if(RUN_FITS){
 lcxSD.final <- do.call(rbind, lcxSD) %>%
-  mutate(percent = rep(c(rep(10, 3), rep(20, 3), rep(50, 3)), 64)) %>%
-  # TODO: possibly this part can be removed altogether
-  # if the add_case_info function is applied later
-  mutate(file = sort(rep(files$filename, 9))) %>%
-  mutate(SPE = sort(rep(files$SPE, 9))) %>%
-  mutate(TOX = sort(rep(files$TOX, 9))) %>%
+  mutate(percent = rep(c(rep(10, 3), rep(20, 3), rep(50, 3)), nrow(files))) %>%
+  mutate(file = rep(files$filename, each = 9)) %>%
+  mutate(SPE  = rep(files$SPE,      each = 9)) %>%
+  mutate(TOX  = rep(files$TOX,      each = 9)) %>%
   mutate(quantile = fct_recode(quantile,
                                Q2.5 = "quantile 2.5%",
                                Q97.5 = "quantile 97.5%")) %>%
@@ -228,13 +226,13 @@ write.table(lcxSD.final, file = "lcxSD.txt", quote = FALSE,
 
 
 ```{r lcxIT}
-# organize LCx-IT values into data frame and save to ttext file
+# organize LCx-IT values into data frame and save to text file
 if(RUN_FITS){
 lcxIT.final <- do.call(rbind, lcxIT) %>%
-  mutate(percent = rep(c(rep(10, 3), rep(20, 3), rep(50, 3)), 64)) %>%
-  mutate(file = sort(rep(files$filename, 9))) %>%
-  mutate(SPE = sort(rep(files$SPE, 9))) %>%
-  mutate(TOX = sort(rep(files$TOX, 9))) %>%
+  mutate(percent = rep(c(rep(10, 3), rep(20, 3), rep(50, 3)), nrow(files))) %>%
+  mutate(file = rep(files$filename, each = 9)) %>%
+  mutate(SPE  = rep(files$SPE,      each = 9)) %>%
+  mutate(TOX  = rep(files$TOX,      each = 9)) %>%
   mutate(quantile = fct_recode(quantile,
                                Q2.5 = "quantile 2.5%",
                                Q97.5 = "quantile 97.5%")) %>%
@@ -243,6 +241,68 @@ lcxIT.final <- do.call(rbind, lcxIT) %>%
   mutate(type = "IT")
 write.table(lcxIT.final, file = "lcxIT.txt", quote = FALSE,
             row.names = FALSE, sep = "\t")
+}
+```
+
+
+```{r extract-from-rdata}
+# Fix B: Deterministically rebuild lcxDR.txt, lcxSD.txt, and lcxIT.txt directly
+# from the 64 archived .RDATA objects (zero MCMC re-fitting, exact filename keying).
+if (EXTRACT_FROM_RDATA && !RUN_FITS) {
+  extract_guts_row <- function(fit_obj) {
+    get_one <- function(x) {
+      res <- suppressWarnings(suppressMessages(LCx(fit_obj, X = x)$df_LCx))
+      q_chr <- as.character(res$quantile)
+      c(median = res$LCx[q_chr == "median"][1],
+        Q2.5   = res$LCx[q_chr == "quantile 2.5%"][1],
+        Q97.5  = res$LCx[q_chr == "quantile 97.5%"][1])
+    }
+    v10 <- get_one(10); v20 <- get_one(20); v50 <- get_one(50)
+    data.frame(
+      median_10 = unname(v10["median"]), median_20 = unname(v20["median"]), median_50 = unname(v50["median"]),
+      Q2.5_10   = unname(v10["Q2.5"]),   Q2.5_20   = unname(v20["Q2.5"]),   Q2.5_50   = unname(v50["Q2.5"]),
+      Q97.5_10  = unname(v10["Q97.5"]),  Q97.5_20  = unname(v20["Q97.5"]),  Q97.5_50  = unname(v50["Q97.5"])
+    )
+  }
+
+  n <- nrow(files)
+  dr_list <- sd_list <- it_list <- vector("list", n)
+
+  for (i in seq_len(n)) {
+    fn <- files$filename[i]
+    id_df <- data.frame(file = fn, SPE = files$SPE[i], TOX = files$TOX[i], stringsAsFactors = FALSE)
+
+    # DR
+    e_dr <- new.env(parent = emptyenv())
+    load(paste0("fitDR/fitDR-", fn, ".RDATA"), envir = e_dr)
+    df_dr <- e_dr$fitDR$estim.LCx
+    stopifnot(identical(as.character(unlist(e_dr$fitDR$SPE))[1], files$SPE[i]),
+              identical(as.character(unlist(e_dr$fitDR$TOX))[1], files$TOX[i]))
+    dr_list[[i]] <- cbind(id_df, data.frame(
+      median_10 = df_dr$median[1], median_20 = df_dr$median[2], median_50 = df_dr$median[3],
+      Q2.5_10   = df_dr$Q2.5[1],   Q2.5_20   = df_dr$Q2.5[2],   Q2.5_50   = df_dr$Q2.5[3],
+      Q97.5_10  = df_dr$Q97.5[1],  Q97.5_20  = df_dr$Q97.5[2],  Q97.5_50  = df_dr$Q97.5[3],
+      type = "DR"
+    ))
+
+    # SD
+    e_sd <- new.env(parent = emptyenv())
+    load(paste0("fitSD/fitSD-", fn, ".RDATA"), envir = e_sd)
+    stopifnot(identical(as.character(unlist(e_sd$fit.SD$SPE))[1], files$SPE[i]),
+              identical(as.character(unlist(e_sd$fit.SD$TOX))[1], files$TOX[i]))
+    sd_list[[i]] <- cbind(id_df, extract_guts_row(e_sd$fit.SD), type = "SD")
+
+    # IT
+    e_it <- new.env(parent = emptyenv())
+    load(paste0("fitIT/fitIT-", fn, ".RDATA"), envir = e_it)
+    stopifnot(identical(as.character(unlist(e_it$fit.IT$SPE))[1], files$SPE[i]),
+              identical(as.character(unlist(e_it$fit.IT$TOX))[1], files$TOX[i]))
+    it_list[[i]] <- cbind(id_df, extract_guts_row(e_it$fit.IT), type = "IT")
+  }
+
+  write.table(bind_rows(dr_list), file = "lcxDR.txt", quote = FALSE, row.names = FALSE, sep = "\t")
+  write.table(bind_rows(sd_list), file = "lcxSD.txt", quote = FALSE, row.names = FALSE, sep = "\t")
+  write.table(bind_rows(it_list), file = "lcxIT.txt", quote = FALSE, row.names = FALSE, sep = "\t")
 }
 ```
 
@@ -257,30 +317,46 @@ which simultaneously gives us a value indicating the deviation between the GUTS-
 
 ```{r read-lcx}
 # read all lcx estimates from the three models
-
 lcxDR <- read.table("lcxDR.txt", header = TRUE, fill = TRUE,
                     stringsAsFactors = FALSE, sep = "\t")
 colnames(lcxDR)[1:3] <- c("file", "SPE", "TOX")
-lcxDR <- lcxDR  %>%
+lcxDR <- lcxDR %>%
+  select(-any_of("type")) %>%
   rename_with(~ paste0("DR.", .), -c(file, SPE, TOX))
+
 lcxSD <- read.table("lcxSD.txt", header = TRUE, fill = TRUE,
                     stringsAsFactors = FALSE, sep = "\t") %>%
+  select(-any_of("type")) %>%
   rename_with(~ paste0("SD.", .), -c(file, SPE, TOX))
+
 lcxIT <- read.table("lcxIT.txt", header = TRUE, fill = TRUE,
                     stringsAsFactors = FALSE, sep = "\t") %>%
+  select(-any_of("type")) %>%
   rename_with(~ paste0("IT.", .), -c(file, SPE, TOX))
 
-lcxDR <- add_case_info(lcxDR, files)
-lcxSD <- add_case_info(lcxSD, files)
-lcxIT <- add_case_info(lcxIT, files)
+# Strict key assertions before joining
+stopifnot(
+  nrow(lcxDR) == nrow(files), nrow(lcxSD) == nrow(files), nrow(lcxIT) == nrow(files),
+  setequal(lcxDR$file, files$filename),
+  setequal(lcxSD$file, files$filename),
+  setequal(lcxIT$file, files$filename),
+  !anyDuplicated(lcxDR$file), !anyDuplicated(lcxSD$file), !anyDuplicated(lcxIT$file)
+)
 ```
 
 
 ```{r join-lcx}
-# join all lcx estimates into a unique table and save it as text file
-lcx <- lcxDR[,1:12] %>%
-  bind_cols(lcxSD[,4:12]) %>%
-  bind_cols(lcxIT[,4:12])
+# Join strictly by unique key (file, SPE, TOX) -- never positionally via bind_cols()
+lcx <- lcxDR %>%
+  left_join(lcxSD, by = c("file", "SPE", "TOX")) %>%
+  left_join(lcxIT, by = c("file", "SPE", "TOX"))
+
+stopifnot(
+  nrow(lcx) == nrow(files),
+  !any(is.na(lcx$file)), !any(is.na(lcx$SPE)), !any(is.na(lcx$TOX)),
+  !any(is.na(lcx$DR.median_50)), !any(is.na(lcx$SD.median_50)), !any(is.na(lcx$IT.median_50))
+)
+
 write.table(lcx, file = "lcx_all.txt", quote = FALSE,
             row.names = FALSE, sep = "\t")
 ```
@@ -294,41 +370,44 @@ lcx_norm <- lcx %>%
     DR.median_10.norm = DR.median_10 / DR.median_10,
     DR.median_20.norm = DR.median_20 / DR.median_20,
     DR.median_50.norm = DR.median_50 / DR.median_50,
-    
+
     SD.median_10.norm = SD.median_10 / DR.median_10,
     SD.median_20.norm = SD.median_20 / DR.median_20,
     SD.median_50.norm = SD.median_50 / DR.median_50,
-    
+
     IT.median_10.norm = IT.median_10 / DR.median_10,
     IT.median_20.norm = IT.median_20 / DR.median_20,
     IT.median_50.norm = IT.median_50 / DR.median_50,
-    
-    # normalized CIs
+
+    # normalized CIs (BUG FIXED: IT.median_20.normCI uses IT.Q97.5_20, not DR.Q97.5_20)
     DR.median_10.normCI = (DR.Q97.5_10 - DR.Q2.5_10) / DR.median_10,
     DR.median_20.normCI = (DR.Q97.5_20 - DR.Q2.5_20) / DR.median_20,
     DR.median_50.normCI = (DR.Q97.5_50 - DR.Q2.5_50) / DR.median_50,
-    
+
     SD.median_10.normCI = (SD.Q97.5_10 - SD.Q2.5_10) / DR.median_10,
     SD.median_20.normCI = (SD.Q97.5_20 - SD.Q2.5_20) / DR.median_20,
     SD.median_50.normCI = (SD.Q97.5_50 - SD.Q2.5_50) / DR.median_50,
-    
+
     IT.median_10.normCI = (IT.Q97.5_10 - IT.Q2.5_10) / DR.median_10,
-    IT.median_20.normCI = (DR.Q97.5_20 - IT.Q2.5_20) / DR.median_20,
+    IT.median_20.normCI = (IT.Q97.5_20 - IT.Q2.5_20) / DR.median_20,
     IT.median_50.normCI = (IT.Q97.5_50 - IT.Q2.5_50) / DR.median_50,
-    
+
     # CV-type values
     DR.median_10.CV = (DR.Q97.5_10 - DR.Q2.5_10) / DR.median_10,
     DR.median_20.CV = (DR.Q97.5_20 - DR.Q2.5_20) / DR.median_20,
     DR.median_50.CV = (DR.Q97.5_50 - DR.Q2.5_50) / DR.median_50,
-    
+
     SD.median_10.CV = (SD.Q97.5_10 - SD.Q2.5_10) / SD.median_10,
     SD.median_20.CV = (SD.Q97.5_20 - SD.Q2.5_20) / SD.median_20,
     SD.median_50.CV = (SD.Q97.5_50 - SD.Q2.5_50) / SD.median_50,
-    
+
     IT.median_10.CV = (IT.Q97.5_10 - IT.Q2.5_10) / IT.median_10,
     IT.median_20.CV = (IT.Q97.5_20 - IT.Q2.5_20) / IT.median_20,
     IT.median_50.CV = (IT.Q97.5_50 - IT.Q2.5_50) / IT.median_50
-    )
+  )
+
+stopifnot(all(lcx_norm$IT.median_20.normCI >= 0, na.rm = TRUE))
+
 write.table(lcx_norm, file = "lcx_norm.txt", quote = FALSE,
             row.names = FALSE, sep = "\t")
 ```
