@@ -36,8 +36,8 @@ theme <- theme_update(
 
 source("utils.R")
 
-RUN_FITS <- FALSE           # keep FALSE: do NOT re-run slow MCMC survFit() chains
-EXTRACT_FROM_RDATA <- FALSE  # Fix B: extract LCx cleanly from archived 64 .RDATA fits
+RUN_FITS <- FALSE           # keep FALSE: do NOT re-run MCMC survFit() chains
+EXTRACT_FROM_RDATA <- FALSE  # Fix B: extract LCx from archived 64 .RDATA fits
 ```
 
 
@@ -247,7 +247,7 @@ write.table(lcxIT.final, file = "lcxIT.txt", quote = FALSE,
 
 ```{r extract-from-rdata}
 # Fix B: Deterministically rebuild lcxDR.txt, lcxSD.txt, and lcxIT.txt directly
-# from the 64 archived .RDATA objects (zero MCMC re-fitting, exact filename keying).
+# from the 64 archived .RDATA objects (no MCMC re-fitting, exact filename keying).
 if (EXTRACT_FROM_RDATA && !RUN_FITS) {
   extract_guts_row <- function(fit_obj) {
     get_one <- function(x) {
@@ -334,7 +334,7 @@ lcxIT <- read.table("lcxIT.txt", header = TRUE, fill = TRUE,
   select(-any_of("type")) %>%
   rename_with(~ paste0("IT.", .), -c(file, SPE, TOX))
 
-# Strict key assertions before joining
+# key assertions before joining
 stopifnot(
   nrow(lcxDR) == nrow(files), nrow(lcxSD) == nrow(files), nrow(lcxIT) == nrow(files),
   setequal(lcxDR$file, files$filename),
